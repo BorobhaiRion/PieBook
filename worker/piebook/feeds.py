@@ -95,7 +95,7 @@ def fetch_global_voices() -> list[dict]:
     return parse_feed("Global Voices", request("https://globalvoices.org/feed/"), 15, datetime.now(timezone.utc), full_text=True)
 
 
-def fetch_guardian(hours: int = 66) -> list[dict]:
+def fetch_guardian(hours: int = 36) -> list[dict]:
     """Full article text for analysis. Free key: https://open-platform.theguardian.com/access/"""
     key = os.environ.get("GUARDIAN_API_KEY")
     if not key:

@@ -64,7 +64,7 @@ export function LeadStory({ story, votes }: { story: Story; votes: Votes }) {
 /** A story with its figure, for grids and lists. */
 export function StoryCard({ story, votes }: { story: Story; votes: Votes }) {
   return (
-    <article className="flex min-w-0 flex-col gap-3 border-t border-rule pt-4">
+    <article className="flex min-w-0 flex-col gap-3 border border-neutral-400 bg-white p-4 sm:p-5">
       <div>
         <Kicker story={story} />
         <h3 className="mt-1 leading-snug"><Headline story={story} className="text-xl" /></h3>

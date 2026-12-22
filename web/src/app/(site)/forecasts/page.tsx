@@ -17,5 +17,5 @@ export default function ForecastsPage({ searchParams }: PageProps<"/forecasts">)
 async function List({ searchParams }: Pick<PageProps<"/forecasts">, "searchParams">) {
   const page = pageNumber((await searchParams).page);
   const stories = await listStories({ forecasts: true, limit: PAGE_SIZE + 1, offset: (page - 1) * PAGE_SIZE });
-  return <StoryList stories={stories} page={page} href={(p) => `/forecasts?page=${p}`} empty="No forecasts have been published yet." />;
+  return <StoryList stories={stories} page={page} href={(p) => `/forecasts?page=${p}`} empty="No forecasts are up right now." />;
 }

@@ -32,7 +32,7 @@ try {
 
   const pages = {
     "/": "City rainfall", "/latest": "City rainfall", "/latest?page=9": "no more stories", "/topic/world": "City rainfall",
-    "/topic/sport": "No Sport stories yet", "/topic/nope": "find that page", "/forecasts": "No forecasts", "/search?q=commute": "commute time",
+    "/topic/sport": "No Sport stories right now", "/topic/nope": "find that page", "/forecasts": "No forecasts", "/search?q=commute": "commute time",
     "/search?q=zzz": "Nothing found", "/story/1": "How this was checked", "/story/999": "find that page", "/about": "What a forecast means",
     "/embed/1": "Figure: PieBook", "/feed.xml": "<rss", "/sitemap.xml": "/story/1", "/robots.txt": "Disallow: /admin",
     "/api/feed": "City rainfall", "/api/feed?topic=sport": "[]", "/api/feed?topic=nope": "Unknown topic", "/api/headlines": "null",

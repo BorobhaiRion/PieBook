@@ -4,51 +4,208 @@ shared/figure-cases.json tests both, so they can't drift apart unnoticed.
 """
 import math
 import re
+from datetime import date, timedelta
 
-KIND = {"line": "time_series", "bar": "comparison", "pie": "direct_numbers", "forecast": "forecast"}
+KIND = {
+    "line": "time_series", "area": "time_series", "column": "time_series", "timeline": "time_series",
+    "bar": "comparison", "stacked": "comparison", "dumbbell": "comparison", "scatter": "comparison",
+    "heatmap": "comparison", "histogram": "comparison", "pie": "direct_numbers", "forecast": "forecast",
+}
 MIN_FORECAST_POINTS = 6
 MAX_ROWS = 300
+MAX_GROUPS = 8  # as many colours as readers can tell apart
+DATE = re.compile(r"\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?)?")
+
+
+def is_time(label: str) -> bool:
+    return bool(DATE.fullmatch(label) or re.fullmatch(r"\d{4}-Q[1-4]", label))
+
+
+def _groups(rows) -> list[str]:
+    return list(dict.fromkeys(r["series"] for r in rows if r.get("series")))
+
+
+def _end_of(label: str) -> str:
+    """The moment after a period ends: "2024" gives "2025-01-01"."""
+    y, m, d = ([int(p) for p in label.split("-")] + [1, 1])[:3]
+    if len(label) == 4:
+        return date(y + 1, 1, 1).isoformat()
+    if len(label) == 7:
+        return date(y + m // 12, m % 12 + 1, 1).isoformat()
+    return (date(y, m, d) + timedelta(days=1)).isoformat()
+
+
+def _is_whole(rows, unit: str) -> bool:
+    return "%" in unit and all(r["y"] > 0 for r in rows) and abs(sum(r["y"] for r in rows) - 100) <= 2
+
+
+def recommend(rows: list[dict], unit: str) -> str:
+    """Picks the figure that shows this data best. Same rules as recommend() in figure.ts."""
+    if any("start" in r for r in rows):
+        return "timeline"
+    if any("label" in r for r in rows):
+        return "scatter"
+    series, labels = _groups(rows), list(dict.fromkeys(r["x"] for r in rows))
+    time = all(map(is_time, labels))
+    if not series:
+        if time:
+            return "column" if len(labels) <= 3 else "line"
+        if len(rows) <= 6 and _is_whole(rows, unit):
+            return "pie"
+        return "histogram" if len(rows) > 25 else "bar"
+    if len(series) > MAX_GROUPS or (not time and len(series) > 2 and len(labels) * len(series) > 24):
+        return "heatmap"
+    if time:
+        return "line"
+    if len(series) == 2 and len(labels) >= 3 and all(map(is_time, series)):
+        return "dumbbell"
+    if len(series) > 1 and all(_is_whole([r for r in rows if r["x"] == x], unit) for x in labels):
+        return "stacked"
+    return "bar"
+
+
+def _with_tags(rows: list[dict]) -> list[dict]:
+    """Names each dot, except where the name would run into one already there."""
+    w, h = (max(r[k] for r in rows) - min(r[k] for r in rows) or 1 for k in ("x", "y"))
+    named, out = [], []
+    for r in rows:
+        free = len(named) < 20 and all(abs(n["x"] - r["x"]) / w > 0.16 or abs(n["y"] - r["y"]) / h > 0.09 for n in named)
+        if free:
+            named.append(r)
+        out.append({**r, "tag": r["label"] if free else ""})
+    return out
 
 
 def build_figure(chart: str, rows: list[dict], x_title: str, y_title: str) -> dict:
+    if chart == "auto":
+        chart = recommend(rows, y_title)
     if chart not in KIND:
         raise ValueError(f"Unknown figure type: {chart}")
     if not 2 <= len(rows) <= MAX_ROWS:
         raise ValueError(f"Figures need 2 to {MAX_ROWS} rows")
+    series = _groups(rows)
+    if len(series) > MAX_GROUPS and chart != "heatmap":
+        raise ValueError(f"Use at most {MAX_GROUPS} groups, or a heatmap")
+    color = {"field": "series", "type": "nominal", "title": None}
+
+    def done(spec, data=rows):
+        return {"kind": KIND[chart], "chart_spec": spec, "data": data, "is_prediction": False}
+
+    def need(ok, problem):
+        if not ok:
+            raise ValueError(problem)
+
+    if chart == "timeline":
+        need(all("start" in r for r in rows), "Timelines need a start and an end on every row")
+        need(all(DATE.fullmatch(r["start"]) and DATE.fullmatch(r["end"]) and _end_of(r["end"]) > r["start"] for r in rows),
+             "Timelines need dates like 2024, 2024-05 or 2024-05-31, in order")
+        time = {"type": "temporal", "scale": {"type": "utc"}, "title": None}
+        return done({
+            "mark": {"type": "bar", "tooltip": True},
+            "encoding": {
+                "y": {"field": "x", "type": "nominal", "title": None, "sort": None},
+                "x": {"field": "start", **time}, "x2": {"field": "to"},
+                **({"color": color} if series else {}),
+            },
+        }, [{**r, "to": _end_of(r["end"])} for r in rows])
+    if chart == "scatter":
+        need(all("label" in r for r in rows), "Scatter figures need a name and two numbers on every row")
+
+        def axis(field, title):
+            return {"field": field, "type": "quantitative", "title": title, "scale": {"zero": False}}
+        dots = {"mark": {"type": "point", "size": 80, "tooltip": {"content": "data"}}, **({"encoding": {"color": color}} if series else {})}
+        names = {"mark": {"type": "text", "dy": -11}, "encoding": {"text": {"field": "tag", "type": "nominal"}}}
+        return done({"encoding": {"x": axis("x", x_title), "y": axis("y", y_title)}, "layer": [dots, names]}, _with_tags(rows))
+
+    need(all("y" in r and "label" not in r for r in rows), "This figure needs a label and a number on every row")
     if chart == "forecast":
         return _build_forecast(rows, x_title, y_title)
+    if chart == "histogram":
+        need(len(rows) >= 10 and not series, "Histograms need at least 10 numbers and no groups")
+        return done({
+            "mark": {"type": "bar", "tooltip": True},
+            "encoding": {
+                "x": {"field": "y", "type": "quantitative", "bin": {"maxbins": 12}, "title": y_title},
+                "y": {"aggregate": "count", "type": "quantitative", "title": f"Number of {x_title.lower()}"},
+            },
+        })
+    need(len({(r["x"], r.get("series")) for r in rows}) == len(rows), "A label is there twice")
+    positive = all(r["y"] >= 0 for r in rows)
+    over_time = {"field": "x", "type": "ordinal", "title": x_title, "sort": None, "axis": {"labelOverlap": True}}
+    amount = {"field": "y", "type": "quantitative", "title": y_title}
+    by_name = {"field": "x", "type": "nominal", "title": x_title, "sort": None}
+    bar = {"type": "bar", "tooltip": True}
 
-    has_series = any(r.get("series") for r in rows)
-    color = {"field": "series", "type": "nominal", "title": None}
     if chart == "pie":
-        if has_series or any(r["y"] < 0 for r in rows) or len(rows) > 12:
-            raise ValueError("Data does not fit a pie figure")
-        spec = {
+        need(positive and not series and len(rows) <= MAX_GROUPS, "Data does not fit a pie figure")
+        return done({
             "mark": {"type": "arc", "innerRadius": 50, "tooltip": True},
             "encoding": {
                 "theta": {"field": "y", "type": "quantitative", "title": y_title, "stack": True},
                 "color": {"field": "x", "type": "nominal", "title": x_title, "sort": None},
             },
-        }
-    elif chart == "bar":
-        spec = {
-            "mark": {"type": "bar", "tooltip": True},
+        })
+    if chart == "bar":
+        return done({"mark": bar, "encoding": {"y": by_name, "x": amount, **({"color": color, "yOffset": {"field": "series"}} if series else {})}})
+    if chart == "stacked":
+        need(positive and len(series) >= 2, "Stacked figures need at least 2 groups and no negative numbers")
+        return done({"mark": bar, "encoding": {"y": by_name, "x": {**amount, "stack": "zero"}, "color": color}})
+    if chart == "dumbbell":
+        need(len(series) == 2, "Before-and-after figures need exactly 2 groups")
+        return done({
+            "encoding": {"y": by_name, "x": {**amount, "scale": {"zero": False}}},
+            "layer": [
+                {"mark": {"type": "line", "color": "#b8b8b8", "strokeWidth": 3}, "encoding": {"detail": {"field": "x", "type": "nominal"}}},
+                {"mark": {"type": "point", "size": 120, "tooltip": True}, "encoding": {"color": {**color, "sort": None}}},
+            ],
+        })
+    if chart == "heatmap":
+        need(len(series) >= 2, "Heatmaps need at least 2 groups")
+        return done({
+            "mark": {"type": "rect", "tooltip": True},
             "encoding": {
-                "y": {"field": "x", "type": "nominal", "title": x_title, "sort": None},
-                "x": {"field": "y", "type": "quantitative", "title": y_title},
-                **({"color": color, "yOffset": {"field": "series"}} if has_series else {}),
+                "x": {**over_time, "axis": {"labelOverlap": True, "grid": False}},
+                "y": {"field": "series", "type": "nominal", "title": None, "sort": None},
+                "color": {**amount, "scale": {"range": ["#cce3fd", "#0e3d7e"]}, "legend": {"title": None}},
             },
-        }
-    else:
-        spec = {
-            "mark": {"type": "line", "point": True, "tooltip": True},
-            "encoding": {
-                "x": {"field": "x", "type": "ordinal", "title": x_title, "sort": None, "axis": {"labelOverlap": True}},
-                "y": {"field": "y", "type": "quantitative", "title": y_title, "scale": {"zero": False}},
-                **({"color": color} if has_series else {}),
-            },
-        }
-    return {"kind": KIND[chart], "chart_spec": spec, "data": rows, "is_prediction": False}
+        })
+    if chart == "area":
+        need(positive, "Area figures can't show negative numbers")
+        return done({
+            "mark": {"type": "area", "opacity": 0.85 if series else 0.35, "line": not series, "tooltip": True},
+            "encoding": {"x": {**over_time, "scale": {"type": "point", "padding": 0}}, "y": {**amount, "stack": "zero"},
+                         **({"color": color} if series else {})},
+        })
+    if chart == "column":
+        return done({"mark": bar, "encoding": {"x": over_time, "y": amount, **({"color": color, "xOffset": {"field": "series"}} if series else {})}})
+    return done({
+        "mark": {"type": "line", "point": True, "tooltip": True},
+        "encoding": {"x": over_time, "y": {**amount, "scale": {"zero": False}}, **({"color": color} if series else {})},
+    })
+
+
+def chart_of(kind: str, spec: dict) -> str:
+    """Which figure type a finished figure is. Same as chartOf() in figure.ts."""
+    if kind == "forecast":
+        return "forecast"
+    e, mark = spec.get("encoding", {}), spec.get("mark")
+    mark = mark.get("type") if isinstance(mark, dict) else mark
+    x, y = e.get("x", {}), e.get("y", {})
+    if "theta" in e:
+        return "pie"
+    if "x2" in e:
+        return "timeline"
+    if "layer" in spec:
+        return "scatter" if x.get("type") == y.get("type") == "quantitative" else "dumbbell"
+    if mark in ("rect", "area"):
+        return {"rect": "heatmap", "area": "area"}[mark]
+    if mark != "bar":
+        return "line"
+    if "bin" in x:
+        return "histogram"
+    if x.get("type") == "ordinal":
+        return "column"
+    return "stacked" if x.get("stack") else "bar"
 
 
 def next_labels(labels: list[str], count: int) -> list[str]:
@@ -152,14 +309,28 @@ def numbers_in(text: str) -> set[float]:
     return {float(m.replace(",", "")) for m in re.findall(r"\d[\d,]*(?:\.\d+)?", text)}
 
 
+def reported_numbers(rows: list[dict]) -> list[float]:
+    """Numbers that must come from the source. Months are left out of dates: articles spell them."""
+    out = []
+    for r in rows:
+        if r.get("type") == "Projected":
+            continue
+        if "start" in r:
+            for day in (r["start"], r["end"]):
+                out += [float(p) for i, p in enumerate(day.split("-")) if i != 1]
+        else:
+            out += [float(r[k]) for k in ("x", "y") if isinstance(r[k], (int, float))]
+    return out
+
+
 def unsupported_claims(prose: str, rows: list[dict], text: str) -> list[float]:
     """Numbers in the title or summary that are in neither the source nor the figure."""
-    known = numbers_in(text) | {abs(float(r[k])) for r in rows for k in ("y", "lo", "hi") if k in r}
-    known |= numbers_in(" ".join(str(r["x"]) for r in rows))
+    known = numbers_in(text) | {abs(float(r[k])) for r in rows for k in ("x", "y", "lo", "hi") if isinstance(r.get(k), (int, float))}
+    known |= numbers_in(" ".join(str(r.get("label", r["x"])) for r in rows)) | set(map(abs, reported_numbers(rows)))
     return sorted(numbers_in(prose) - known)
 
 
 def missing_numbers(rows: list[dict], text: str) -> list[float]:
     """Reported numbers that don't literally appear in the source text."""
     found = numbers_in(text)
-    return [r["y"] for r in rows if abs(float(r["y"])) not in found]
+    return [n for n in reported_numbers(rows) if abs(n) not in found]

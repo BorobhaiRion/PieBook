@@ -17,9 +17,11 @@
 - **Nine sections**, a forecasts page, search, RSS and link previews.
 - **Story pages** with the figure, its data as a table, the source, and who checked it.
 - **Share cards:** every story figure becomes a picture for Instagram, X and Facebook. Posted links show the figure too.
-- **AI reporter** that looks for new stories every 66 hours and refreshes headlines every 6 hours.
+- **AI reporter** that looks for new stories every 24 hours and refreshes headlines every 6 hours.
+- **Twelve kinds of figure:** line, area, column, bar, stacked, before and after, pie, scatter, heatmap, histogram, timeline and forecast. "Best fit" picks one from the data.
 - **Reporter tools:** live figure preview and a check against the source.
 - **Official numbers** from Eurostat, the European Central Bank, the US Geological Survey, Our World in Data and the World Bank. They need no key and no AI.
+- **Fresh by design:** a story stays up for 24 hours after approval. The three most upvoted can stay for up to 7 days.
 - **Moderation:** nothing goes live until a moderator approves it. They can send a story back with feedback; the AI or the reporter fixes and resubmits it.
 - **Mobile app** for iOS and Android with the same sections, figures and voting.
 
@@ -88,7 +90,7 @@ AI_MONTHLY_TOKEN_LIMIT=3000000
   Get-Content tools/local-backend/.data/env, web/.env.local | Where-Object { $_ -match '^\w+=' } | ForEach-Object { $k, $v = $_ -split '=', 2; Set-Item "env:$k" $v }
   ```
 - **Live:** add them in Vercel, and in GitHub as described in the [launch guide](docs/launch.md).
-- **Free limits:** [Groq lists](https://console.groq.com/docs/rate-limits) 10 requests and 8,000 tokens a minute, and 100 requests and 200,000 tokens a day. PieBook needs up to about 140,000 tokens every 66 hours. It waits when the host says to slow down, so a full run takes 20 to 40 minutes.
+- **Free limits:** [Groq lists](https://console.groq.com/docs/rate-limits) 10 requests and 8,000 tokens a minute, and 100 requests and 200,000 tokens a day. PieBook needs up to about 140,000 tokens a day. It waits when the host says to slow down, so a full run takes 20 to 40 minutes.
 - **Upgrading** is a change of settings. The same model costs $0.33 per million tokens in and $0.71 out, or about $1 a month at PieBook's current pace.
 - **Backup:** Cloudflare Workers AI offers the same model, free for 10,000 "neurons" a day.
 

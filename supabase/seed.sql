@@ -34,7 +34,7 @@ with s as (
     'https://example.com/commute',
     'Sample: Average commute time in five cities',
     'Demo story showing a comparison figure.',
-    'published', 'sample-commute', now() - interval '1 day'
+    'published', 'sample-commute', now() - interval '1 hour'
   )
   on conflict (content_hash) where status <> 'rejected' do nothing
   returning id

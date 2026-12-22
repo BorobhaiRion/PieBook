@@ -15,19 +15,22 @@ export const chartTheme = (font: string) => ({
   axisQuantitative: { domain: false, ticks: false, tickCount: 5 },
   axisBand: { grid: false, ticks: false },
   axisPoint: { grid: false },
+  axisTemporal: { grid: true, tickCount: 6, labelOverlap: true },
   axisX: { labelAngle: 0 },
   legend: { orient: "top", title: null, labelColor: "#191919", labelFontSize: 12, symbolSize: 90, columns: 4, offset: 12 },
   range: { category: SERIES },
   mark: { color: SERIES[0] },
   line: { strokeWidth: 2.25, strokeCap: "round", strokeJoin: "round" },
-  point: { size: 36, filled: true },
+  point: { size: 36, filled: true, opacity: 1 },
   bar: { cornerRadiusEnd: 3 },
+  rect: { stroke: "#ffffff", strokeWidth: 2 },
   arc: { stroke: "#ffffff", strokeWidth: 2 },
   text: { color: "#191919", fontSize: 12 },
 });
 
-/** Horizontal bars get only the room they need, so two bars don't become two slabs. */
+/** Figures with a row per name get only the room they need, so two bars don't become two slabs. */
 export function fitHeight(figure: Figure, height: number) {
-  const y = (figure.chart_spec.encoding as { y?: { type?: string } } | undefined)?.y;
-  return y?.type === "nominal" ? Math.min(height, 50 + 44 * figure.data.length) : height;
+  const y = (figure.chart_spec.encoding as { y?: { type?: string; field?: string } } | undefined)?.y;
+  if (y?.type !== "nominal" || !y.field) return height;
+  return Math.min(height, 70 + 40 * new Set(figure.data.map((d) => d[y.field!])).size);
 }

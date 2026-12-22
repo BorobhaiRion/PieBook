@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { canReport, requireUser } from "@/lib/auth";
-import { buildFigure, parseRows, type ChartType } from "@/lib/figure";
+import { buildFigure, CHARTS, parseRows, type ChartType } from "@/lib/figure";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { TOPICS } from "@/lib/topics";
@@ -14,7 +14,6 @@ export type SubmitState = {
   result?: { reasons: string };
 };
 
-const CHARTS: ChartType[] = ["line", "bar", "pie", "forecast"];
 
 export async function submitStory(_: SubmitState, form: FormData): Promise<SubmitState> {
   const user = await requireUser("/submit");
@@ -24,7 +23,7 @@ export async function submitStory(_: SubmitState, form: FormData): Promise<Submi
   const url = text("url");
   const title = text("title");
   const summary = text("summary");
-  const chart = text("chart") as ChartType;
+  const chart = text("chart") as ChartType | "auto";
 
   // The database refuses these too: a backslash or "@" can make a link look like another site.
   if (!/^https?:\/\/[^\\\s@]+$/i.test(url.split(/[?#]/)[0]) || /[\\\s]/.test(url) || !URL.canParse(url)) return { error: "Enter the full link to the source." };
@@ -32,11 +31,11 @@ export async function submitStory(_: SubmitState, form: FormData): Promise<Submi
   if (summary.length < 20 || summary.length > 2000) return { error: "The summary should be 20 to 2000 characters." };
   const topic = text("topic");
   if (!TOPICS.some((t) => t.name === topic)) return { error: "Choose a section." };
-  if (!CHARTS.includes(chart)) return { error: "Choose a figure type." };
+  if (chart !== "auto" && !CHARTS.includes(chart)) return { error: "Choose a figure type." };
 
   let figure;
   try {
-    figure = buildFigure(chart, parseRows(text("rows")), text("x_title"), text("y_title"));
+    figure = buildFigure(chart, parseRows(text("rows"), chart), text("x_title"), text("y_title"));
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Check your data." };
   }

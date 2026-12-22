@@ -51,7 +51,7 @@ async function Account({ searchParams }: Pick<PageProps<"/account">, "searchPara
 
   const { data, error } = canReport(user) ? await supabase.rpc("my_submissions") : { data: [], error: null };
   if (error) throw new Error(error.message);
-  const stories = data as { id: number; title: string; status: keyof typeof STATUS_LABEL; feedback: string | null }[];
+  const stories = data as { id: number; title: string; status: keyof typeof STATUS_LABEL; feedback: string | null; live: boolean }[];
 
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-6">
@@ -95,12 +95,12 @@ async function Account({ searchParams }: Pick<PageProps<"/account">, "searchPara
             {stories.map((s) => (
               <li key={s.id} className="py-3 text-sm">
                 <div className="flex items-baseline justify-between gap-4">
-                  {s.status === "published" ? (
+                  {s.live ? (
                     <Link href={`/story/${s.id}`} className="font-medium hover:underline">{s.title}</Link>
                   ) : (
                     <span className="font-medium">{s.title}</span>
                   )}
-                  <span className={`shrink-0 ${s.status === "changes_requested" ? "font-semibold text-brand" : "text-muted"}`}>{STATUS_LABEL[s.status]}</span>
+                  <span className={`shrink-0 ${s.status === "changes_requested" ? "font-semibold text-brand" : "text-muted"}`}>{s.status === "published" && !s.live ? "Ended" : STATUS_LABEL[s.status]}</span>
                 </div>
                 {s.feedback && s.status !== "pending_review" && <p className="mt-1.5 max-w-prose whitespace-pre-wrap">Moderator: {s.feedback}</p>}
                 {s.status === "changes_requested" && (

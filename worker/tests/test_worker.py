@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT / "worker"))
 from piebook import analyze, feeds, official, pipeline, stats, worldbank  # noqa: E402
 from piebook import ai as ai_module  # noqa: E402
 from piebook.ai import Ai, AiUnavailable, _limit  # noqa: E402
-from piebook.figure import build_figure, unsupported_claims  # noqa: E402
+from piebook.figure import build_figure, chart_of, unsupported_claims  # noqa: E402
 
 ITEM = {"outlet": "BBC News", "url": "https://www.bbc.com/news/a", "published_at": "2026-01-01T00:00:00Z",
         "title": "Exports", "text": "Exports were 40 in 2021, 52.5 in 2022 and 1,200 in 2023."}
@@ -46,6 +46,30 @@ class Analysis(unittest.TestCase):
                 analyze.to_story(ITEM, {**ANSWER, "rows": rows})
         self.assertIsNone(analyze.to_story(ITEM, {"figurable": False, "reason": "no"}))
 
+
+    def test_every_kind_of_row_is_read_and_checked(self):
+        text = "Spain 11.2 then 10.3, Italy 6.7 then 6.1, Greece 10.1 then 8.6 in 2024 and 2025. Peru 7.1 and 76.5, Japan 34 and 84.5. Works ran 2021 to 2023 and 2022 to 2025. 51, 38 and 11 percent."
+        item = {**ITEM, "text": text}
+        pair = lambda c, a, b: [{"x": c, "y": a, "series": "2024"}, {"x": c, "y": b, "series": "2025"}]
+        cases = {
+            "dumbbell": pair("Spain", 11.2, 10.3) + pair("Italy", 6.7, 6.1) + pair("Greece", 10.1, 8.6),
+            "scatter": [{"label": "Peru", "x": 7.1, "y": 76.5}, {"label": "Japan", "x": 34, "y": 84.5}],
+            "timeline": [{"x": "Road", "start": "2021", "end": "2023"}, {"x": "Rail", "start": "2022", "end": "2025"}],
+            "pie": [{"x": "Yes", "y": 51}, {"x": "No", "y": 38}, {"x": "Unsure", "y": 11}],
+        }
+        for chart, rows in cases.items():
+            story = analyze.to_story(item, {**ANSWER, "chart": chart, "rows": rows, "y_title": "Share (%)"})
+            self.assertEqual(chart_of(story["figure"]["kind"], story["figure"]["chart_spec"]), chart)
+        for chart, rows in {"scatter": [{"label": "Peru", "x": 9.9, "y": 76.5}, cases["scatter"][1]], "timeline": [{"x": "Road", "start": "2019", "end": "2023"}, cases["timeline"][1]]}.items():
+            with self.assertRaisesRegex(ValueError, "not in the article"):
+                analyze.to_story(item, {**ANSWER, "chart": chart, "rows": rows})
+
+    def test_an_unsuitable_choice_becomes_the_best_fit(self):
+        item = {**ITEM, "text": "48 percent say yes and 7 percent say no."}
+        rows = [{"x": "Yes", "y": 48}, {"x": "No", "y": 7}]
+        for chart in ("pie", "dumbbell", "hologram"):
+            f = analyze.to_story(item, {**ANSWER, "chart": chart, "rows": rows, "y_title": "Answers (%)"})["figure"]
+            self.assertEqual(chart_of(f["kind"], f["chart_spec"]), "bar", chart)
 
     def test_one_fact_repeated_is_not_a_figure(self):
         same = {**ANSWER, "chart": "bar", "rows": [{"x": "EU", "y": 40}, {"x": "UK", "y": 40}]}
@@ -203,7 +227,7 @@ class Official(unittest.TestCase):
 
 
 class Schedule(unittest.TestCase):
-    def test_every_66_hours_with_slack_for_schedule_drift(self):
+    def test_every_24_hours_with_slack_for_schedule_drift(self):
         now = datetime(2026, 1, 10, tzinfo=timezone.utc)
 
         class Db:
@@ -213,7 +237,7 @@ class Schedule(unittest.TestCase):
                 return [] if self.hours is None else [{"started_at": (now - timedelta(hours=self.hours)).isoformat()}]
 
         db = Db()
-        for hours, expected in ((None, True), (6, False), (65, False), (65.75, True), (72, True)):
+        for hours, expected in ((None, True), (6, False), (23, False), (23.75, True), (30, True)):
             db.hours = hours
             self.assertEqual(pipeline.due(db, "stories", pipeline.STORY_INTERVAL, now), expected, hours)
 

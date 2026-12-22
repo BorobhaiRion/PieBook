@@ -45,12 +45,14 @@ const toStory = (r: Row): Story => ({
 export type ListOptions = {
   topic?: string;
   forecasts?: boolean;
-  /** "top" = most upvoted of the last 30 days, leaving out stories without upvotes. */
+  /** "top" = most upvoted first, leaving out stories without upvotes. */
   sort?: "new" | "top";
   limit?: number;
   offset?: number;
 };
 
+// The database only shows live stories: 24 hours from approval, or up to 7 days for the three
+// most upvoted (0009_story_lifetime.sql).
 // These read as a signed-out visitor, so the results are the same for everyone and hold nothing private.
 
 export async function listStories({ topic, forecasts, sort = "new", limit = 20, offset = 0 }: ListOptions = {}): Promise<Story[]> {
@@ -64,9 +66,7 @@ export async function listStories({ topic, forecasts, sort = "new", limit = 20, 
   if (topic) query = query.eq("topic", topic);
   if (forecasts) query = query.eq("is_forecast", true);
   if (sort === "top") {
-    query = query.gt("score", 0)
-      .gte("published_at", new Date(Date.now() - 30 * 24 * 3600_000).toISOString())
-      .order("score", { ascending: false });
+    query = query.gt("score", 0).order("score", { ascending: false });
   }
   const { data, error } = await query.order("published_at", { ascending: false }).range(offset, offset + limit - 1);
   if (error) throw new Error(`Failed to load stories: ${error.message}`);

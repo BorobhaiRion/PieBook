@@ -9,7 +9,7 @@ Limits read on 22 December 2026.
 | Database and sign-in | [Supabase](https://supabase.com/pricing) | 500 MB, 5 GB of data out a month, 50,000 active users a month | About 9 KB a story, so roughly 50,000 stories |
 | Website | [Vercel Hobby](https://vercel.com/docs/plans/hobby) | 100 GB of transfer and 1 million requests a month. [Personal or non-commercial use only](https://vercel.com/legal/terms) | About 20 KB a page, plus scripts and fonts |
 | Worker | [GitHub Actions](https://docs.github.com/en/billing/concepts/product-billing/github-actions) | $12 of computing a month for private repos, about 2,000 minutes | About 1,200 minutes |
-| AI | [Groq](https://console.groq.com/docs/rate-limits) | 200,000 tokens a day | Up to 140,000 every 66 hours |
+| AI | [Groq](https://console.groq.com/docs/rate-limits) | 200,000 tokens a day | Up to 140,000 a day, usually about 50,000 |
 | Emails | [Resend](https://resend.com/pricing) | 100 a day, 3,000 a month | One for each sign-up or password reset |
 
 **Why Supabase:** PieBook's sign-in, roles and publishing rules are built on it. [Neon](https://neon.com/pricing) has a larger free database (1 GB) and never pauses, but moving would mean rebuilding sign-in and the API layer. Its data limit is the same 5 GB.
@@ -37,7 +37,7 @@ Limits read on 22 December 2026.
    Get-ChildItem supabase/migrations/000[1-5]*.sql | Get-Content -Raw -Encoding UTF8 | Set-Clipboard
    ```
    ```powershell
-   Get-ChildItem supabase/migrations/000[6-8]*.sql | Get-Content -Raw -Encoding UTF8 | Set-Clipboard
+   Get-ChildItem supabase/migrations/000[6-9]*.sql | Get-Content -Raw -Encoding UTF8 | Set-Clipboard
    ```
    They must be separate, because the second part uses names that Postgres only accepts once the first is saved. Don't run `seed.sql`: it adds made-up stories.
    Then put the project's address and keys in `web/.env.live` (Git ignores it) and check that it works and is locked down:

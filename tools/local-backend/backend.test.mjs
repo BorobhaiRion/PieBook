@@ -192,6 +192,35 @@ test("votes are private, one per story, and keep the score right", async () => {
   assert.equal(await score(), 1);
 });
 
+test("stories last 24 hours; the three most upvoted of the week stay longer", async () => {
+  await be.db.query("update stories set published_at = now() - interval '30 days' where status = 'published'");
+  const ids = {};
+  for (const [name, hours, score] of [["fresh", 23, 0], ["old", 25, 0], ["first", 100, 9], ["second", 100, 8], ["third", 160, 7], ["fourth", 30, 6], ["ancient", 169, 50], ["disliked", 26, -2]]) {
+    const { rows: [{ id }] } = await be.db.query(
+      `insert into stories (author_id, source_url, title, summary, status, content_hash, published_at, score)
+       values ($1, 'https://who.int/' || $2::text, 'Lifetime story ' || $2::text, 'A summary that is long enough.', 'published', md5(normalize_url('https://who.int/' || $2::text)), now() - $3 * interval '1 hour', $4) returning id`, [users.rep.id, name, hours, score]);
+    await be.db.query("insert into figures (story_id, kind, chart_spec, data) values ($1, 'comparison', $2, $3)", [id, JSON.stringify(SPEC), JSON.stringify([{ a: "x", b: 5 }])]);
+    ids[name] = id;
+  }
+  const seen = async (token) => (await call("GET", "/rest/v1/stories?select=title&order=id", null, token)).body.map((r) => r.title.split(" ").pop());
+  const live = ["fresh", "first", "second", "third"];
+  assert.deepEqual(await seen(), live);
+  assert.deepEqual(await seen(users.reader.token), live, "signed-in readers see the same");
+  assert.equal((await call("GET", "/rest/v1/figures?select=id")).body.length, 4, "figures end with their story");
+  assert.equal((await rpc("search_stories", { p_query: "lifetime" })).body.length, 4, "search too");
+  assert.equal((await rpc("my_submissions", {}, users.rep.token)).body.filter((x) => x.live).length, 4, "writers can tell");
+
+  const vote = (id) => call("POST", "/rest/v1/votes", { user_id: users.reader.id, story_id: id, value: 1 }, users.reader.token);
+  assert.equal((await vote(ids.fourth)).status, 403, "an ended story can't be voted back");
+  assert.equal((await vote(ids.fresh)).status, 201);
+  assert.equal((await rpc("submit_story", story({ p_url: "https://who.int/old", p_title: "The same link once more" }), users.rep.token)).status, 409, "its link stays taken");
+
+  await review(ids.old, "changes", "Please update the numbers.");
+  await rpc("resubmit_story", { p_story: ids.old, ...story({ p_url: "https://who.int/old", p_title: "Lifetime story renewed" }) }, users.rep.token);
+  await review(ids.old, "publish");
+  assert.ok((await seen()).includes("renewed"), "approval starts a new 24 hours");
+});
+
 test("tables give each role only what it needs", async () => {
   const { rows } = await be.db.query(`
     select r.rolname || ' ' || c.relname || ' ' || string_agg(p, ',' order by p) as line

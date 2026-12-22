@@ -13,16 +13,18 @@ let be, ai, asked = [], slowDown = [];
 
 const DRIVER = `
 import json
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
+now = datetime.now(timezone.utc)
 from piebook import feeds, official, worldbank, pipeline
 from piebook.ai import Ai
 from piebook.db import Db
-def item(n, title, text):
-    return {"outlet": "BBC News", "url": f"https://www.bbc.com/news/{n}", "title": title, "published_at": "2026-12-20T00:00:00Z", "text": text}
+def item(n, title, text, hours=1):
+    return {"outlet": "BBC News", "url": f"https://www.bbc.com/news/{n}", "title": title, "published_at": (now - timedelta(hours=hours)).isoformat(), "text": text}
 feeds.fetch_feeds = lambda limit=15: ([
     item("good", "Exports climb again", "Exports were 40 in 2021 and 52 in 2022 and 61 in 2023."),
     item("doubt", "Rice harvest shrinks sharply", "Harvest DOUBT was 9 in 2021 and 7 in 2022 and 3 in 2023."),
     item("invented", "Tourism numbers in Peru", "Tourism INVENTED was 9 in 2021 and 7 in 2022 and 3 in 2023."),
+    item("stale", "Last week in shipping", "Ships were 40 in 2021 and 52 in 2022 and 61 in 2023.", 60),
     item("plain", "A quiet day in town", "Nothing to count here."),
 ], [])
 feeds.fetch_guardian = lambda hours=66: []
@@ -54,7 +56,7 @@ before(async () => {
             x_title: "Year", y_title: "Amount", rows: /wrong/.test(user.feedback) ? [{ x: "2021", y: 12345 }, { x: "2022", y: 1 }] : user.story.rows }
       : user.article
       ? { figurable: true, chart: "line", title: `Figure: ${user.article.split(" ").slice(0, 2).join(" ")} by year`, summary: "The value changed in each year reported.",
-          x_title: "Year", y_title: "Amount", rows: [...user.article.matchAll(/(\d+) in (\d{4})/g)].map((m) => ({ x: m[2], y: user.article.includes("INVENTED") ? 999 : Number(m[1]) })) }
+          x_title: "Year", y_title: "Amount", rows: [...user.article.matchAll(/(\d+) in (\d{4})/g)].map((m) => ({ x: m[2], y: Number(m[1]) + (user.article.includes("INVENTED") ? 990 : 0) })) }
       : { passed: !user.source_text.includes("DOUBT"), reasons: "Checked." };
     res.setHeader("content-type", "application/json");
     res.end(JSON.stringify({ choices: [{ message: { content: "```json\n" + JSON.stringify(answer) + "\n```" } }], usage: { prompt_tokens: 100, completion_tokens: 50 } }));
@@ -65,8 +67,8 @@ after(async () => { ai.close(); await be.close(); });
 
 test("without an AI model, only official statistics are submitted, and all wait for a moderator", async () => {
   const [headlines, stories] = await runWorker();
-  assert.equal(headlines.new, 4);
-  assert.equal(stories.submitted, 5);
+  assert.equal(headlines.new, 5);
+  assert.equal(stories.submitted, 3);
   assert.deepEqual((await be.db.query("select distinct status, checked_by from stories")).rows, [{ status: "pending_review", checked_by: "official-data" }]);
   assert.match(stories.news, /skipped/);
 });
@@ -75,8 +77,8 @@ test("with a model: news is submitted with its check result, invented numbers ar
   const env = { AI_BASE_URL: `http://127.0.0.1:${ai.address().port}/v1`, AI_MODEL: "open-model", AI_API_KEY: "k" };
   const [headlines, stories] = await runWorker(env);
   assert.equal(headlines.new, 0);
-  // 5 further official stories plus two articles, one of which failed its check
-  assert.deepEqual([stories.submitted, stories.analyzed], [7, 2]);
+  // 3 further official stories plus two articles, one of which failed its check
+  assert.deepEqual([stories.submitted, stories.analyzed], [5, 2], "articles from last week are not read again");
   const { rows: checks } = await be.db.query("select passed, count(*)::int n from verifications where verifier = 'open-model' group by 1 order by 1");
   assert.deepEqual(checks, [{ passed: false, n: 1 }, { passed: true, n: 1 }]);
   assert.equal(stories.errors.filter((e) => /Numbers not in the article/.test(e)).length, 1);

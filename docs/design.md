@@ -5,7 +5,7 @@ PieBook should feel like a serious newspaper whose pictures are figures: white p
 ## Principles
 
 1. **One story leads.** Its headline and figure are the largest things on the page.
-2. **Rules, not boxes.** Thin lines separate stories. A thick black line starts a section. No cards, shadows or gradients.
+2. **Plain boxes and rules.** Each story in a grid sits in its own thin grey box, so it is easy to tell apart. The lead story has none, because it stands alone. A thick black line starts a section. No shadows, rounded corners or gradients.
 3. **The figure is the photo.** It gets the space a news photo would.
 4. **Show the working.** Every figure names its source. Story pages show the data and who checked it.
 
@@ -32,6 +32,29 @@ Set once in `web/src/app/globals.css`, and repeated for the app in `mobile/src/l
 | `forecast` | `#92400e` | Forecast labels |
 
 ## Figures
+
+### Choosing one
+
+"Best fit" and the AI follow these rules (`recommend()` in `figure.ts` and `figure.py`). The AI may choose another when the story calls for it; if its choice doesn't suit the data, best fit takes over.
+
+| The data | Figure |
+|---|---|
+| 4 or more moments in time | **Line** |
+| 2 or 3 moments | **Column** |
+| Amounts compared | **Bar**, grouped when there are groups |
+| Two dates for 3 or more places | **Before and after** (dumbbell) |
+| 2 to 6 shares adding up to 100% | **Pie** |
+| Several totals, each split into shares | **Stacked** |
+| Many groups at many points | **Heatmap** |
+| Over 25 separate values | **Histogram** |
+| Two numbers for each name | **Scatter** |
+| Starts and ends | **Timeline** (Gantt) |
+| How a total builds up | **Area**, chosen by hand or by the AI |
+| 6 or more even steps with a clear trend | **Forecast**, chosen by hand or by the AI |
+
+Left out on purpose: maps (they need outside files, which stories may not load), 3D and gauges (hard to read truthfully), and two different scales on one figure (misleading).
+
+### Rules
 
 - **The headline says what happened** ("World inflation rises to 3.2% in 2025"). The line above the figure says what is measured and its unit. The source goes underneath.
 - **One theme** in `web/src/components/Chart.tsx` styles every figure. Reporters choose a type, never colours.

@@ -22,7 +22,7 @@ async function Topic({ params, searchParams }: PageProps<"/topic/[slug]">) {
   return (
     <>
       <PageTitle title={topic.name} />
-      <StoryList stories={stories} page={page} href={(p) => `/topic/${topic.slug}?page=${p}`} empty={`No ${topic.name} stories yet.`} />
+      <StoryList stories={stories} page={page} href={(p) => `/topic/${topic.slug}?page=${p}`} empty={`No ${topic.name} stories right now.`} />
     </>
   );
 }

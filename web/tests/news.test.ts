@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { newsTime } from "../src/lib/dates.ts";
-import { buildFigure, parseRows, relevantText, toForm, unsupportedClaims } from "../src/lib/figure.ts";
+import { buildFigure, chartOf, parseRows, reportedNumbers, relevantText, toForm, unsupportedClaims } from "../src/lib/figure.ts";
 import { figureMeasure, figureTable, withoutMeasureTitle } from "../src/lib/figure-text.ts";
 import { arrangeFront } from "../src/lib/front.ts";
 import type { Story } from "../src/lib/types.ts";
@@ -52,10 +52,10 @@ test("a finished figure can be edited again without losing anything", () => {
     ["forecast", "2016, 1\n2017, 2\n2018, 4\n2019, 5\n2020, 7\n2021, 8"],
   ] as const;
   for (const [chart, rows] of cases) {
-    const figure = buildFigure(chart, parseRows(rows), "Label", "Amount (USD)");
+    const figure = buildFigure(chart, parseRows(rows, chart), "Label", "Amount (USD)");
     const form = toForm(figure);
-    assert.deepEqual(form, { chart, rows, x_title: "Label", y_title: "Amount (USD)" });
-    assert.deepEqual(buildFigure(form.chart, parseRows(form.rows), form.x_title, form.y_title), figure);
+    assert.deepEqual([form.chart, form.rows], [chart, rows]);
+    assert.deepEqual(buildFigure(form.chart, parseRows(form.rows, form.chart), form.x_title, form.y_title), figure);
   }
 });
 
@@ -80,4 +80,20 @@ test("drawing charts on the server leaves JavaScript's own Set alone", async () 
   assert.ok(!("toJSON" in Set.prototype), "after drawing");
   assert.throws(() => compileChart({ mark: "nonsense" } as never, {}));
   assert.ok(!("toJSON" in Set.prototype), "after a failure");
+});
+
+test("best fit reads the shape of pasted data", () => {
+  const pick = (rows: string, unit = "Amount") => chartOf(buildFigure("auto", parseRows(rows, "auto"), "Label", unit));
+  assert.equal(pick("Bridge, 2020, 2022\nTunnel, 2021-03, 2024-10"), "timeline");
+  assert.equal(pick("Peru, 7.1, 76.5\nKenya, 2.0, 66.7"), "scatter");
+  assert.equal(pick("Italy, 3, 2020\nItaly, 5, 2025\nSpain, 4, 2020\nSpain, 5, 2025\nMalta, 1, 2020\nMalta, 2, 2025"), "dumbbell");
+  assert.equal(pick("Yes, 60\nNo, 40", "Answers (%)"), "pie");
+  assert.throws(() => parseRows("Bridge, 2022, 2020\nTunnel, 2021, 2024", "timeline"), /ends before/);
+  assert.throws(() => pick("A, 1\nA, 2"), /twice/);
+});
+
+test("dates and both scatter numbers must be in the source", () => {
+  const span = buildFigure("timeline", parseRows("One, 2024-05-03, 2025\nTwo, 2023, 2024", "timeline"), "", "");
+  assert.deepEqual(reportedNumbers(span.data), [2024, 3, 2025, 2023, 2024]);
+  assert.deepEqual(reportedNumbers(buildFigure("scatter", parseRows("P, 1, 2\nQ, 3, 4", "scatter"), "a", "b").data), [1, 2, 3, 4]);
 });

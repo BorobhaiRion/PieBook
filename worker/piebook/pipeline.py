@@ -1,15 +1,18 @@
-"""One worker run: fix sent-back stories, then headlines (every 6 hours) and new stories (every 66 hours)."""
+"""One worker run: fix sent-back stories, then headlines (every 6 hours) and new stories (every 24 hours)."""
 from datetime import datetime, timedelta, timezone
 
 from . import analyze, feeds, official
 from .ai import AiUnavailable
 from .http import HttpError
 
-STORY_INTERVAL = timedelta(hours=66)
+# Stories stay on the site for 24 hours (0009_story_lifetime.sql), so new ones are needed daily.
+STORY_INTERVAL = timedelta(hours=24)
+# Older articles were already read last time. Asking the AI about them again wastes tokens.
+ARTICLE_AGE = timedelta(hours=36)
 HEADLINE_INTERVAL = timedelta(hours=6)
 # The schedule fires every hour and can drift; without slack, runs would slip an hour each time.
 SLACK = timedelta(minutes=30)
-OFFICIAL_PER_RUN = 5
+OFFICIAL_PER_RUN = 3
 ARTICLES_PER_RUN = 25
 
 
@@ -75,6 +78,11 @@ def run_revisions(db, ai) -> dict | None:
     return _record(db, "revisions", work)
 
 
+def _recent(item: dict) -> bool:
+    when = datetime.fromisoformat(item["published_at"].replace("Z", "+00:00"))
+    return datetime.now(timezone.utc) - when <= ARTICLE_AGE
+
+
 def _fields(story: dict) -> dict:
     f = story["figure"]
     return {"p_url": story["url"], "p_title": story["title"], "p_summary": story["summary"], "p_excerpt": story["excerpt"],
@@ -115,7 +123,7 @@ def run_stories(db, ai) -> dict:
             except Exception as e:
                 stats["errors"].append(f"{provider}: {e}")
 
-        # Nothing worked: fail the run, so the next one tries again instead of waiting 66 hours.
+        # Nothing worked: fail the run, so the next one tries again instead of waiting a day.
         if len(stats["errors"]) == len(official.STORIES):
             raise RuntimeError("No official data service could be read")
 
@@ -129,7 +137,7 @@ def run_stories(db, ai) -> dict:
                 items = fetch() + items
             except Exception as e:
                 stats["errors"].append(f"{name}: {e}")
-        candidates = [i for i in {i["url"]: i for i in reversed(items)}.values() if analyze.worth_asking(i)]
+        candidates = [i for i in {i["url"]: i for i in reversed(items)}.values() if analyze.worth_asking(i) and _recent(i)]
         # Longest text first: full articles hold more usable numbers than feed blurbs.
         candidates.sort(key=lambda i: -len(i["text"]))
         stats["analyzed"] = 0

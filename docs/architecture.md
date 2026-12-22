@@ -63,6 +63,16 @@
 
 `checked_by` records how the numbers were checked (`official-data`, `ai`, or `editor` when only the moderator did), and the story page shows it.
 
+## How long stories stay
+
+- A story is live for **24 hours from approval**. Approving it again after changes starts a new 24 hours.
+- The **three most upvoted** of the last 7 days (with a score above zero) stay as long as they hold their place, for at most 7 days. If one drops out, the next best takes its place.
+- Votes only count on live stories, so an ended one can't be voted back.
+- An ended story is **hidden, not deleted**. Its record stays, so the AI doesn't report the same link again, and staff can still look it up.
+- The database's own access rule does this (`0009_story_lifetime.sql`), so the website, app, search, RSS and API all follow it to the minute, with no scheduled job. Shared card pictures can stay cached for a day longer.
+
+To change the times, edit `top_story_ids()`, `is_live()` and the "live stories readable" policy in a new migration, and keep `STORY_INTERVAL` in `worker/piebook/pipeline.py` no longer than the time a story stays.
+
 ## The front page
 
 `arrangeFront()` in `web/src/lib/front.ts`:
@@ -71,7 +81,7 @@
 - **Latest and More news:** the next nine by date.
 - **Sections:** any topic with three or more remaining stories. Thinner topics share a last row.
 
-No story repeats, except in "Most upvoted this month", which ranks the last 30 days by score.
+No story repeats, except in "Most upvoted this month", which ranks the live stories by score.
 
 ## Forecasts
 

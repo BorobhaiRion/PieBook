@@ -45,7 +45,7 @@ async function Front() {
               )}
               {popular.length > 0 && (
                 <section>
-                  <h2 className="pb-3 text-xl font-bold">Most upvoted this month</h2>
+                  <h2 className="pb-3 text-xl font-bold">Most upvoted this week</h2>
                   {popular.map((s, i) => <StoryLine key={s.id} story={s} rank={i + 1} />)}
                 </section>
               )}
@@ -53,7 +53,7 @@ async function Front() {
           )}
         </div>
       ) : (
-        <p className="border-t-2 border-ink pt-4 text-muted">No stories have been published yet.</p>
+        <p className="border-t-2 border-ink pt-4 text-muted">No stories are up right now. New ones arrive every day.</p>
       )}
 
       {second.length > 0 && (

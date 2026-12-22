@@ -16,12 +16,15 @@ const SECTIONS: [string, string[]][] = [
     "Then a moderator reads it. Nothing appears on PieBook until a person has approved it, including stories by PieBook AI. If something is wrong, the moderator sends it back with feedback, and the reporter fixes it and submits it again.",
     "Official statistics from Eurostat, the European Central Bank, the US Geological Survey, Our World in Data and the World Bank are read directly from the publisher.",
   ]],
+  ["How long stories stay", [
+    "A story stays on PieBook for 24 hours after it is approved. The three with the most upvotes can stay for up to 7 days, as long as they keep their place.",
+  ]],
   ["What a forecast means", [
     "Our forecasts extend a past trend in a straight line. The shaded band shows where values would fall 95 times out of 100 if that trend continued. They cannot foresee sudden events, so treat them as estimates and not as facts.",
   ]],
   ["How headlines are chosen", [
     "“What top outlets are covering” counts the newest headlines from major international outlets. Software sorts them into topics by keyword, so a few land in the wrong place. The links go straight to the outlets.",
-    "Votes from readers rank the “Most upvoted” list and help choose the lead story. They never change what a figure says.",
+    "Votes from readers rank the “Most upvoted” list, help choose the lead story and keep the top three up for longer. They never change what a figure says.",
   ]],
 ];
 

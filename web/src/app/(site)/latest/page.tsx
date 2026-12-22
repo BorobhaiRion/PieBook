@@ -17,5 +17,5 @@ export default function LatestPage({ searchParams }: PageProps<"/latest">) {
 async function List({ searchParams }: Pick<PageProps<"/latest">, "searchParams">) {
   const page = pageNumber((await searchParams).page);
   const stories = await listStories({ limit: PAGE_SIZE + 1, offset: (page - 1) * PAGE_SIZE });
-  return <StoryList stories={stories} page={page} href={(p) => `/latest?page=${p}`} empty="No stories have been published yet." />;
+  return <StoryList stories={stories} page={page} href={(p) => `/latest?page=${p}`} empty="No stories are up right now." />;
 }

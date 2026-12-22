@@ -38,7 +38,7 @@ export type TopNews = {
 
 async function get<T>(path: string): Promise<T> {
   const res = await fetch(`${WEB_URL}/api/${path}`);
-  if (!res.ok) throw new Error(res.status === 404 ? "This story isn't available." : "PieBook couldn't load. Try again.");
+  if (!res.ok) throw new Error(res.status === 404 ? "This story has ended or isn't available." : "PieBook couldn't load. Try again.");
   return res.json();
 }
 

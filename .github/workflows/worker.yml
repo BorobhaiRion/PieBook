@@ -1,14 +1,14 @@
 name: News worker
 
 # Runs every hour to fix stories that moderators sent back to the AI. The worker itself
-# decides when headlines (6 hours) and new stories (66 hours) are due.
+# decides when headlines (6 hours) and new stories (24 hours) are due.
 on:
   schedule:
     - cron: "17 * * * *"
   workflow_dispatch:
     inputs:
       force:
-        description: Look for new stories now, even if 66 hours have not passed
+        description: Look for new stories now, even if 24 hours have not passed
         type: boolean
         default: false
 

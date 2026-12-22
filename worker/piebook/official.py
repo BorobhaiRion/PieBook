@@ -9,6 +9,7 @@ from datetime import date, timedelta
 from itertools import zip_longest
 
 from . import worldbank
+from .figure import build_figure
 from .http import request, request_json
 from .stats import check_fresh, ranking_story, spoken, trend_story
 
@@ -57,22 +58,31 @@ def _top(rows) -> str:
     return f"{first[0]} has" if len(first) == 1 else f"{', '.join(first[:-1])} and {first[-1]} have"
 
 
-def eu_ranking(dataset, what, axis):
+def eu_ranking(dataset, what, axis, year_ago=False):
+    """Compares the largest countries; with year_ago, shows how far each has moved in a year."""
     def make():
-        data = _eurostat(dataset, list(LARGEST), 6)
+        data = _eurostat(dataset, list(LARGEST), 18 if year_ago else 6)
         # Countries report at different speeds: use the newest month that all of them have.
         shared = sorted(set.intersection(*(set(m) for m in data.values())))
         if len(data) != len(LARGEST) or not shared:
             raise ValueError("no month with every country")
         month = shared[-1]
         check_fresh(month, date.today())
-        return ranking_story(
+        before = f"{int(month[:4]) - 1}{month[4:]}"
+        story = ranking_story(
             [(LARGEST[c], m[month]) for c, m in data.items()],
             title=lambda r: f"{_top(r)} the highest {what} among the EU's ten largest countries, at {r[0]['y']}%",
             summary=lambda r: (f"{r[0]['x']} had {what} of {r[0]['y']}% in {spoken(month)}, according to Eurostat. "
                                f"The lowest rate among the EU's ten largest countries was {r[-1]['y']}%, in {r[-1]['x']}."),
             axis=axis, label="Country", digits=1, topic="Economy", url=_eurostat_link(dataset, "bar", month),
             excerpt=f"Eurostat dataset {dataset[0]}, {month}, ten largest EU countries by population.")
+        if year_ago and before in shared:
+            now = story["figure"]["data"]
+            then = {LARGEST[c]: round(m[before], 1) for c, m in data.items()}
+            rows = [{"x": r["x"], "y": y, "series": spoken(when)} for r in now for when, y in ((before, then[r["x"]]), (month, r["y"]))]
+            story["figure"] = build_figure("dumbbell", rows, "Country", axis)
+            story["summary"] += f" The figure compares each country with {spoken(before)}."
+        return story
     return make
 
 
@@ -181,7 +191,7 @@ PROVIDERS = {
         eu_trend(INFLATION, "EU inflation", "Inflation (% per year)"),
         eu_ranking(UNEMPLOYMENT, "unemployment", "Unemployment (% of labour force)"),
         eu_trend(UNEMPLOYMENT, "EU unemployment", "Unemployment (% of labour force)"),
-        eu_ranking(INFLATION, "inflation", "Inflation (% per year)"),
+        eu_ranking(INFLATION, "inflation", "Inflation (% per year)", year_ago=True),
         eu_trend(YOUTH, "EU youth unemployment", "Unemployment under age 25 (% of labour force)", "&age=Y_LT25"),
     ],
     "European Central Bank": [euro_rate],
