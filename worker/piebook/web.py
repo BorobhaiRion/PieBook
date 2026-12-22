@@ -1,4 +1,5 @@
 """Reads public web pages safely: https only, never an internal address, and only text."""
+import http.client
 import ipaddress
 import re
 import socket
@@ -85,9 +86,9 @@ def fetch_text(url: str) -> str | None:
     """The page's text, or None when it can't be read. Each redirect is checked again."""
     opener = urllib.request.build_opener(_NoRedirect)
     for _ in range(4):
-        if not is_public(url):
-            return None
         try:
+            if not is_public(url):
+                return None
             with opener.open(urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "text/html"}), timeout=15) as res:
                 if not res.headers.get_content_type().startswith("text/"):
                     return None
@@ -96,7 +97,10 @@ def fetch_text(url: str) -> str | None:
             target = e.headers.get("location")
             if e.code not in (301, 302, 303, 307, 308) or not target:
                 return None
-            url = urljoin(url, target)
-        except (OSError, ValueError, LookupError):
+            try:
+                url = urljoin(url, target)
+            except ValueError:
+                return None
+        except (OSError, ValueError, LookupError, http.client.HTTPException):
             return None
     return None

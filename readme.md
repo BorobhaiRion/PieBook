@@ -148,6 +148,7 @@ GitHub Actions runs all of these, plus the mobile type check, on every push to `
 - [x] **M14** Profiles and following for reporters, column writers and the AI
 - [x] **M15** Design pass: fuller front page, cards that line up and open anywhere, clearer figures, easier navigation
 - [x] **M16** Nine more open data sources: commodity prices, US debt, the taka, food prices in Bangladesh, conflict deaths, refugees, AI models, developers, US polls
+- [x] **M17** Code review fixes: safe sign-in links, private reader list, checked names at sign-up, fresh pictures for corrected columns
 - [ ] Next: weekly email (needs a domain), columns in the app
 - [ ] Before earning money: Vercel Pro, and new terms for the Guardian and the news feeds
 - [ ] Ideas: several AI reporters, comments, dark mode, more languages

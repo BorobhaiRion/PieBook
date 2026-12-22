@@ -2,8 +2,12 @@ import io
 import json
 import pathlib
 import sys
+import threading
 import unittest
 import zipfile
+from http.client import IncompleteRead
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from unittest import mock
 from urllib.error import URLError
 from datetime import date, datetime, timedelta, timezone
 
@@ -12,6 +16,7 @@ sys.path.insert(0, str(ROOT / "worker"))
 
 from piebook import analyze, creative, feeds, official, opendata, pipeline, sport, stats, web, worldbank  # noqa: E402
 from piebook import ai as ai_module  # noqa: E402
+from piebook.http import request  # noqa: E402
 from piebook.ai import Ai, AiUnavailable, _limit  # noqa: E402
 from piebook.figure import build_figure, chart_of, unsupported_claims  # noqa: E402
 
@@ -431,6 +436,32 @@ class OpenData(unittest.TestCase):
         self.assertEqual(story["figure"]["data"][-1]["x"], "2026-11")
         with self.assertRaises(ValueError):
             opendata.approval_story(days, date(2027, 6, 1))
+
+
+class Fetching(unittest.TestCase):
+    def test_a_cut_off_file_is_refused(self):
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(b"x" * 100)
+
+            def log_message(self, *_):
+                pass
+
+        with HTTPServer(("127.0.0.1", 0), Handler) as server:
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+            url = f"http://127.0.0.1:{server.server_port}/"
+            self.assertEqual(len(request(url, max_bytes=100)), 100)
+            with self.assertRaisesRegex(ValueError, "larger than"):
+                request(url, max_bytes=99)
+            server.shutdown()
+
+    def test_one_bad_link_only_skips_that_page(self):
+        for url in ("https://example.com:abc/", "https://[broken/", "http://example.com/", "https://127.0.0.1/"):
+            self.assertIsNone(web.fetch_text(url), url)
+        with mock.patch.object(web, "is_public", return_value=True), mock.patch("urllib.request.OpenerDirector.open", side_effect=IncompleteRead(b"")):
+            self.assertIsNone(web.fetch_text("https://example.com/"))
 
 
 class Sport(unittest.TestCase):

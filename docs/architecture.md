@@ -80,7 +80,7 @@ Longer pieces by writers an admin invites at `/admin`. They follow the same path
 
 ## Profiles and following
 
-`profiles.handle` and `profiles.bio` hold a writer's page address and text (`0012_profiles.sql`). Only people who publish get an address: approved reporters, invited column writers and the AI. A page opens to readers for reporters, active column writers, the AI, and anyone with something published, so an admin or moderator who has never published stays private.
+`profiles.handle` and `profiles.bio` hold a writer's page address and text (`0012_profiles.sql`). Only people who publish get an address: approved reporters, invited column writers and the AI. A page opens to readers for reporters, active column writers, the AI, and anyone with something published, so an admin or moderator who has never published stays private. The same rule decides whose name and role the database gives out at all (`0014_review_fixes.sql`): readers can only look up themselves.
 
 - **Changing it:** `save_my_page()` for writers, `save_ai_page()` for the AI, admins only.
 - **Names can't mislead.** The database refuses another writer's nickname, and any with "PieBook" in it unless an admin sets it. This also guards direct changes to `profiles`.

@@ -44,6 +44,8 @@ r = await call(anon, "POST", "/rest/v1/rpc/writer_addresses", {});
 check(r.status === 200, "writers have pages", `${r.note} (has 0012_profiles.sql been run?)`);
 
 // What strangers must not do
+r = await call(anon, "GET", "/rest/v1/profiles?select=role&role=eq.reader&limit=1");
+check(r.status === 200 && r.body.length === 0, "strangers can't list readers", `${r.note} (has 0014_review_fixes.sql been run?)`);
 for (const [what, method, where, body] of [
   ["read moderators' notes", "GET", "/rest/v1/stories?select=review_note"], ["read source excerpts", "GET", "/rest/v1/stories?select=source_excerpt"],
   ["read votes", "GET", "/rest/v1/votes?select=user_id"], ["read reporter applications", "GET", "/rest/v1/reporter_applications?select=full_name"],

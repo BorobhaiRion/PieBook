@@ -1,5 +1,5 @@
 import { Link } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { getMyVote, setMyVote, supabase, useSession, type Story } from "@/lib/api";
 import { thud } from "@/lib/motion";
@@ -12,6 +12,8 @@ export default function Votes({ story }: { story: Story }) {
   const [saved, setSaved] = useState<number>();
   const [vote, setVote] = useState(0);
   const [error, setError] = useState(false);
+  // One at a time: two quick taps could reach the server in the wrong order.
+  const saving = useRef(false);
 
   useEffect(() => {
     if (!userId) return;
@@ -30,6 +32,8 @@ export default function Votes({ story }: { story: Story }) {
   }
 
   async function press(value: number) {
+    if (saving.current) return;
+    saving.current = true;
     const previous = vote;
     const next = previous === value ? 0 : value;
     setVote(next);
@@ -40,6 +44,8 @@ export default function Votes({ story }: { story: Story }) {
     } catch {
       setVote(previous);
       setError(true);
+    } finally {
+      saving.current = false;
     }
   }
 

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { safeNext } from "@/lib/auth";
+import { safeNext } from "@/lib/link";
 import { supabaseConfigured } from "@/lib/supabase/config";
 import LoginForm from "./LoginForm";
 import { NotConfigured } from "@/components/NotConfigured";

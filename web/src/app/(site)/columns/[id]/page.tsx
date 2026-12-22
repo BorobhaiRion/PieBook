@@ -12,6 +12,7 @@ import { getCurrentUser, isStaff } from "@/lib/auth";
 import { readingTime } from "@/lib/column-text";
 import { asStory, getColumn, listColumns } from "@/lib/columns";
 import { longDate } from "@/lib/dates";
+import { pictureVersion } from "@/lib/figure-image";
 import { SITE_URL } from "@/lib/site";
 import ReviewForm from "../../moderate/ReviewForm";
 
@@ -24,7 +25,7 @@ async function load(params: Promise<{ id: string }>) {
 
 export async function generateMetadata({ params }: PageProps<"/columns/[id]">): Promise<Metadata> {
   const c = await load(params);
-  const card = [{ url: `/card/c${c.id}/wide.png`, width: 1200, height: 630, alt: `Figure: ${c.title}` }];
+  const card = [{ url: `/card/c${c.id}/wide.png?v=${pictureVersion(c)}`, width: 1200, height: 630, alt: `Figure: ${c.title}` }];
   return {
     title: c.title, description: c.intro, alternates: { canonical: `/columns/${c.id}` },
     openGraph: { type: "article", title: c.title, description: c.intro, publishedTime: c.published_at, authors: [c.writer.name], images: card },
@@ -61,7 +62,7 @@ async function Body({ params }: { params: Promise<{ id: string }> }) {
             <p>By <Link href={`/by/${c.writer.handle}`} className="font-semibold hover:underline">{c.writer.name}</Link></p>
             <p className="text-muted"><time dateTime={c.published_at}>{longDate(c.published_at)}</time>, {readingTime(c.body!)} minute read</p>
           </div>
-          <ShareButton id={`c${c.id}`} path={`/columns/${c.id}`} title={c.title} labelled />
+          <ShareButton id={`c${c.id}`} version={pictureVersion(c)} path={`/columns/${c.id}`} title={c.title} labelled />
         </div>
         <div className="mt-7"><FigureBlock story={story} id={`c${c.id}`} frame="full" /></div>
         <div className="mt-8"><ColumnText body={c.body!} /></div>

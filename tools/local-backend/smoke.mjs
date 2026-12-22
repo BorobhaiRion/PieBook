@@ -59,7 +59,7 @@ try {
     const png = Buffer.from(await (await fetch(`${SITE}/card/1/${file}`)).arrayBuffer());
     check(png.toString("latin1", 1, 4) === "PNG" && png.readUInt32BE(16) === width && png.readUInt32BE(20) === height, `share card ${file}`);
   }
-  check((await (await fetch(`${SITE}/story/1`, { headers: { "user-agent": "facebookexternalhit/1.1" } })).text()).includes(`property="og:image" content="${SITE}/card/1/wide.png"`), "links show the card on social sites");
+  check((await (await fetch(`${SITE}/story/1`, { headers: { "user-agent": "facebookexternalhit/1.1" } })).text()).includes(`property="og:image" content="${SITE}/card/1/wide.png?v=`), "links show the card on social sites");
   for (const key of ["1", ended, "c1"]) {
     const r = await fetch(`${SITE}/figure/${key}/card-0.svg?v=1`), svg = await r.text();
     check(r.headers.get("content-type").startsWith("image/svg+xml") && svg.startsWith("<svg") && !svg.includes("<text") && svg.length < 150_000 && /s-maxage=86400/.test(r.headers.get("cache-control")), `drawn figure ${key} (${Math.round(svg.length / 1024)} KB)`);

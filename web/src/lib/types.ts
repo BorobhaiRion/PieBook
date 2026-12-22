@@ -23,6 +23,8 @@ export type Story = {
   /** The address of the writer's page: /by/<handle>. Null until the database has pages. */
   author_handle: string | null;
   published_at: string;
+  /** Columns only: goes up with each correction. */
+  revision?: number;
   score: number;
   topic: string;
   /** Written by the automated reporter. */
@@ -65,6 +67,8 @@ export type Column = {
   body: string | null;
   source_url: string;
   published_at: string;
+  /** Goes up with each correction. Missing until 0014 has run. */
+  revision?: number;
   figure: Figure;
   writer: Writer;
 };

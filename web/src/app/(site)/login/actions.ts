@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { safeNext } from "@/lib/auth";
+import { safeNext } from "@/lib/link";
 
 export type AuthState = { error?: string; message?: string };
 
@@ -38,7 +38,8 @@ export async function signUp(_: AuthState, form: FormData): Promise<AuthState> {
 
   if (!email || !password || !displayName) return { error: "Fill in every field." };
   if (password.length < 8) return { error: "Password must be at least 8 characters." };
-  if (displayName.length > 60) return { error: "Display name is too long." };
+  if (displayName.length < 2 || displayName.length > 60) return { error: "Use 2 to 60 characters for your display name." };
+  if (displayName.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "").includes("piebook")) return { error: "That name is taken. Choose another." };
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({

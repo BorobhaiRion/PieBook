@@ -33,12 +33,28 @@ before(async () => {
 after(() => be.close());
 
 test("signup creates a reader who cannot promote themselves", async () => {
-  const { body } = await call("GET", `/rest/v1/profiles?select=display_name,role&id=eq.${users.reader.id}`);
+  const { body } = await call("GET", `/rest/v1/profiles?select=display_name,role&id=eq.${users.reader.id}`, undefined, users.reader.token);
   assert.deepEqual(body, [{ display_name: "reader", role: "reader" }]);
   const up = await call("PATCH", `/rest/v1/profiles?id=eq.${users.reader.id}`, { role: "admin" }, users.reader.token);
   assert.equal(up.status, 403);
   assert.notEqual((await rpc("set_user_role", { target: users.reader.id, new_role: "admin" }, users.reader.token)).status, 204);
   assert.equal((await call("PATCH", `/rest/v1/profiles?id=eq.${users.reader.id}`, { display_name: "New" }, users.reader.token)).status, 204);
+});
+
+test("only people who publish can be looked up", async () => {
+  const list = async (token, select = "id,role") => (await call("GET", `/rest/v1/profiles?select=${select}`, undefined, token)).body;
+  assert.deepEqual((await list()).map((p) => p.role), ["ai_reporter"], "guests see no readers, moderators or admins");
+  assert.deepEqual((await list(users.reader.token)).map((p) => p.role).sort(), ["ai_reporter", "reader"], "and yourself");
+  assert.equal((await list(users.admin.token)).length, 5, "admins see everyone");
+  assert.equal((await call("GET", "/rest/v1/profiles?select=created_at")).status, 403, "join dates are not for guests");
+});
+
+test("names are checked at sign-up too", async () => {
+  for (const [email, name, want] of [["fake@test.invalid", "PieBook AI", "Reader"], ["long@test.invalid", "x".repeat(5000), "Reader"], ["ok@test.invalid", "Ana Lima", "Ana Lima"]]) {
+    const { body } = await call("POST", "/auth/v1/signup", { email, password: "test-password", data: { display_name: name } });
+    assert.equal((await be.db.query("select display_name from profiles where id = $1", [body.user.id])).rows[0].display_name, want);
+    await be.db.query("delete from auth.users where id = $1", [body.user.id]);
+  }
 });
 
 test("reporter application is approved by an admin only", async () => {
@@ -147,6 +163,11 @@ test("the same link is refused; a similar title is pointed out", async () => {
   assert.match((await queue()).find((q) => q.id === id).check_reasons, /^Note\. Similar to story #\d+: Exports rise/);
   assert.equal((await review(id, "reject", "We already have this one.")).status, 204);
   assert.equal((await rpc("submit_story", story({ p_url: "https://apnews.com/two", p_title: "Exports rise, corrected" }), users.rep.token)).status, 200, "a person may try again");
+});
+
+test("nobody but the worker can ask about unpublished stories", async () => {
+  for (const token of [undefined, users.reader.token, users.rep.token]) assert.equal((await rpc("find_duplicates", { p_url: "https://www.bbc.com/news/one", p_title: "x" }, token)).status, 403);
+  assert.equal((await rpc("find_duplicates", { p_url: "https://www.bbc.com/news/one", p_title: "x" }, be.serviceKey)).status, 200);
 });
 
 test("a reporter promoted to moderator cannot approve their own story", async () => {
@@ -386,6 +407,8 @@ test("columns: invited writers only, one a week, and a moderator approves", asyn
   assert.equal((await rpc("submit_column", { ...col({ p_title: "What rice prices tell Asia" }), p_column: id }, t)).body, id, "fixing is not a new column");
   assert.equal((await decide("publish", null, "mod", 1)).status, 400, "an old version");
   assert.equal((await decide("publish", null, "mod", 2)).status, 204);
+  assert.equal((await read()).revision, 2, "a corrected column gets a new picture");
+  assert.ok((await rpc("column_addresses", {})).body.some((c) => c.id === id && c.published_at), "search engines can find it");
 
   const shown = await read();
   assert.deepEqual([shown.title, shown.writer], ["What rice prices tell Asia", { handle: "rep", name: "rep", bio: "Writes about food." }]);

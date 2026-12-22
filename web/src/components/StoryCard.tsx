@@ -5,6 +5,7 @@ import ShareButton from "./ShareButton";
 import StoryLink from "./StoryLink";
 import VoteButtons from "./VoteButtons";
 import { newsTime } from "@/lib/dates";
+import { pictureVersion } from "@/lib/figure-image";
 import { topicByName } from "@/lib/topics";
 import type { Story } from "@/lib/types";
 
@@ -36,7 +37,7 @@ export function StoryVotes({ story, votes, invite }: { story: Story; votes: Vote
 const Actions = ({ story, votes }: { story: Story; votes: Votes }) => (
   <div className="relative z-10 flex items-center gap-1">
     <StoryVotes story={story} votes={votes} />
-    {story.figure && <ShareButton id={String(story.id)} path={`/story/${story.id}`} title={story.title} />}
+    {story.figure && <ShareButton id={String(story.id)} version={pictureVersion(story)} path={`/story/${story.id}`} title={story.title} />}
   </div>
 );
 

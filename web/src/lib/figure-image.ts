@@ -26,11 +26,14 @@ export function parseFrame(file: string): { width: number; height: number } | nu
   return { width, height };
 }
 
+/** Changes whenever a figure may have: it was approved again, or it is a corrected column, which keeps its first date. */
+export const pictureVersion = ({ published_at, revision = 1 }: { published_at: string; revision?: number }) =>
+  `${LOOK}-${Math.floor((Date.parse(published_at) || 0) / 1000).toString(36)}${revision > 1 ? `-${revision}` : ""}`;
+
 /** The addresses and exact sizes of a figure's drawings. `id` is a story's number, or "c" and a column's. */
 export function figureImages(id: string, figure: Figure, frame: Frame, version: string) {
-  const v = `${LOOK}-${Math.floor((Date.parse(version) || 0) / 1000).toString(36)}`;
   return FRAMES[frame].map(([width, tallest], i) => ({
-    src: `/figure/${id}/${frame}-${i}.svg?v=${v}`, width, height: Math.round(fitHeight(figure, tallest)),
+    src: `/figure/${id}/${frame}-${i}.svg?v=${version}`, width, height: Math.round(fitHeight(figure, tallest)),
   }));
 }
 

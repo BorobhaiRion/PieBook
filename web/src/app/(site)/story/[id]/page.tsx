@@ -9,6 +9,7 @@ import AuthorName from "@/components/AuthorName";
 import { Kicker, SectionHeading, StoryCard, StoryVotes } from "@/components/StoryCard";
 import { getCurrentUser, isStaff } from "@/lib/auth";
 import { longDate, newsTime } from "@/lib/dates";
+import { pictureVersion } from "@/lib/figure-image";
 import { SITE_URL } from "@/lib/site";
 import { getStory, listStories } from "@/lib/stories";
 import { topicByName } from "@/lib/topics";
@@ -26,7 +27,7 @@ async function load(params: Promise<{ id: string }>) {
 export async function generateMetadata({ params }: PageProps<"/story/[id]">): Promise<Metadata> {
   const story = await load(params);
   // X, Facebook and messaging apps show the figure when someone posts the link.
-  const card = story.figure ? [{ url: `/card/${story.id}/wide.png`, width: 1200, height: 630, alt: `Figure: ${story.title}` }] : undefined;
+  const card = story.figure ? [{ url: `/card/${story.id}/wide.png?v=${pictureVersion(story)}`, width: 1200, height: 630, alt: `Figure: ${story.title}` }] : undefined;
   return {
     title: story.title,
     description: story.summary,
@@ -80,7 +81,7 @@ async function StoryBody({ params }: { params: Promise<{ id: string }> }) {
           </div>
           <div className="flex items-center gap-3">
             <StoryVotes story={story} votes={votes} invite />
-            {story.figure && <ShareButton id={String(story.id)} path={`/story/${story.id}`} title={story.title} labelled />}
+            {story.figure && <ShareButton id={String(story.id)} version={pictureVersion(story)} path={`/story/${story.id}`} title={story.title} labelled />}
           </div>
         </div>
 

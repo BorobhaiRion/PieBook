@@ -24,7 +24,11 @@ def request(url: str, *, method="GET", headers=None, body=None, timeout=20, max_
     req = urllib.request.Request(url, data=data, method=method, headers=all_headers)
     try:
         with urllib.request.urlopen(req, timeout=timeout) as res:
-            return res.read(max_bytes)
+            data = res.read(max_bytes + 1)
+            # Part of a file would make a figure from part of the numbers.
+            if len(data) > max_bytes:
+                raise ValueError(f"the file is larger than {max_bytes // 1_000_000} MB")
+            return data
     except urllib.error.HTTPError as e:
         raise HttpError(e.code, e.read(500).decode("utf-8", "replace"), e.headers.get("retry-after")) from None
 

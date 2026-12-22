@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import ChartImage from "./ChartImage";
 import Reveal from "./Reveal";
+import { pictureVersion } from "@/lib/figure-image";
 import { getTopNews } from "@/lib/headlines";
 
 export default async function TopNews() {
@@ -16,7 +17,7 @@ export default async function TopNews() {
         <figure className="min-w-0">
           <p className="mb-2 text-sm font-semibold">Headlines by topic, last two days</p>
           <Reveal>
-            <ChartImage id="news" figure={news.figure} frame="wide" version={news.headlines[0].published_at} label={`headlines by topic, last two days. ${news.figure.data.map((d) => `${d.x}: ${d.y}`).join(", ")}`} />
+            <ChartImage id="news" figure={news.figure} frame="wide" version={pictureVersion(news.headlines[0])} label={`headlines by topic, last two days. ${news.figure.data.map((d) => `${d.x}: ${d.y}`).join(", ")}`} />
           </Reveal>
           <figcaption className="mt-2 text-xs text-muted">
             {news.total} headlines from {news.outlets} outlets, sorted automatically by keyword. Figure: PieBook

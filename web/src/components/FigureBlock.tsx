@@ -3,7 +3,7 @@ import ChartImage from "./ChartImage";
 import ExplorableChart from "./ExplorableChart";
 import Reveal from "./Reveal";
 import { chartOf } from "@/lib/figure";
-import type { Frame } from "@/lib/figure-image";
+import { pictureVersion, type Frame } from "@/lib/figure-image";
 import { figureMeasure, figureTable } from "@/lib/figure-text";
 import type { Story } from "@/lib/types";
 
@@ -14,7 +14,7 @@ export default function FigureBlock({ story, frame, id = String(story.id), class
   if (!figure) return null;
   const measure = figureMeasure(figure);
   const table = full ? figureTable(figure) : null;
-  const image = <ChartImage id={id} figure={figure} frame={frame} version={story.published_at} label={story.title} first={frame !== "card"} className={className} />;
+  const image = <ChartImage id={id} figure={figure} frame={frame} version={pictureVersion(story)} label={story.title} first={frame !== "card"} className={className} />;
 
   return (
     <figure className="min-w-0">

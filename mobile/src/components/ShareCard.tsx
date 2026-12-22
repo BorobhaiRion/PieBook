@@ -25,7 +25,7 @@ export default function ShareCard({ story }: { story: Story }) {
 function Card({ story, onClose }: { story: Story; onClose: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const image = `${WEB_URL}/card/${story.id}/post.png`;
+  const image = `${WEB_URL}/card/${story.id}/post.png?v=${Date.parse(story.published_at)}`;
   const link = `${WEB_URL}/story/${story.id}`;
 
   async function sharePicture() {

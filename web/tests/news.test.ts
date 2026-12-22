@@ -6,7 +6,8 @@ import { buildFigure, chartOf, parseRows, reportedNumbers, relevantText, toForm,
 import { figureMeasure, figureTable, readableSpec, withoutMeasureTitle } from "../src/lib/figure-text.ts";
 import { arrangeFront } from "../src/lib/front.ts";
 import { columnBlocks, readingTime } from "../src/lib/column-text.ts";
-import { compactSvg, figureImages, parseFrame, visibleOnly } from "../src/lib/figure-image.ts";
+import { compactSvg, figureImages, parseFrame, pictureVersion, visibleOnly } from "../src/lib/figure-image.ts";
+import { safeNext } from "../src/lib/link.ts";
 import { textWidth } from "../src/lib/text-width.ts";
 import { isReaderPage, visitSource } from "../src/lib/visit.ts";
 import type { Story } from "../src/lib/types.ts";
@@ -96,6 +97,20 @@ test("long pages are cut down to the parts with the figure's numbers", () => {
   assert.equal(relevantText("short 5", [5]), "short 5");
 });
 
+test("signing in never leads to another site", () => {
+  for (const ok of ["/", "/story/12", "/by/rina?show=columns&page=2", "/login?next=//x"]) assert.equal(safeNext(ok), ok);
+  for (const bad of ["/\t/evil.example", "/\n/evil.example", "/\r/evil.example", "//evil.example", "/\\evil.example", "/a\\b", "https://evil.example", "javascript:alert(1)", "", null, undefined, ["/x"]]) {
+    assert.equal(safeNext(bad, "/account"), "/account", JSON.stringify(bad));
+  }
+});
+
+test("a corrected figure gets a new address, so nobody sees the old picture", () => {
+  const date = "2026-12-20T09:00:00Z";
+  assert.equal(pictureVersion({ published_at: date }), pictureVersion({ published_at: date, revision: 1 }));
+  assert.notEqual(pictureVersion({ published_at: date }), pictureVersion({ published_at: date, revision: 2 }));
+  assert.notEqual(pictureVersion({ published_at: date }), pictureVersion({ published_at: "2026-12-21T09:00:00Z" }));
+});
+
 test("a drawing leaves out what nobody can see", () => {
   const seen = '<text fill="#000" opacity="1">Dec 2024</text><path d="M0,0" fill-opacity="0" stroke="#000"/>';
   assert.equal(visibleOnly(`${seen}<text fill="#000" opacity="0">Jan 2025</text><path d="M1,1" opacity="0"/>`), seen);
@@ -156,9 +171,9 @@ test("only known picture sizes are drawn, and addresses change with the story", 
   assert.deepEqual(parseFrame("card-0.svg"), { width: 320, height: 190 });
   for (const f of ["card-3.svg", "huge-0.svg", "toString-0.svg", "card-0.png", "../card-0.svg"]) assert.equal(parseFrame(f), null, f);
   const figure = { id: 1, ...buildFigure("bar", parseRows("A, 1\nB, 2", "bar"), "Name", "Amount") };
-  const [first] = figureImages("12", figure, "card", "2026-12-20T09:00:00Z");
+  const [first] = figureImages("12", figure, "card", pictureVersion({ published_at: "2026-12-20T09:00:00Z" }));
   assert.match(first.src, /^\/figure\/12\/card-0\.svg\?v=/);
   assert.ok(first.height <= 200);
-  assert.notEqual(first.src, figureImages("12", figure, "card", "2026-12-21T09:00:00Z")[0].src);
+  assert.notEqual(first.src, figureImages("12", figure, "card", pictureVersion({ published_at: "2026-12-21T09:00:00Z" }))[0].src);
   assert.equal(compactSvg('<g>\n  <path d="M 1.23456 -0.001 L 20 3.5"/>\n</g>'), '<g><path d="M 1.23 0 L 20 3.5"/></g>');
 });

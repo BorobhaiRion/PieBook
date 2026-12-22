@@ -61,10 +61,3 @@ export async function requireStaff(): Promise<CurrentUser> {
   if (!isStaff(user)) redirect("/");
   return user;
 }
-
-/** Only allow same-site relative redirects after login. */
-export function safeNext(next: unknown, fallback = "/"): string {
-  return typeof next === "string" && /^\/(?![\/\\])/.test(next)
-    ? next
-    : fallback;
-}
