@@ -8,7 +8,7 @@ from datetime import date, datetime, timedelta, timezone
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "worker"))
 
-from piebook import analyze, creative, feeds, official, pipeline, stats, web, worldbank  # noqa: E402
+from piebook import analyze, creative, feeds, official, pipeline, sport, stats, web, worldbank  # noqa: E402
 from piebook import ai as ai_module  # noqa: E402
 from piebook.ai import Ai, AiUnavailable, _limit  # noqa: E402
 from piebook.figure import build_figure, chart_of, unsupported_claims  # noqa: E402
@@ -266,7 +266,7 @@ class Official(unittest.TestCase):
             self.assertFalse(official.is_open(name), name)
 
     def test_reads_eurostat_with_missing_months(self):
-        res = {"size": [1, 2, 2], "value": {"0": 4.1, "2": 10.3, "3": 10.2},
+        res = {"id": ["unit", "geo", "time"], "size": [1, 2, 2], "value": {"0": 4.1, "2": 10.3, "3": 10.2},
                "dimension": {"geo": {"category": {"index": {"DE": 0, "ES": 1}}}, "time": {"category": {"index": {"2026-10": 0, "2026-11": 1}}}}}
         self.assertEqual(official.read_eurostat(res), {"DE": {"2026-10": 4.1}, "ES": {"2026-10": 10.3, "2026-11": 10.2}})
         with self.assertRaises(ValueError):
@@ -290,9 +290,100 @@ class Official(unittest.TestCase):
         rows = [{"x": "Spain", "y": 9}, {"x": "Romania", "y": 9}, {"x": "Italy", "y": 2}]
         self.assertEqual(official._top(rows), "Spain and Romania have")
 
-    def test_providers_take_turns(self):
-        self.assertEqual([name for name, _ in official.STORIES[:len(official.PROVIDERS)]], list(official.PROVIDERS))
-        self.assertEqual(len(official.STORIES), sum(map(len, official.PROVIDERS.values())))
+    def test_every_section_has_official_figures(self):
+        self.assertEqual({s.topic for s in official.STORIES}, set(analyze.TOPICS) - {"Creative"})
+
+    def test_impossible_numbers_are_refused(self):
+        points = [(str(2010 + i), 2.0 + i / 10) for i in range(15)]
+        points[4] = ("2014", 139_748_925.9)
+        with self.assertRaisesRegex(ValueError, "looks wrong"):
+            stats.trend_story(points, name="Research", axis="%", unit="%", digits=1, topic="World", source="x", url="https://x.org", excerpt="x", today=date(2025, 1, 1))
+
+    WHERE = {"topic": "World", "url": "https://x.org/", "excerpt": "x"}
+
+    def test_this_year_beside_earlier_ones(self):
+        points = [(f"{y}-{m:02d}", 100 * (y - 2022) + m) for y in range(2023, 2027) for m in range(1, 13) if (y, m) <= (2026, 9)]
+        story = stats.seasons_story(points, name="Visits", axis="Visits", digits=0, source="x", today=date(2026, 11, 1), **self.WHERE)
+        self.assertEqual(story["title"], "Visits in September 2026 are 32% above a year earlier, at 409")
+        self.assertEqual([r["x"] for r in story["figure"]["data"][:5]], ["Jan"] * 4 + ["Feb"])
+
+    def test_same_month_through_the_years(self):
+        points = [(f"{y}-11", 10 + (y - 1990) / 10) for y in range(1990, 2027)]
+        tell = lambda p: stats.same_month_story(p, what="worldwide", most="warmest", axis="°C", digits=1, unit="°C", source="x", today=date(2026, 12, 1), **self.WHERE)
+        self.assertEqual(tell(points)["title"], "November 2026 was the warmest November worldwide since 1990")
+        self.assertIn("That beats the 13.5°C of 2025.", tell(points)["summary"])
+        self.assertEqual(tell(points[:-1] + [("2026-11", 13.35)])["title"], "November 2026 was the third warmest November worldwide since 1990")
+
+    def test_empty_sections_go_first(self):
+        items = [("Economy", 1), ("Economy", 2), ("Sport", 1), ("Health", 1), ("Sport", 2)]
+        order = pipeline.by_need(items, lambda i: i[0], pipeline.Counter({"Economy": 3, "Health": 1}))
+        self.assertEqual(order, [("Sport", 1), ("Sport", 2), ("Health", 1), ("Economy", 1), ("Economy", 2)])
+
+class Sport(unittest.TestCase):
+    TODAY = date(2026, 12, 22)
+
+    def match(self, teams, day="2026-12-20", **outcome):
+        over = lambda *runs: {"deliveries": [{"batter": "A", "runs": {"batter": r, "total": r}} for r in runs]}
+        out = {"deliveries": [{"batter": "B", "runs": {"batter": 0, "total": 0}, "wickets": [{}]}]}
+        return {"info": {"gender": "male", "match_type": "T20", "team_type": "international", "teams": teams, "dates": [day], "city": "Dhaka",
+                         "outcome": outcome or {"winner": teams[0], "by": {"wickets": 1}}},
+                "innings": [{"team": teams[1], "overs": [over(1, 2), out]}, {"team": teams[0], "overs": [over(4)]}]}
+
+    def test_picks_the_biggest_recent_match_with_a_plain_result(self):
+        matches = {"1": self.match(["Nepal", "Oman"], "2026-12-21"), "2": self.match(["Bangladesh", "India"]), "3": self.match(["India", "England"], "2026-11-01"),
+                   "4": self.match(["Australia", "India"], "2026-12-21", result="no result")}
+        self.assertEqual(sport.best_match(matches, "male", self.TODAY)[0], "2")
+        with self.assertRaises(ValueError):
+            sport.best_match(matches, "female", self.TODAY)
+
+    def test_match_story(self):
+        story = sport.match_story("2", self.match(["Bangladesh", "India"]))
+        self.assertEqual(story["title"], "Bangladesh beat India by 1 wicket in a T20 in Dhaka")
+        self.assertIn("India batted first and made 3 for 1. Bangladesh replied with 4 for 0", story["summary"])
+        self.assertEqual([(r["x"], r["y"]) for r in story["figure"]["data"]], [("0", 0), ("0", 0), ("1", 3), ("1", 4), ("2", 3)])
+
+    def test_football_counts(self):
+        row = lambda day, a, h, w, b, **more: {"date": day, "home_team": a, "away_team": b, "home": h, "away": w, "neutral": "FALSE", "tournament": "Friendly", **more}
+        matches = [row("2026-11-01", "Peru", 2, 0, "Chad"), row("2026-11-04", "Mali", 0, 1, "Peru"), row("2026-11-05", "Chad", 3, 1, "Mali"), row("2026-11-06", "Cuba", 1, 0, "Chad"), row("2025-01-01", "Mali", 9, 0, "Peru")]
+        self.assertEqual(sport.most_wins(matches, self.TODAY)["title"], "Peru has won the most men's international football matches of 2026: 2")
+        with self.assertRaisesRegex(ValueError, "newest football result"):
+            sport.most_wins(matches, date(2027, 6, 1))
+
+
+class ClubFootball(unittest.TestCase):
+    TODAY = date(2026, 12, 22)
+
+    def page(self, *changes):
+        rows = [f"| {i + 1} | Team {i}{' (C)' if i == 0 else ''} | 10 | {w} | 0 | {10 - w} | {w} | {10 - w} | x | {3 * w}{'[a]' if i == 1 else ''} | Note"
+                for i, w in enumerate([9] * 4 + [7] * 4 + [3] * 4 + [1] * 4)]
+        text = "\n".join(["League table", "| Pos | Team", *rows, "Updated to match(es) played on 20 December 2026. Source: x"])
+        for old, new in changes:
+            text = text.replace(old, new, 1)
+        return text
+
+    def test_reads_the_table(self):
+        teams, updated = sport.read_table(self.page(), self.TODAY)
+        self.assertEqual((len(teams), teams[0]["team"], teams[1]["points"], updated), (16, "Team 0", 27, "2026-12-20"))
+
+    def test_shared_places_and_later_tables(self):
+        teams, _ = sport.read_table(self.page(("| 10 | Team 9 ", "| 9 | Team 9 "), ("Updated to", "| 1 | Top scorer | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1\nUpdated to")), self.TODAY)
+        self.assertEqual(len(teams), 16)
+
+    def test_a_table_that_does_not_add_up_is_refused(self):
+        for change in (("| 10 | 9 | 0 | 1 | 9 |", "| 10 | 9 | 0 | 1 | 99 |"), ("| 10 | 9 | 0 | 1 |", "| 10 | 10 | 0 | 0 |"), ("| 27", "| 57")):
+            with self.assertRaisesRegex(ValueError, "add up"):
+                sport.read_table(self.page(change), self.TODAY)
+        with self.assertRaisesRegex(ValueError, "is from"):
+            sport.read_table(self.page(), date(2027, 3, 1))
+
+    def test_start_is_compared_with_the_same_stage(self):
+        games = [{"date": f"2020-01-{d:02d}", "team1": "A FC", "team2": "B", "score": {"ft": [1, 0]} if d < 4 else [0, 2]} for d in range(1, 7)]
+        self.assertEqual(sport.leader_after(games, 3), (9, "A FC"))
+        self.assertEqual(sport.leader_after(games, 6), (9, "B"))
+        past = {y: (20 + y - 2015, "Old FC") for y in range(2015, 2026)}
+        tell = lambda points: sport.start_story({"team": "New", "played": 12, "points": points}, past, 2026, "the League", "2026-12-20", "https://x.org/a")["title"]
+        self.assertEqual(tell(31), "New lead the League with 31 points from 12 games, the best start by the League leaders since at least 2015–16")
+        self.assertEqual(tell(28), "New lead the League with 28 points from 12 games")
 
 
 class Schedule(unittest.TestCase):

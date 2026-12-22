@@ -6,12 +6,12 @@ Checked in December 2026 and left out: WHO (no commercial use, no changes) and t
 import csv
 import io
 from datetime import date, timedelta
-from itertools import zip_longest
+from typing import Callable, NamedTuple
 
-from . import worldbank
+from . import sport, worldbank
 from .figure import build_figure
 from .http import request, request_json
-from .stats import check_fresh, ranking_story, spoken, trend_story
+from .stats import check_fresh, heat_story, parts_story, race_story, ranking_story, same_month_story, seasons_story, spoken, the, trend_story
 
 # ----------------------------------------------------------------- Eurostat
 # Reuse allowed, commercial too, with credit: https://ec.europa.eu/eurostat/help/copyright-notice
@@ -24,28 +24,32 @@ UNEMPLOYMENT = ("une_rt_m", "s_adj=SA&age=TOTAL&unit=PC_ACT&sex=T")
 YOUTH = ("une_rt_m", "s_adj=SA&age=Y_LT25&unit=PC_ACT&sex=T")
 
 
-def read_eurostat(res: dict) -> dict[str, dict[str, float]]:
-    """JSON-stat to {country: {month: value}}. Every dimension but place and time has one entry."""
-    places, months = (sorted(res["dimension"][d]["category"]["index"].items(), key=lambda i: i[1]) for d in ("geo", "time"))
-    if res["size"][-2:] != [len(places), len(months)] or any(n != 1 for n in res["size"][:-2]):
-        raise ValueError("Eurostat changed the shape of this dataset")
-    return {place: {month: res["value"][str(p * len(months) + m)] for month, m in months if str(p * len(months) + m) in res["value"]}
-            for place, p in places}
+def read_eurostat(res: dict, by="geo") -> dict[str, dict[str, float]]:
+    """JSON-stat to {country: {month: value}}. Every dimension but time and the one asked for has one entry."""
+    step, steps = 1, {}
+    for name, size in reversed(list(zip(res["id"], res["size"]))):
+        if name not in (by, "time") and size != 1:
+            raise ValueError("Eurostat changed the shape of this dataset")
+        steps[name] = step
+        step *= size
+    index = lambda name: sorted(res["dimension"][name]["category"]["index"].items(), key=lambda i: i[1])
+    at = lambda p, m: str(p * steps[by] + m * steps["time"])
+    return {place: {month: res["value"][at(p, m)] for month, m in index("time") if at(p, m) in res["value"]} for place, p in index(by)}
 
 
-def _eurostat(dataset, places: list[str], months: int) -> dict:
+def _eurostat(dataset, places: list[str], months: int, by="geo") -> dict:
     code, query = dataset
-    geo = "&".join(f"geo={p}" for p in places)
-    return read_eurostat(request_json(f"{EUROSTAT}/{code}?{query}&{geo}&lastTimePeriod={months}", timeout=30))
+    wanted = "&".join([*filter(None, [query]), *(f"geo={p}" for p in places), f"lastTimePeriod={months}"])
+    return read_eurostat(request_json(f"{EUROSTAT}/{code}?{wanted}", timeout=30), by)
 
 
 def _eurostat_link(dataset, view: str, month: str, extra="") -> str:
     return f"https://ec.europa.eu/eurostat/databrowser/view/{dataset[0]}/default/{view}?lang=en&time={month}{extra}"
 
 
-def eu_trend(dataset, name, axis, extra=""):
+def eu_trend(dataset, name, axis, extra="", months=72):
     def make():
-        points = sorted(_eurostat(dataset, ["EU27_2020"], 24)["EU27_2020"].items())
+        points = sorted(_eurostat(dataset, ["EU27_2020"], months)["EU27_2020"].items())
         month = points[-1][0]
         return trend_story(points, name=name, axis=axis, unit="%", digits=1, topic="Economy", source="Eurostat",
                            url=_eurostat_link(dataset, "line", month, extra), excerpt=f"Eurostat dataset {dataset[0]}, European Union.")
@@ -86,10 +90,102 @@ def eu_ranking(dataset, what, axis, year_ago=False):
     return make
 
 
+def _eu_points(dataset, months: int):
+    return sorted(_eurostat(dataset, ["EU27_2020"], months)["EU27_2020"].items())
+
+
+def eu_seasons(dataset, name, axis, topic, scale=1.0, digits=0, unit=""):
+    """This year's months against the same months of earlier years."""
+    def make():
+        points = [(when, value / scale) for when, value in _eu_points(dataset, 48)]
+        return seasons_story(points, name=name, axis=axis, digits=digits, unit=unit, source="Eurostat", topic=topic,
+                             url=_eurostat_link(dataset, "line", points[-1][0], "&compare=years"), excerpt=f"Eurostat dataset {dataset[0]}, European Union, last 4 years.")
+    return make
+
+
+def eu_excess_deaths():
+    dataset = ("demo_mexrt", "")
+    # From the start of the pandemic, the reason this dataset exists.
+    points = [p for p in _eu_points(dataset, 96) if p[0] >= "2020"]
+    level = lambda v: f"{abs(v):.1f}% {'above' if v >= 0 else 'below'} normal"
+    return heat_story(points, axis="Deaths above normal (%)", digits=1, topic="Health", url=_eurostat_link(dataset, "line", points[-1][0]),
+                      title=lambda t: f"Deaths in the EU were {level(t['now'])} in {t['when']}",
+                      summary=lambda t: f"Normal means the average for the same month in 2016 to 2019, according to Eurostat. The worst month since 2020 was {t['peak_when']}, when deaths were {level(t['peak'])}. The figure shows every month.",
+                      excerpt="Eurostat dataset demo_mexrt, European Union, since January 2020.")
+
+
+def eu_electricity():
+    dataset, names = ("nrg_cb_pem", "unit=GWH&siec=RA000&siec=CF&siec=N9000"), {"RA000": "Renewables", "N9000": "Nuclear", "CF": "Fossil fuels"}
+    data = _eurostat(dataset, ["EU27_2020"], 60, by="siec")
+    parts = {name: [(when, value / 1000) for when, value in sorted(data[code].items())] for code, name in names.items()}
+    share = lambda t: round(t["now"]["Renewables"] / sum(t["now"].values()) * 100)
+    month = max(when for when, _ in parts["Renewables"])
+    return parts_story(parts, axis="Electricity (terawatt-hours)", digits=1, topic="Climate & disasters", url=_eurostat_link(dataset, "line", month),
+                       title=lambda t: f"Renewables make {share(t)}% of the EU's electricity in {spoken(t['last'])}",
+                       summary=lambda t: f"Renewables gave {t['now']['Renewables']:.0f} terawatt-hours, fossil fuels {t['now']['Fossil fuels']:.0f} and nuclear {t['now']['Nuclear']:.0f}, according to Eurostat. "
+                                         f"Small sources that fit none of the three are left out. The figure goes back to {spoken(t['first'])}.",
+                       excerpt="Eurostat dataset nrg_cb_pem, European Union.")
+
+
+def eu_ukrainians():
+    dataset, hosts = ("migr_asytpsm", "citizen=UA&sex=T&age=TOTAL"), {"DE": "Germany", "PL": "Poland", "CZ": "Czechia", "ES": "Spain", "RO": "Romania"}
+    data = _eurostat(dataset, list(hosts), 48)
+    lines = {hosts[c]: [(when, v / 1000) for when, v in sorted(m.items())] for c, m in data.items() if m}
+    month = min(points[-1][0] for points in lines.values())
+    return race_story(lines, what="The number of Ukrainians under EU protection", axis="People (thousand)", unit=" thousand", digits=0, topic="War & conflict", source="Eurostat",
+                      url=_eurostat_link(dataset, "line", month), excerpt="Eurostat dataset migr_asytpsm, Ukrainian citizens with temporary protection.")
+
+
+def eu_ai_use():
+    """Companies using AI in the largest countries, newest survey against the one two years before."""
+    dataset = ("isoc_eb_ai", "size_emp=GE10&indic_is=E_AI_TANY&unit=PC_ENT")
+    data = {LARGEST[c]: m for c, m in _eurostat(dataset, list(LARGEST), 5).items()}
+    shared = sorted(set.intersection(*(set(m) for m in data.values())))
+    if len(shared) < 2:
+        raise ValueError("not enough years")
+    now, before = shared[-1], shared[-3] if len(shared) > 2 else shared[0]
+    check_fresh(now, date.today())
+    order = sorted(data, key=lambda c: -data[c][now])
+    rows = [{"x": c, "y": round(data[c][year], 1), "series": year} for c in order for year in (before, now)]
+    return {"topic": "Science & tech", "url": _eurostat_link(dataset, "bar", now), "excerpt": f"Eurostat dataset isoc_eb_ai, companies with 10 or more workers, {before} and {now}.",
+            "title": f"{order[0]} leads the EU's ten largest countries in company use of AI, at {rows[1]['y']}%",
+            "summary": f"In {order[0]}, {rows[1]['y']}% of companies with 10 or more workers used AI in {now}, up from {rows[0]['y']}% in {before}, according to Eurostat. {order[-1]} had the lowest share, at {rows[-1]['y']}%.",
+            "figure": build_figure("dumbbell", rows, "Country", "Companies using AI (%)")}
+
+
+def eu_sport_jobs():
+    dataset = ("sprt_emp_sex", "unit=THS_PER&sex=M&sex=F")
+    data = _eurostat(dataset, ["EU27_2020"], 15, by="sex")
+    total = lambda values: sum(values.values()) / 1000
+    parts = {name: sorted(data[code].items()) for code, name in (("M", "Men"), ("F", "Women"))}
+    year = max(when for when, _ in parts["Men"])
+    return parts_story(parts, axis="People working in sport (thousand)", digits=0, topic="Sport", url=_eurostat_link(dataset, "line", year),
+                       title=lambda t: f"Sport employs {total(t['now']):.1f} million people in the EU, up from {total(t['was']):.1f} million in {t['first']}" if total(t["now"]) > total(t["was"])
+                       else f"Sport employs {total(t['now']):.1f} million people in the EU",
+                       summary=lambda t: f"In {t['last']}, {t['now']['Women'] / sum(t['now'].values()) * 100:.0f}% of them were women, compared with {t['was']['Women'] / sum(t['was'].values()) * 100:.0f}% in {t['first']}, according to Eurostat.",
+                       excerpt="Eurostat dataset sprt_emp_sex, European Union.")
+
+
+def eu_sport_ranking():
+    dataset = ("sprt_emp_sex", "unit=PC_EMP&sex=T")
+    countries = {**LARGEST, "SE": "Sweden", "FI": "Finland", "DK": "Denmark", "IE": "Ireland", "AT": "Austria"}
+    data = {c: m for c, m in _eurostat(dataset, list(countries), 3).items() if m}
+    year = min(max(m) for m in data.values())
+    check_fresh(year, date.today())
+    return ranking_story([(countries[c], m[year]) for c, m in data.items() if year in m], axis="Share of all workers (%)", label="Country", digits=2, topic="Sport",
+                         title=lambda r: f"{r[0]['x']} has the largest share of its workers in sport, at {r[0]['y']}%",
+                         summary=lambda r: f"In {year}, {r[0]['y']}% of workers in {r[0]['x']} had jobs in sport, according to Eurostat. {r[-1]['x']} had the smallest share of the {len(r)} EU countries compared, at {r[-1]['y']}%.",
+                         url=_eurostat_link(dataset, "bar", year), excerpt=f"Eurostat dataset sprt_emp_sex, {year}.")
+
+
 # --------------------------------------------------- European Central Bank
 # Free to use when the ECB is named: https://www.ecb.europa.eu/services/disclaimer/html/index.en.html
 def euro_rate():
-    raw = request("https://data-api.ecb.europa.eu/service/data/EXR/M.USD.EUR.SP00.A?lastNObservations=24&format=csvdata", timeout=30)
+    address = "https://data-api.ecb.europa.eu/service/data/EXR/M.USD.EUR.SP00.A?lastNObservations=120&format=csvdata"
+    try:
+        raw = request(address, timeout=15)
+    except OSError:  # often slow to wake up, so ask twice
+        raw = request(address, timeout=45)
     points = [(r["TIME_PERIOD"], float(r["OBS_VALUE"])) for r in csv.DictReader(io.StringIO(raw.decode("utf-8")))]
     return trend_story(points, name="The euro", axis="US dollars per euro, monthly average", unit=" US dollars", digits=3, topic="Economy",
                        source="the European Central Bank", excerpt="ECB reference exchange rate EXR.M.USD.EUR.SP00.A.",
@@ -99,7 +195,8 @@ def euro_rate():
 # ------------------------------------------------------- Our World in Data
 # Their own work is CC BY 4.0, but each original provider keeps its own terms, so check those every time.
 OWID = "https://ourworldindata.org/grapher"
-OPEN_LICENCES = ("cc by 4.0", "cc by 3.0", "creative commons by 4.0", "public domain", "open government licen")
+# Copernicus data is free for any use, commercial too, when Copernicus is credited.
+OPEN_LICENCES = ("copernicus licen", "cc by 4.0", "cc by 3.0", "creative commons by 4.0", "public domain", "open government licen")
 
 
 def is_open(licence: str | None) -> bool:
@@ -108,27 +205,58 @@ def is_open(licence: str | None) -> bool:
     return "by-" not in text and text.startswith(OPEN_LICENCES)
 
 
-def _owid(chart: str) -> tuple[list[dict], str]:
-    """A chart's rows, and how to credit whoever made the data."""
-    column = next(iter(request_json(f"{OWID}/{chart}.metadata.json")["columns"].values()))
-    if not column["fullMetadata"].startswith("https://api.ourworldindata.org/"):
-        raise ValueError("unexpected metadata address")
-    origins = request_json(column["fullMetadata"]).get("origins") or []
-    closed = [o.get("producer") for o in origins if not is_open((o.get("license") or {}).get("name"))]
-    if closed or not origins:
-        raise ValueError(f"licence is not open: {closed or 'no provider named'}")
-    rows = csv.reader(io.StringIO(request(f"{OWID}/{chart}.csv?csvType=full").decode("utf-8")))
-    next(rows)
+def _owid_table(chart: str) -> tuple[list[str], list[list[str]], str]:
+    """A chart's column names, its rows, and how to credit whoever made the data."""
+    columns = request_json(f"{OWID}/{chart}.metadata.json")["columns"].values()
+    credits = []
+    for column in columns:
+        if not column["fullMetadata"].startswith("https://api.ourworldindata.org/"):
+            raise ValueError("unexpected metadata address")
+        origins = request_json(column["fullMetadata"]).get("origins") or []
+        closed = [o.get("producer") for o in origins if not is_open((o.get("license") or {}).get("name"))]
+        if closed or not origins:
+            raise ValueError(f"licence is not open: {closed or 'no provider named'}")
+        credits.append(column["citationShort"].split(" – ")[0])
+    header, *rows = csv.reader(io.StringIO(request(f"{OWID}/{chart}.csv?csvType=full", max_bytes=20_000_000, timeout=40).decode("utf-8")))
+    return header, rows, f"Data: {credits[0]}, processed by Our World in Data."
+
+
+def _owid(chart: str, column="") -> tuple[list[dict], str]:
+    """One column of a chart: the one named, or the first."""
+    header, rows, credit = _owid_table(chart)
+    at = header.index(column) if column else 3
     # An unfinished year is not comparable with whole ones.
-    data = [{"place": r[0], "code": r[1], "year": r[2], "value": float(r[3])} for r in rows
-            if r[3] and r[2].isdigit() and int(r[2]) < date.today().year]
-    credit = column["citationShort"].split(" – ")[0]
-    return data, f"Data: {credit}, processed by Our World in Data."
+    data = [{"place": r[0], "code": r[1], "year": r[2], "value": float(r[at])} for r in rows
+            if r[at] and r[2].isdigit() and int(r[2]) < date.today().year]
+    return data, credit
 
 
-def owid_trend(chart, name, axis, unit, digits, topic, scale=1.0, years=30, headline=None):
+def owid_parts(chart, names: dict[str, str], since, **words):
+    """What a world total was made of over the years."""
     def make():
-        data, credit = _owid(chart)
+        header, rows, credit = _owid_table(chart)
+        world = [r for r in rows if r[1] == "OWID_WRL" and since <= int(r[2]) < date.today().year]
+        parts = {name: [(r[2], float(r[header.index(column)] or 0)) for r in world] for column, name in names.items()}
+        story = parts_story(parts, digits=0, url=f"{OWID}/{chart}?tab=chart&time={since}..{world[-1][2]}&country=~OWID_WRL", excerpt=f"Our World in Data chart {chart}, world.", **words)
+        story["summary"] += f" {credit}"
+        return story
+    return make
+
+
+def warmest_month():
+    """The newest month against the same month of every year since 1940."""
+    chart = "average-monthly-surface-temperature"
+    _, rows, credit = _owid_table(chart)
+    points = sorted((r[2], float(r[3])) for r in rows if r[1] == "OWID_WRL" and r[3])
+    story = same_month_story(points, what="worldwide", most="warmest", axis="Average temperature (°C)", digits=2, unit="°C", source="Copernicus", topic="Climate & disasters",
+                             url=f"{OWID}/{chart}?tab=chart&country=~OWID_WRL&time={points[-1][0]}", excerpt=f"Our World in Data chart {chart}, world.")
+    story["summary"] += f" {credit}"
+    return story
+
+
+def owid_trend(chart, name, axis, unit, digits, topic, scale=1.0, years=30, headline=None, column=""):
+    def make():
+        data, credit = _owid(chart, column)
         points = sorted((d["year"], d["value"] / scale) for d in data if d["code"] == "OWID_WRL")[-years:]
         if not points:
             raise ValueError("no world total")
@@ -136,10 +264,6 @@ def owid_trend(chart, name, axis, unit, digits, topic, scale=1.0, years=30, head
                            url=f"{OWID}/{chart}?tab=chart&time={points[0][0]}..{points[-1][0]}&country=~OWID_WRL",
                            excerpt=f"Our World in Data chart {chart}, world.")
     return make
-
-
-def _the(country: str) -> str:
-    return f"the {country}" if country.startswith("United ") else country
 
 
 def co2_ranking():
@@ -152,7 +276,7 @@ def co2_ranking():
         [(d["place"], d["value"] / 1e9) for d in top],
         title=lambda r: f"{r[0]['x']} emits the most CO₂, at {r[0]['y']} billion tonnes in {year}",
         summary=lambda r: (f"{r[0]['x']} emitted {r[0]['y']} billion tonnes of CO₂ from fossil fuels and industry in {year}, "
-                           f"followed by {_the(r[1]['x'])} with {r[1]['y']} billion and {_the(r[2]['x'])} with {r[2]['y']} billion. {credit}"),
+                           f"followed by {the(r[1]['x'])} with {r[1]['y']} billion and {the(r[2]['x'])} with {r[2]['y']} billion. {credit}"),
         axis="CO₂ emissions (billion tonnes)", label="Country", digits=2, topic="Climate & disasters",
         url=f"{OWID}/annual-co2-emissions-per-country?tab=discrete-bar&time={year}",
         excerpt=f"Our World in Data chart annual-co2-emissions-per-country, {year}, eight largest emitters.")
@@ -186,26 +310,64 @@ def earthquake_story(quakes: list[dict], start: date) -> dict:
 
 
 # --------------------------------------------------------------------- all
-PROVIDERS = {
-    "Eurostat": [
-        eu_trend(INFLATION, "EU inflation", "Inflation (% per year)"),
-        eu_ranking(UNEMPLOYMENT, "unemployment", "Unemployment (% of labour force)"),
-        eu_trend(UNEMPLOYMENT, "EU unemployment", "Unemployment (% of labour force)"),
-        eu_ranking(INFLATION, "inflation", "Inflation (% per year)", year_ago=True),
-        eu_trend(YOUTH, "EU youth unemployment", "Unemployment under age 25 (% of labour force)", "&age=Y_LT25"),
-    ],
-    "European Central Bank": [euro_rate],
-    "US Geological Survey": [earthquakes],
-    "Our World in Data": [
-        # One year is often cooler than the last while the climate warms, so never "falls to".
-        owid_trend("temperature-anomaly", "The global temperature above its 1861–1890 average", "Degrees above the 1861–1890 average (°C)", "°C", 2, "Climate & disasters",
-                   years=50, headline=lambda value, year: f"The world was {value} warmer in {year} than in the late 1800s"),
-        co2_ranking,
-        owid_trend("annual-co2-emissions-per-country", "The world's yearly CO₂ output", "CO₂ emissions (billion tonnes)", " billion tonnes", 1, "Climate & disasters", 1e9),
-        owid_trend("global-meat-production", "World meat production", "Meat (million tonnes)", " million tonnes", 0, "Society", 1e6),
-    ],
-    "World Bank": [lambda code=code: worldbank.fetch_story(code) for code in worldbank.INDICATORS],
-}
+class Official(NamedTuple):
+    provider: str
+    topic: str
+    make: Callable[[], dict]
 
-# Taking turns gives each run a mix instead of five stories from one provider.
-STORIES = [pair for turn in zip_longest(*([(name, make) for make in makers] for name, makers in PROVIDERS.items())) for pair in turn if pair]
+
+def _conflicts(t):
+    return f"The world had {sum(t['now'].values()):.0f} armed conflicts in {t['last']}, compared with {sum(t['was'].values()):.0f} in {t['first']}"
+
+
+# Within a section, the newest and liveliest figures come first.
+STORIES = [
+    Official("Eurostat", "Economy", eu_trend(INFLATION, "EU inflation", "Inflation (% per year)")),
+    Official("Eurostat", "Economy", eu_trend(("prc_hicp_minr", "unit=RCH_A&coicop18=CP01"), "EU food price inflation", "Food prices (% change in a year)", "&coicop18=CP01")),
+    Official("European Central Bank", "Economy", euro_rate),
+    Official("Eurostat", "Economy", eu_ranking(INFLATION, "inflation", "Inflation (% per year)", year_ago=True)),
+    Official("Eurostat", "Economy", eu_ranking(UNEMPLOYMENT, "unemployment", "Unemployment (% of labour force)")),
+    Official("Eurostat", "Economy", eu_trend(YOUTH, "EU youth unemployment", "Unemployment under age 25 (% of labour force)", "&age=Y_LT25")),
+    Official("Eurostat", "Economy", eu_trend(UNEMPLOYMENT, "EU unemployment", "Unemployment (% of labour force)")),
+    Official("Our World in Data", "Climate & disasters", warmest_month),
+    Official("US Geological Survey", "Climate & disasters", earthquakes),
+    Official("Eurostat", "Climate & disasters", eu_electricity),
+    # One year is often cooler than the last while the climate warms, so never "falls to".
+    Official("Our World in Data", "Climate & disasters", owid_trend(
+        "temperature-anomaly", "The global temperature above its 1861–1890 average", "Degrees above the 1861–1890 average (°C)", "°C", 2, "Climate & disasters",
+        years=170, headline=lambda value, year: f"The world was {value} warmer in {year} than in the late 1800s")),
+    Official("Our World in Data", "Climate & disasters", co2_ranking),
+    Official("Our World in Data", "Climate & disasters", owid_trend(
+        "annual-co2-emissions-per-country", "The world's yearly CO₂ output", "CO₂ emissions (billion tonnes)", " billion tonnes", 1, "Climate & disasters", 1e9)),
+    Official("Eurostat", "Politics", eu_seasons(("migr_asyappctzm", "citizen=TOTAL&sex=T&age=TOTAL&applicant=FRST"), "First-time asylum applications in the EU", "Applications", "Politics")),
+    Official("Our World in Data", "Politics", owid_parts(
+        "countries-democracies-autocracies-row", {"Liberal democracies": "Liberal democracies", "Electoral democracies": "Electoral democracies",
+                                                  "Electoral autocracies": "Electoral autocracies", "Closed autocracies": "Closed autocracies"}, 1955,
+        axis="Countries", topic="Politics",
+        title=lambda t: f"Democracies number {t['now']['Liberal democracies'] + t['now']['Electoral democracies']:.0f} of the world's {sum(t['now'].values()):.0f} countries in {t['last']}",
+        summary=lambda t: f"In {t['last']} there were {t['now']['Liberal democracies']:.0f} liberal and {t['now']['Electoral democracies']:.0f} electoral democracies, and {t['now']['Closed autocracies']:.0f} closed autocracies. The figure goes back to {t['first']}.")),
+    Official("Eurostat", "War & conflict", eu_ukrainians),
+    Official("Our World in Data", "War & conflict", owid_trend(
+        "deaths-in-armed-conflicts", "The number of people killed in armed conflicts", "Deaths, best estimate (thousand)", " thousand", 0, "War & conflict", 1e3, years=40, column="Best estimate")),
+    Official("Our World in Data", "War & conflict", owid_parts(
+        "number-of-armed-conflicts", {"Intrastate": "Within a country", "Interstate": "Between countries", "Non-state": "Between armed groups", "One-sided violence": "Against civilians"}, 1989,
+        axis="Armed conflicts", topic="War & conflict", title=_conflicts,
+        summary=lambda t: f"{t['now']['Between countries']:.0f} of them were between countries and {t['now']['Within a country']:.0f} within one country. Others were between armed groups, or attacks on civilians.")),
+    Official("Eurostat", "Health", eu_excess_deaths),
+    Official("Eurostat", "Science & tech", eu_ai_use),
+    Official("Eurostat", "Society", eu_seasons(("tour_occ_nim", "unit=NR&c_resid=TOTAL&nace_r2=I551-I553"), "Nights spent in EU tourist accommodation", "Nights (million)", "Society", 1e6, 0, " million")),
+    Official("Our World in Data", "Society", owid_trend("global-meat-production", "World meat production", "Meat (million tonnes)", " million tonnes", 0, "Society", 1e6)),
+    Official("Cricsheet", "Sport", sport.cricket_match("male")),
+    *(Official("Wikipedia and openfootball", "Sport", sport.best_start(league)) for league in sport.LEAGUES),
+    Official("International football results", "Sport", sport.most_wins),
+    Official("Cricsheet", "Sport", sport.cricket_match("female")),
+    Official("International football results", "Sport", sport.world_cup_goals),
+    Official("Cricsheet", "Sport", sport.top_batters),
+    Official("International football results", "Sport", sport.home_advantage),
+    Official("International football results", "Sport", sport.goals_per_match),
+    *(Official("Wikipedia", "Sport", sport.attack_and_defence(league)) for league in sport.LEAGUES),
+    Official("Eurostat", "Sport", eu_sport_jobs),
+    Official("Eurostat", "Sport", eu_sport_ranking),
+    *(Official("World Bank", race[4], lambda code=code: worldbank.fetch_race(code)) for code, race in worldbank.RACES.items()),
+    *(Official("World Bank", about[4], lambda code=code: worldbank.fetch_story(code)) for code, about in worldbank.INDICATORS.items()),
+]

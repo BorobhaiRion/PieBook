@@ -14,7 +14,7 @@ class HttpError(Exception):
         self.retry_after = retry_after
 
 
-def request(url: str, *, method="GET", headers=None, body=None, timeout=20) -> bytes:
+def request(url: str, *, method="GET", headers=None, body=None, timeout=20, max_bytes=MAX_BYTES) -> bytes:
     if not url.startswith(("https://", "http://127.0.0.1:", "http://localhost:")):
         raise ValueError("Only https addresses are allowed")
     data = None if body is None else json.dumps(body).encode()
@@ -24,7 +24,7 @@ def request(url: str, *, method="GET", headers=None, body=None, timeout=20) -> b
     req = urllib.request.Request(url, data=data, method=method, headers=all_headers)
     try:
         with urllib.request.urlopen(req, timeout=timeout) as res:
-            return res.read(MAX_BYTES)
+            return res.read(max_bytes)
     except urllib.error.HTTPError as e:
         raise HttpError(e.code, e.read(500).decode("utf-8", "replace"), e.headers.get("retry-after")) from None
 

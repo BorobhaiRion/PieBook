@@ -30,7 +30,11 @@ type Row = {
   figures: Figure[];
 };
 
-const site = (url: string) => new URL(url).hostname.replace(/^www\./, "");
+const site = (url: string) => {
+  const { hostname, pathname } = new URL(url);
+  // "github.com" says nothing about who made the data.
+  return hostname === "github.com" ? `${pathname.split("/")[1]} on GitHub` : hostname.replace(/^www\./, "");
+};
 
 /** Creative stories mix several pages, so they name each site. */
 function sourceName(r: Row): string {

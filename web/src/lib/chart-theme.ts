@@ -4,8 +4,16 @@ import type { Figure } from "./types";
 const SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"];
 const MUTED = "#666666";
 
+/** How many legend names fit side by side, so none run off the edge. */
+export function legendColumns(data: Figure["data"], width: number): number {
+  const names = new Set(data.map((d) => String(d.series ?? d.x)));
+  const longest = Math.max(...[...names].map((n) => n.length));
+  // About 5.6 pixels a letter, plus the dot and the gap. The axis takes some of the width.
+  return Math.max(1, Math.min(4, Math.floor((width - 50) / (longest * 5.6 + 30))));
+}
+
 /** One look for every figure, whoever made it. */
-export const chartTheme = (font: string) => ({
+export const chartTheme = (font: string, columns = 4) => ({
   font,
   view: { stroke: null },
   axis: {
@@ -17,7 +25,8 @@ export const chartTheme = (font: string) => ({
   axisPoint: { grid: false },
   axisTemporal: { grid: true, tickCount: 6, labelOverlap: true },
   axisX: { labelAngle: 0 },
-  legend: { orient: "top", title: null, labelColor: "#191919", labelFontSize: 12, symbolSize: 90, columns: 4, offset: 12 },
+  axisY: { labelLimit: 200 },
+  legend: { orient: "top", title: null, labelColor: "#191919", labelFontSize: 12, symbolSize: 90, columns, labelLimit: 280, offset: 12 },
   range: { category: SERIES },
   mark: { color: SERIES[0] },
   line: { strokeWidth: 2.25, strokeCap: "round", strokeJoin: "round" },

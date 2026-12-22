@@ -20,6 +20,9 @@
 - **AI reporter** that looks for new stories every 24 hours and refreshes headlines every 6 hours.
 - **Thirteen kinds of figure:** line, area, column, bar, stacked, before and after, pie, scatter, heatmap, histogram, timeline, forecast and huge gaps. "Best fit" picks one from the data.
 - **Reporter tools:** live figure preview and a check against the source.
+- **New numbers against their history:** this November beside every November since 1940, or this year's months beside the last three years.
+- **Live sport from open data:** cricket matches over by over, and league leaders compared with every season since 2015–16.
+- **Every section gets its turn:** the emptiest ones go first each day.
 - **Official numbers** from Eurostat, the European Central Bank, the US Geological Survey, Our World in Data and the World Bank. They need no key and no AI.
 - **Fresh by design:** a story stays up for 24 hours after approval. The three most upvoted can stay for up to 7 days.
 - **Moderation:** nothing goes live until a moderator approves it. They can send a story back with feedback; the AI or the reporter fixes and resubmits it.
@@ -59,7 +62,7 @@ cd worker
 python -m piebook --force
 ```
 
-Each run sends five figures to **Moderate**, where you approve them. It takes about a minute. `--dry-run` prints what it would find without saving.
+Each run sends up to four figures to **Moderate**, where you approve them. It takes about a minute. `--dry-run` prints what it would find without saving.
 
 **Mobile app:** in `mobile`, copy `.env.example` to `.env.local`, run `npm install`, then `npx expo start`. A real phone can't reach `localhost`, so point it at the deployed site.
 
@@ -123,6 +126,7 @@ GitHub Actions runs all of these, plus the mobile type check, on every push to `
 - [x] **M9** More official data sources, Global Voices articles
 - [x] **M10** Share cards
 - [x] **M11** Daily news cycle, more kinds of figure, creative stories
+- [x] **M12** Fresh figures compared with their history, balanced sections
 - [ ] **Launch** See the [launch guide](docs/launch.md)
 - [ ] Ideas: several AI reporters, comments, email digest, dark mode, more languages
 

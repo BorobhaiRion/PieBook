@@ -5,7 +5,7 @@ import { Resvg } from "@resvg/resvg-js";
 import { ImageResponse } from "next/og";
 import { parse, View, Warn } from "vega";
 import type { TopLevelSpec } from "vega-lite";
-import { chartTheme, fitHeight } from "./chart-theme";
+import { chartTheme, fitHeight, legendColumns } from "./chart-theme";
 import { longDate } from "./dates";
 import { figureMeasure, withoutMeasureTitle } from "./figure-text";
 import { SITE_URL } from "./site";
@@ -40,7 +40,7 @@ async function drawChart(figure: Figure, width: number, maxHeight: number, scale
     ...withoutMeasureTitle(figure.chart_spec),
     data: { values: withPieNumbers(figure) },
   } as unknown as TopLevelSpec;
-  const view = new View(parse(compileChart(spec, chartTheme("Libre Franklin") as never)), { renderer: "none", logLevel: Warn });
+  const view = new View(parse(compileChart(spec, chartTheme("Libre Franklin", legendColumns(withPieNumbers(figure), width / scale)) as never)), { renderer: "none", logLevel: Warn });
   const svg = await view.toSVG();
   view.finalize();
   const png = new Resvg(svg, {

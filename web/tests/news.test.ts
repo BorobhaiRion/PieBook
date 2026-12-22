@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { newsTime } from "../src/lib/dates.ts";
+import { legendColumns } from "../src/lib/chart-theme.ts";
 import { buildFigure, chartOf, parseRows, reportedNumbers, relevantText, toForm, unsupportedClaims } from "../src/lib/figure.ts";
 import { figureMeasure, figureTable, withoutMeasureTitle } from "../src/lib/figure-text.ts";
 import { arrangeFront } from "../src/lib/front.ts";
@@ -100,4 +101,11 @@ test("dates and both scatter numbers must be in the source", () => {
   const span = buildFigure("timeline", parseRows("One, 2024-05-03, 2025\nTwo, 2023, 2024", "timeline"), "", "");
   assert.deepEqual(reportedNumbers(span.data), [2024, 3, 2025, 2023, 2024]);
   assert.deepEqual(reportedNumbers(buildFigure("scatter", parseRows("P, 1, 2\nQ, 3, 4", "scatter"), "a", "b").data), [1, 2, 3, 4]);
+});
+
+test("legends use fewer columns when names are long", () => {
+  const data = (names: string[]) => names.map((series) => ({ x: "2020", y: 1, series }));
+  assert.equal(legendColumns(data(["2025", "2026"]), 400), 4);
+  assert.equal(legendColumns(data(["Europe & Central Asia", "Latin America & Caribbean"]), 320), 1);
+  assert.equal(legendColumns(data(["Europe & Central Asia", "Latin America & Caribbean"]), 407), 2);
 });

@@ -19,6 +19,14 @@ FEEDS = {
     "France 24": "https://www.france24.com/en/rss",
 }
 
+# Read for stories only, so that quieter sections get articles too. Not part of "What top outlets are covering".
+SECTION_FEEDS = {
+    "Sport": "https://www.theguardian.com/sport/rss",
+    "Science & tech": "https://www.theguardian.com/science/rss",
+    "Health": "https://www.theguardian.com/society/health/rss",
+    "Politics": "https://www.theguardian.com/politics/rss",
+}
+
 # First match wins, so more specific topics come first.
 TOPICS = [
     ("Sport", r"football|soccer|cricket|tennis|olympi|world cup|premier league|\bnba\b|\bnfl\b|rugby|grand prix|champions league|/sport"),
@@ -86,6 +94,17 @@ def fetch_feeds(limit: int = 15) -> tuple[list[dict], list[str]]:
             items += parse_feed(outlet, request(url), limit, now)
         except Exception as e:  # one broken feed must not stop the others
             errors.append(f"{outlet}: {e}")
+    return items, errors
+
+
+def fetch_sections(limit: int = 12) -> tuple[list[dict], list[str]]:
+    """Articles for the quieter sections, each marked with its section."""
+    items, errors, now = [], [], datetime.now(timezone.utc)
+    for topic, url in SECTION_FEEDS.items():
+        try:
+            items += [{**item, "topic": topic} for item in parse_feed("The Guardian", request(url), limit, now)]
+        except Exception as e:
+            errors.append(f"The Guardian, {topic}: {e}")
     return items, errors
 
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { chartTheme, fitHeight } from "@/lib/chart-theme";
+import { chartTheme, fitHeight, legendColumns } from "@/lib/chart-theme";
 import { withoutMeasureTitle } from "@/lib/figure-text";
 import type { Figure } from "@/lib/types";
 
@@ -33,7 +33,7 @@ export default function Chart({ figure, height: maxHeight = 240, label }: { figu
             ...withoutMeasureTitle(figure.chart_spec),
             data: { values: figure.data },
           } as never,
-          { actions: false, renderer: "svg", config: chartTheme(getComputedStyle(el).fontFamily) as never },
+          { actions: false, renderer: "svg", config: chartTheme(getComputedStyle(el).fontFamily, legendColumns(figure.data, el.clientWidth)) as never },
         );
         if (cancelled) return result.view.finalize();
         view = result.view;

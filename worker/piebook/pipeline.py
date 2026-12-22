@@ -1,4 +1,5 @@
 """One worker run: fix sent-back stories, then headlines (every 6 hours) and new stories (every 24 hours)."""
+from collections import Counter
 from datetime import datetime, timedelta, timezone
 
 from . import analyze, creative, feeds, official
@@ -12,7 +13,7 @@ ARTICLE_AGE = timedelta(hours=36)
 HEADLINE_INTERVAL = timedelta(hours=6)
 # The schedule fires every hour and can drift; without slack, runs would slip an hour each time.
 SLACK = timedelta(minutes=30)
-OFFICIAL_PER_RUN = 3
+OFFICIAL_PER_RUN = 4
 ARTICLES_PER_RUN = 25
 
 
@@ -128,8 +129,24 @@ def _submit(db, story: dict) -> int | None:
         raise
 
 
+def recent_topics(db) -> Counter:
+    """How many stories each section got in the last two days, so the emptiest can go first."""
+    since = (datetime.now(timezone.utc) - timedelta(hours=48)).isoformat()
+    return Counter(s["topic"] for s in db.select("stories", select="topic", status="neq.rejected", created_at=f"gte.{since}"))
+
+
+def by_need(items: list, topic_of, have: Counter) -> list:
+    """Takes turns between sections, starting with the ones that have the fewest stories."""
+    groups = {}
+    for item in items:
+        groups.setdefault(topic_of(item), []).append(item)
+    turns = [(have[topic] + n, i, n, topic) for i, topic in enumerate(groups) for n in range(len(groups[topic]))]
+    return [groups[topic][n] for _, _, n, topic in sorted(turns)]
+
+
 def run_stories(db, ai) -> dict:
     def work(stats):
+        have = recent_topics(db)
         stats.update(submitted=0, duplicates=0, not_figurable=0)
 
         def file(story, verifier, passed, reasons):
@@ -143,13 +160,19 @@ def run_stories(db, ai) -> dict:
 
         # Official data comes straight from the publisher's API, so it needs no AI check. A moderator still approves it.
         filed = 0
-        for provider, make in official.STORIES:
+        done = Counter()
+        for source in by_need(official.STORIES, lambda s: s.topic, have):
             if filed == OFFICIAL_PER_RUN:
                 break
+            if done[source.topic]:
+                continue  # one official figure a day is enough for a section
             try:
-                filed += file(make(), "official-data", True, f"Read directly from {provider}'s data service.")
+                if file(source.make(), "official-data", True, f"Read directly from {source.provider}'s data service."):
+                    filed += 1
+                    done[source.topic] += 1
             except Exception as e:
-                stats["errors"].append(f"{provider}: {e}")
+                stats["errors"].append(f"{source.provider}: {e}")
+        have += done
 
         # Nothing worked: fail the run, so the next one tries again instead of waiting a day.
         if len(stats["errors"]) == len(official.STORIES):
@@ -160,14 +183,18 @@ def run_stories(db, ai) -> dict:
             return
         items, errors = feeds.fetch_feeds(limit=30)
         stats["errors"] += errors
+        extra, errors = feeds.fetch_sections()
+        items += extra
+        stats["errors"] += errors
         for name, fetch in (("Global Voices", feeds.fetch_global_voices), ("Guardian API", feeds.fetch_guardian)):
             try:
                 items = fetch() + items
             except Exception as e:
                 stats["errors"].append(f"{name}: {e}")
         candidates = [i for i in {i["url"]: i for i in reversed(items)}.values() if analyze.worth_asking(i) and _recent(i)]
-        # Longest text first: full articles hold more usable numbers than feed blurbs.
+        # Longest text first: full articles hold more usable numbers than feed blurbs. Then the emptiest sections first.
         candidates.sort(key=lambda i: -len(i["text"]))
+        candidates = by_need(candidates, lambda i: i.get("topic") or feeds.topic_of(i["title"], i["url"]), have)
         stats["analyzed"] = 0
         for item in candidates[:ARTICLES_PER_RUN]:
             try:
