@@ -1,0 +1,134 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { notFound } from "next/navigation";
+import CopyLink from "@/components/CopyLink";
+import FigureBlock from "@/components/FigureBlock";
+import { Kicker, SectionHeading, StoryCard, StoryVotes } from "@/components/StoryCard";
+import { getCurrentUser } from "@/lib/auth";
+import { longDate, newsTime } from "@/lib/dates";
+import { SITE_URL } from "@/lib/site";
+import { getStory, listStories } from "@/lib/stories";
+import { topicByName } from "@/lib/topics";
+import type { Story } from "@/lib/types";
+import { loadVotes } from "@/lib/votes";
+import { reviewStory } from "../../admin/actions";
+
+async function load(params: Promise<{ id: string }>) {
+  const id = Number((await params).id);
+  const story = Number.isSafeInteger(id) && id > 0 ? await getStory(id) : null;
+  if (!story) notFound();
+  return story;
+}
+
+export async function generateMetadata({ params }: PageProps<"/story/[id]">): Promise<Metadata> {
+  const story = await load(params);
+  return {
+    title: story.title,
+    description: story.summary,
+    alternates: { canonical: `/story/${story.id}` },
+    openGraph: { type: "article", title: story.title, description: story.summary, publishedTime: story.published_at, section: story.topic },
+    robots: story.is_sample ? { index: false } : undefined,
+  };
+}
+
+const CHECKS = {
+  "official-data": "The numbers were read directly from the publisher's official data service.",
+  ai: "Every number was found in the source, and an automated check compared the figure with the article.",
+  editor: "An editor compared the figure with its source and approved it.",
+};
+
+export default function StoryPage({ params }: PageProps<"/story/[id]">) {
+  return (
+    <Suspense fallback={<p role="status" className="text-muted">Loading story…</p>}>
+      <StoryBody params={params} />
+    </Suspense>
+  );
+}
+
+async function StoryBody({ params }: { params: Promise<{ id: string }> }) {
+  const [story, user] = await Promise.all([load(params), getCurrentUser()]);
+  const related = (await listStories({ topic: story.topic, limit: 4 })).filter((s) => s.id !== story.id).slice(0, 3);
+  const votes = await loadVotes([story, ...related]);
+
+  return (
+    <>
+      {!story.is_sample && <StructuredData story={story} />}
+      <article className="mx-auto max-w-4xl">
+        <Kicker story={story} />
+        <h1 className="mt-2 text-3xl leading-[1.1] font-bold sm:text-5xl sm:leading-[1.08]">{story.title}</h1>
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-b border-rule pb-5">
+          <div className="text-sm">
+            <p>
+              By <span className="font-semibold">{story.author_name}</span>
+              {story.by_ai && <span className="text-muted">, an automated reporter</span>}
+            </p>
+            <p className="text-muted">
+              <time dateTime={story.published_at} title={longDate(story.published_at)}>{newsTime(story.published_at)}</time>
+            </p>
+          </div>
+          <div className="flex items-center gap-3">
+            <StoryVotes story={story} votes={votes} invite />
+            <CopyLink />
+          </div>
+        </div>
+
+        <div className="mt-7"><FigureBlock story={story} height={400} full /></div>
+        <p className="prose-news mt-8 max-w-[65ch]">{story.summary}</p>
+
+        <aside className="mt-10 grid gap-x-10 gap-y-6 border-t-2 border-ink pt-5 sm:grid-cols-2">
+          <div>
+            <h2 className="text-lg font-bold">Where the numbers come from</h2>
+            <p className="mt-2 text-sm leading-relaxed">
+              <a href={story.source_url} target="_blank" rel="noopener noreferrer" className="link">Read the original at {story.source_name}</a>
+            </p>
+          </div>
+          <div>
+            <h2 className="text-lg font-bold">How this was checked</h2>
+            <p className="mt-2 text-sm leading-relaxed">
+              {story.is_sample ? "This is demo content and was not checked." : story.checked_by ? CHECKS[story.checked_by] : "It was checked before publication."}{" "}
+              <Link href="/about" className="link">Our standards</Link>
+            </p>
+          </div>
+        </aside>
+
+        {user?.role === "admin" && !story.is_sample && (
+          <form action={reviewStory} className="mt-10 flex flex-wrap items-end gap-3 bg-wash p-4">
+            <input type="hidden" name="id" value={story.id} />
+            <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm font-medium">
+              Remove this story (admins only)
+              <input name="note" required placeholder="Reason, shown to the reporter" className="field" />
+            </label>
+            <button name="decision" value="reject" className="btn-quiet text-red-800">Remove from site</button>
+          </form>
+        )}
+      </article>
+
+      {related.length > 0 && (
+        <section className="mt-16">
+          <SectionHeading title={`More in ${story.topic}`} href={`/topic/${topicByName(story.topic).slug}`} />
+          <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+            {related.map((s) => <StoryCard key={s.id} story={s} votes={votes} />)}
+          </div>
+        </section>
+      )}
+    </>
+  );
+}
+
+/** Tells search engines this is a news article. */
+function StructuredData({ story }: { story: Story }) {
+  const json = JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "NewsArticle",
+    headline: story.title,
+    description: story.summary,
+    datePublished: story.published_at,
+    articleSection: story.topic,
+    mainEntityOfPage: `${SITE_URL}/story/${story.id}`,
+    author: { "@type": story.by_ai ? "Organization" : "Person", name: story.author_name },
+    publisher: { "@type": "Organization", name: "PieBook", url: SITE_URL },
+    isBasedOn: story.source_url,
+  }).replace(/</g, "\\u003c"); // story text must not be able to close the script tag
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: json }} />;
+}

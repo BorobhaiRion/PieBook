@@ -1,0 +1,90 @@
+import Link from "next/link";
+import FigureBlock from "./FigureBlock";
+import VoteButtons from "./VoteButtons";
+import { newsTime } from "@/lib/dates";
+import { topicByName } from "@/lib/topics";
+import type { Story } from "@/lib/types";
+
+/** Whether this reader can vote, and how they already voted. */
+export type Votes = { signedIn: boolean; mine: Map<number, number> };
+
+export function Kicker({ story }: { story: Story }) {
+  const topic = topicByName(story.topic);
+  return (
+    <p className="text-sm font-semibold text-brand">
+      {story.is_sample ? "Sample, not real news" : <Link href={`/topic/${topic.slug}`} className="hover:underline">{topic.name}</Link>}
+    </p>
+  );
+}
+
+export function StoryVotes({ story, votes, invite }: { story: Story; votes: Votes; invite?: boolean }) {
+  return (
+    <VoteButtons
+      storyId={story.id}
+      score={story.score}
+      myVote={votes.mine.get(story.id) ?? 0}
+      canVote={votes.signedIn && !story.is_sample}
+      invite={invite && !story.is_sample}
+    />
+  );
+}
+
+const Headline = ({ story, className }: { story: Story; className: string }) => (
+  <Link href={`/story/${story.id}`} className={`font-serif font-semibold text-pretty hover:underline hover:decoration-1 hover:underline-offset-4 ${className}`}>
+    {story.title}
+  </Link>
+);
+
+const Meta = ({ story }: { story: Story }) => (
+  <p className="text-xs text-muted"><time dateTime={story.published_at}>{newsTime(story.published_at)}</time></p>
+);
+
+/** The main story: headline and summary beside a large figure. */
+export function LeadStory({ story, votes }: { story: Story; votes: Votes }) {
+  return (
+    <article>
+      <Kicker story={story} />
+      <h2 className="mt-1.5 leading-[1.1]"><Headline story={story} className="text-3xl sm:text-4xl xl:text-[2.75rem] xl:leading-[1.08]" /></h2>
+      <p className="mt-3 max-w-[65ch] text-base leading-relaxed text-neutral-700 sm:text-lg">{story.summary}</p>
+      <div className="mt-6"><FigureBlock story={story} height={340} /></div>
+      <div className="mt-4 flex items-center justify-between gap-4"><Meta story={story} /><StoryVotes story={story} votes={votes} /></div>
+    </article>
+  );
+}
+
+/** A story with its figure, for grids and lists. */
+export function StoryCard({ story, votes }: { story: Story; votes: Votes }) {
+  return (
+    <article className="flex min-w-0 flex-col gap-3 border-t border-rule pt-4">
+      <div>
+        <Kicker story={story} />
+        <h3 className="mt-1 leading-snug"><Headline story={story} className="text-xl" /></h3>
+      </div>
+      <FigureBlock story={story} height={200} />
+      <p className="line-clamp-3 text-sm leading-relaxed text-neutral-700">{story.summary}</p>
+      <div className="mt-auto flex items-center justify-between gap-4"><Meta story={story} /><StoryVotes story={story} votes={votes} /></div>
+    </article>
+  );
+}
+
+/** Headline only, for side columns. */
+export function StoryLine({ story, rank }: { story: Story; rank?: number }) {
+  return (
+    <article className="flex gap-4 border-t border-rule py-3.5">
+      {rank && <span aria-hidden className="w-6 font-serif text-3xl leading-none font-semibold text-neutral-400">{rank}</span>}
+      <div className="flex flex-col gap-1.5">
+        <h3 className="leading-snug"><Headline story={story} className="text-[1.0625rem]" /></h3>
+        {rank ? <p className="text-xs text-muted">Score {story.score}</p> : <Meta story={story} />}
+      </div>
+    </article>
+  );
+}
+
+export function SectionHeading({ title, href }: { title: string; href?: string }) {
+  return (
+    <div className="mb-4 flex items-baseline justify-between gap-4 border-t-2 border-ink pt-3">
+      <h2 className="text-2xl font-bold">{title}</h2>
+      {href && <Link href={href} aria-label={`More: ${title}`} className="link shrink-0 text-sm">See all</Link>}
+    </div>
+  );
+}

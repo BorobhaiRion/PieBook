@@ -1,0 +1,48 @@
+import Link from "next/link";
+import { StoryCard } from "./StoryCard";
+import { loadVotes } from "@/lib/votes";
+import type { Story } from "@/lib/types";
+
+export const PAGE_SIZE = 18;
+
+export function pageNumber(value: string | string[] | undefined): number {
+  const n = Number.parseInt(typeof value === "string" ? value : "1", 10);
+  return n > 0 ? Math.min(n, 500) : 1;
+}
+
+/** One page of stories. Ask for PAGE_SIZE + 1 so we know whether there are more. */
+export default async function StoryList({ stories, page, href, empty }: {
+  stories: Story[];
+  page: number;
+  href: (page: number) => string;
+  empty: string;
+}) {
+  const shown = stories.slice(0, PAGE_SIZE);
+  const votes = await loadVotes(shown);
+  return (
+    <>
+      {shown.length ? (
+        <div className="grid gap-x-8 gap-y-10 md:grid-cols-2 lg:grid-cols-3">
+          {shown.map((s) => <StoryCard key={s.id} story={s} votes={votes} />)}
+        </div>
+      ) : (
+        <p className="border-t border-rule pt-4 text-muted">{page > 1 ? "There are no more stories." : empty}</p>
+      )}
+      {(page > 1 || stories.length > PAGE_SIZE) && (
+        <nav aria-label="Pages" className="mt-10 flex items-center justify-between border-t border-rule pt-5">
+          {page > 1 ? <Link href={href(page - 1)} className="btn-quiet">Newer stories</Link> : <span />}
+          {stories.length > PAGE_SIZE && <Link href={href(page + 1)} className="btn-quiet">Older stories</Link>}
+        </nav>
+      )}
+    </>
+  );
+}
+
+export const ListLoading = () => <p role="status" className="text-muted">Loading stories…</p>;
+
+export const PageTitle = ({ title, intro }: { title: string; intro?: string }) => (
+  <header className="mb-8">
+    <h1 className="text-4xl font-bold sm:text-5xl">{title}</h1>
+    {intro && <p className="mt-3 max-w-[65ch] text-muted">{intro}</p>}
+  </header>
+);

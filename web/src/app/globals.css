@@ -1,0 +1,32 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-ink: #121212;
+  --color-muted: #5f5f5f;
+  --color-rule: #dcdcdc;
+  --color-wash: #f5f5f4;
+  --color-brand: #c2410c;
+  --color-forecast: #92400e;
+  --font-sans: var(--font-franklin), system-ui, sans-serif;
+  --font-serif: var(--font-source-serif), Georgia, serif;
+}
+
+@layer base {
+  :root { color-scheme: light; scroll-padding-top: 4rem; }
+  body { background: #ffffff; color: var(--color-ink); }
+  h1, h2, h3 { font-family: var(--font-serif); text-wrap: balance; }
+  :focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+}
+
+@layer components {
+  .btn { @apply inline-flex min-h-10 items-center justify-center rounded-sm bg-ink px-4 text-sm font-semibold whitespace-nowrap text-white hover:bg-neutral-700 disabled:opacity-50; }
+  .btn-quiet { @apply inline-flex min-h-10 items-center justify-center rounded-sm border border-neutral-400 bg-white px-4 text-sm font-semibold whitespace-nowrap hover:bg-wash; }
+  .field { @apply w-full rounded-sm border border-neutral-400 bg-white px-3 py-2 text-base sm:text-sm; }
+  .link { @apply font-medium text-brand underline-offset-4 hover:underline; }
+  /* A black rule over each block, the way newspapers separate sections. */
+  .panel { @apply border-t-2 border-ink pt-4; }
+  .prose-news { @apply font-serif text-lg leading-relaxed; }
+}
+
+/* The chart library's tooltip, in the site's type. */
+#vg-tooltip-element.vg-tooltip { font-family: inherit; font-size: 13px; border-radius: 2px; border-color: var(--color-rule); box-shadow: 0 2px 8px rgb(0 0 0 / 0.12); }

@@ -1,0 +1,97 @@
+import { Suspense } from "react";
+import { LeadStory, SectionHeading, StoryCard, StoryLine } from "@/components/StoryCard";
+import TopNews from "@/components/TopNews";
+import { arrangeFront } from "@/lib/front";
+import { listStories } from "@/lib/stories";
+import { topicByName } from "@/lib/topics";
+import { loadVotes } from "@/lib/votes";
+
+export default function Home() {
+  return (
+    <>
+      <h1 className="sr-only">PieBook: international news in figures</h1>
+      <Suspense fallback={<FrontSkeleton />}>
+        <Front />
+      </Suspense>
+    </>
+  );
+}
+
+async function Front() {
+  const [stories, top] = await Promise.all([listStories({ limit: 50 }), listStories({ sort: "top", limit: 5 })]);
+  const votes = await loadVotes(stories);
+  const { lead, second, latest, sections, more } = arrangeFront(stories);
+  const popular = stories[0]?.is_sample ? [] : top;
+  const rail = latest.length > 0 || popular.length > 0;
+
+  return (
+    <div className="flex flex-col gap-12">
+      {stories[0]?.is_sample && (
+        <p className="bg-sky-50 px-4 py-3 text-sm text-sky-900">
+          These are sample stories with made-up numbers. Connect Supabase to see real ones.
+        </p>
+      )}
+
+      {lead ? (
+        <div className={`grid gap-10 ${rail ? "lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_22rem]" : ""}`}>
+          <LeadStory story={lead} votes={votes} />
+          {rail && (
+            <aside className="flex flex-col gap-8 lg:border-l lg:border-rule lg:pl-8">
+              {latest.length > 0 && (
+                <section>
+                  <h2 className="pb-3 text-xl font-bold">More news</h2>
+                  {latest.map((s) => <StoryLine key={s.id} story={s} />)}
+                </section>
+              )}
+              {popular.length > 0 && (
+                <section>
+                  <h2 className="pb-3 text-xl font-bold">Most upvoted this month</h2>
+                  {popular.map((s, i) => <StoryLine key={s.id} story={s} rank={i + 1} />)}
+                </section>
+              )}
+            </aside>
+          )}
+        </div>
+      ) : (
+        <p className="border-t-2 border-ink pt-4 text-muted">No stories have been published yet.</p>
+      )}
+
+      {second.length > 0 && (
+        <section>
+          <SectionHeading title="Latest" href="/latest" />
+          <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+            {second.map((s) => <StoryCard key={s.id} story={s} votes={votes} />)}
+          </div>
+        </section>
+      )}
+
+      <Suspense><TopNews /></Suspense>
+
+      {sections.map(({ topic, items }) => (
+        <section key={topic}>
+          <SectionHeading title={topic} href={`/topic/${topicByName(topic).slug}`} />
+          <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+            {items.map((s) => <StoryCard key={s.id} story={s} votes={votes} />)}
+          </div>
+        </section>
+      ))}
+
+      {more.length > 0 && (
+        <section>
+          <SectionHeading title="More figures" href="/latest" />
+          <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+            {more.map((s) => <StoryCard key={s.id} story={s} votes={votes} />)}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
+
+const FrontSkeleton = () => (
+  <div role="status" aria-label="Loading stories" className="grid gap-4">
+    <div className="h-10 max-w-2xl bg-wash" />
+    <div className="h-6 max-w-xl bg-wash" />
+    <div className="h-96 bg-wash" />
+  </div>
+);

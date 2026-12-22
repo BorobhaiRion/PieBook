@@ -1,0 +1,57 @@
+// Builds the website for production, serves it against sample data and checks every public page.
+import { spawn } from "node:child_process";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { startBackend } from "./server.mjs";
+
+const web = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../web");
+const next = path.join(web, "node_modules/next/dist/bin/next");
+const PORT = 3111, SITE = `http://localhost:${PORT}`;
+const be = await startBackend({ seed: true });
+const env = { ...process.env, NEXT_PUBLIC_SUPABASE_URL: be.url, NEXT_PUBLIC_SUPABASE_ANON_KEY: be.anonKey, SUPABASE_SERVICE_ROLE_KEY: be.serviceKey, NEXT_PUBLIC_SITE_URL: SITE };
+
+let failed = false, server;
+const check = (ok, what) => { console.log(ok ? "ok  " : "FAIL", what); failed ||= !ok; };
+
+try {
+  const build = await new Promise((resolve) => {
+    let out = "";
+    const p = spawn(process.execPath, [next, "build"], { cwd: web, env });
+    p.stdout.on("data", (d) => (out += d)); p.stderr.on("data", (d) => (out += d));
+    p.on("exit", (code) => resolve({ code, out }));
+  });
+  check(build.code === 0, "production build");
+  if (build.code) throw new Error(build.out.slice(-3000));
+
+  let log = "";
+  server = spawn(process.execPath, [next, "start", "-p", String(PORT)], { cwd: web, env });
+  server.stderr.on("data", (d) => (log += d));
+  for (let i = 0; i < 60; i++) {
+    try { await fetch(`${SITE}/about`); break; } catch { await new Promise((r) => setTimeout(r, 300)); }
+  }
+
+  const pages = {
+    "/": "City rainfall", "/latest": "City rainfall", "/latest?page=9": "no more stories", "/topic/world": "City rainfall",
+    "/topic/sport": "No Sport stories yet", "/topic/nope": "find that page", "/forecasts": "No forecasts", "/search?q=commute": "commute time",
+    "/search?q=zzz": "Nothing found", "/story/1": "How this was checked", "/story/999": "find that page", "/about": "What a forecast means",
+    "/embed/1": "Figure: PieBook", "/feed.xml": "<rss", "/sitemap.xml": "/story/1", "/robots.txt": "Disallow: /admin",
+    "/api/feed": "City rainfall", "/api/feed?topic=sport": "[]", "/api/feed?topic=nope": "Unknown topic", "/api/headlines": "null",
+    "/api/stories/2": "commute", "/api/stories/999": "not found", "/submit": "/login", "/admin": "/login", "/account": "/login",
+    "/account/password": "/login", "/auth/callback": "Sign in",
+  };
+  for (const [page, want] of Object.entries(pages)) {
+    const text = await (await fetch(SITE + page)).text();
+    check(text.includes(want), page);
+  }
+  await be.db.query("update stories set title = 'Changed after the build' where id = 1");
+  check((await (await fetch(SITE)).text()).includes("Changed after the build"), "new content appears without a rebuild");
+  await be.db.query("update stories set status = 'rejected' where id = 1");
+  check(!(await (await fetch(SITE)).text()).includes("Changed after the build"), "removed content disappears");
+  check(!log.trim(), `no server errors ${log.slice(0, 1500)}`);
+} catch (e) {
+  check(false, e.message);
+} finally {
+  server?.kill();
+  await be.close();
+}
+process.exit(failed ? 1 : 0);

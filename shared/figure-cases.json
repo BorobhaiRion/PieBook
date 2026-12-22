@@ -1,0 +1,756 @@
+[
+ {
+  "name": "line",
+  "chart": "line",
+  "x_title": "Year",
+  "y_title": "Value",
+  "rows": [
+   {
+    "x": "2021",
+    "y": 40
+   },
+   {
+    "x": "2022",
+    "y": 52.5
+   }
+  ],
+  "expected": {
+   "kind": "time_series",
+   "chart_spec": {
+    "mark": {
+     "type": "line",
+     "point": true,
+     "tooltip": true
+    },
+    "encoding": {
+     "x": {
+      "field": "x",
+      "type": "ordinal",
+      "title": "Year",
+      "sort": null,
+      "axis": {
+       "labelOverlap": true
+      }
+     },
+     "y": {
+      "field": "y",
+      "type": "quantitative",
+      "title": "Value",
+      "scale": {
+       "zero": false
+      }
+     }
+    }
+   },
+   "data": [
+    {
+     "x": "2021",
+     "y": 40
+    },
+    {
+     "x": "2022",
+     "y": 52.5
+    }
+   ],
+   "is_prediction": false
+  }
+ },
+ {
+  "name": "grouped bar",
+  "chart": "bar",
+  "x_title": "City",
+  "y_title": "Minutes",
+  "rows": [
+   {
+    "x": "A",
+    "y": 4,
+    "series": "2020"
+   },
+   {
+    "x": "A",
+    "y": 5,
+    "series": "2021"
+   }
+  ],
+  "expected": {
+   "kind": "comparison",
+   "chart_spec": {
+    "mark": {
+     "type": "bar",
+     "tooltip": true
+    },
+    "encoding": {
+     "y": {
+      "field": "x",
+      "type": "nominal",
+      "title": "City",
+      "sort": null
+     },
+     "x": {
+      "field": "y",
+      "type": "quantitative",
+      "title": "Minutes"
+     },
+     "color": {
+      "field": "series",
+      "type": "nominal",
+      "title": null
+     },
+     "yOffset": {
+      "field": "series"
+     }
+    }
+   },
+   "data": [
+    {
+     "x": "A",
+     "y": 4,
+     "series": "2020"
+    },
+    {
+     "x": "A",
+     "y": 5,
+     "series": "2021"
+    }
+   ],
+   "is_prediction": false
+  }
+ },
+ {
+  "name": "pie",
+  "chart": "pie",
+  "x_title": "Source",
+  "y_title": "Share (%)",
+  "rows": [
+   {
+    "x": "Gas",
+    "y": 60
+   },
+   {
+    "x": "Wind",
+    "y": 40
+   }
+  ],
+  "expected": {
+   "kind": "direct_numbers",
+   "chart_spec": {
+    "mark": {
+     "type": "arc",
+     "innerRadius": 50,
+     "tooltip": true
+    },
+    "encoding": {
+     "theta": {
+      "field": "y",
+      "type": "quantitative",
+      "title": "Share (%)",
+      "stack": true
+     },
+     "color": {
+      "field": "x",
+      "type": "nominal",
+      "title": "Source",
+      "sort": null
+     }
+    }
+   },
+   "data": [
+    {
+     "x": "Gas",
+     "y": 60
+    },
+    {
+     "x": "Wind",
+     "y": 40
+    }
+   ],
+   "is_prediction": false
+  }
+ },
+ {
+  "name": "yearly forecast",
+  "chart": "forecast",
+  "x_title": "Year",
+  "y_title": "Users (%)",
+  "rows": [
+   {
+    "x": "2016",
+    "y": 45.1
+   },
+   {
+    "x": "2017",
+    "y": 47.9
+   },
+   {
+    "x": "2018",
+    "y": 52.2
+   },
+   {
+    "x": "2019",
+    "y": 56.8
+   },
+   {
+    "x": "2020",
+    "y": 60.3
+   },
+   {
+    "x": "2021",
+    "y": 63.1
+   },
+   {
+    "x": "2022",
+    "y": 65.6
+   },
+   {
+    "x": "2023",
+    "y": 68.2
+   },
+   {
+    "x": "2024",
+    "y": 71.4
+   }
+  ],
+  "expected": {
+   "kind": "forecast",
+   "is_prediction": true,
+   "data": [
+    {
+     "x": "2016",
+     "y": 45.1,
+     "type": "Actual"
+    },
+    {
+     "x": "2017",
+     "y": 47.9,
+     "type": "Actual"
+    },
+    {
+     "x": "2018",
+     "y": 52.2,
+     "type": "Actual"
+    },
+    {
+     "x": "2019",
+     "y": 56.8,
+     "type": "Actual"
+    },
+    {
+     "x": "2020",
+     "y": 60.3,
+     "type": "Actual"
+    },
+    {
+     "x": "2021",
+     "y": 63.1,
+     "type": "Actual"
+    },
+    {
+     "x": "2022",
+     "y": 65.6,
+     "type": "Actual"
+    },
+    {
+     "x": "2023",
+     "y": 68.2,
+     "type": "Actual"
+    },
+    {
+     "x": "2024",
+     "y": 71.4,
+     "type": "Actual"
+    },
+    {
+     "x": "2024",
+     "y": 71.4,
+     "lo": 71.4,
+     "hi": 71.4,
+     "type": "Projected"
+    },
+    {
+     "x": "2025",
+     "y": 75.5556,
+     "lo": 72.7188,
+     "hi": 78.3923,
+     "type": "Projected"
+    },
+    {
+     "x": "2026",
+     "y": 78.8756,
+     "lo": 75.8734,
+     "hi": 81.8777,
+     "type": "Projected"
+    },
+    {
+     "x": "2027",
+     "y": 82.1956,
+     "lo": 79.009,
+     "hi": 85.3821,
+     "type": "Projected"
+    }
+   ],
+   "chart_spec": {
+    "layer": [
+     {
+      "mark": {
+       "type": "area",
+       "opacity": 0.2,
+       "color": "#f47230"
+      },
+      "encoding": {
+       "x": {
+        "field": "x",
+        "type": "ordinal",
+        "title": "Year",
+        "sort": null,
+        "axis": {
+         "labelOverlap": true
+        }
+       },
+       "y": {
+        "field": "lo",
+        "type": "quantitative",
+        "title": "Users (%)",
+        "scale": {
+         "zero": false
+        }
+       },
+       "y2": {
+        "field": "hi"
+       }
+      }
+     },
+     {
+      "mark": {
+       "type": "line",
+       "point": true,
+       "tooltip": true
+      },
+      "encoding": {
+       "x": {
+        "field": "x",
+        "type": "ordinal",
+        "title": "Year",
+        "sort": null,
+        "axis": {
+         "labelOverlap": true
+        }
+       },
+       "y": {
+        "field": "y",
+        "type": "quantitative",
+        "title": "Users (%)",
+        "scale": {
+         "zero": false
+        }
+       },
+       "color": {
+        "field": "type",
+        "type": "nominal",
+        "title": null,
+        "scale": {
+         "domain": [
+          "Actual",
+          "Projected"
+         ],
+         "range": [
+          "#257de0",
+          "#f47230"
+         ]
+        }
+       },
+       "strokeDash": {
+        "field": "type",
+        "type": "nominal",
+        "title": null,
+        "scale": {
+         "domain": [
+          "Actual",
+          "Projected"
+         ],
+         "range": [
+          [
+           1,
+           0
+          ],
+          [
+           5,
+           4
+          ]
+         ]
+        }
+       }
+      }
+     }
+    ]
+   }
+  }
+ },
+ {
+  "name": "monthly forecast clamped at zero",
+  "chart": "forecast",
+  "x_title": "Month",
+  "y_title": "Cases",
+  "rows": [
+   {
+    "x": "2024-07",
+    "y": 50
+   },
+   {
+    "x": "2024-08",
+    "y": 38
+   },
+   {
+    "x": "2024-09",
+    "y": 33
+   },
+   {
+    "x": "2024-10",
+    "y": 17
+   },
+   {
+    "x": "2024-11",
+    "y": 9
+   },
+   {
+    "x": "2024-12",
+    "y": 2
+   }
+  ],
+  "expected": {
+   "kind": "forecast",
+   "is_prediction": true,
+   "data": [
+    {
+     "x": "2024-07",
+     "y": 50,
+     "type": "Actual"
+    },
+    {
+     "x": "2024-08",
+     "y": 38,
+     "type": "Actual"
+    },
+    {
+     "x": "2024-09",
+     "y": 33,
+     "type": "Actual"
+    },
+    {
+     "x": "2024-10",
+     "y": 17,
+     "type": "Actual"
+    },
+    {
+     "x": "2024-11",
+     "y": 9,
+     "type": "Actual"
+    },
+    {
+     "x": "2024-12",
+     "y": 2,
+     "type": "Actual"
+    },
+    {
+     "x": "2024-12",
+     "y": 2,
+     "lo": 2,
+     "hi": 2,
+     "type": "Projected"
+    },
+    {
+     "x": "2025-01",
+     "y": 0,
+     "lo": 0,
+     "hi": 0.204576,
+     "type": "Projected"
+    },
+    {
+     "x": "2025-02",
+     "y": 0,
+     "lo": 0,
+     "hi": 0,
+     "type": "Projected"
+    }
+   ],
+   "chart_spec": {
+    "layer": [
+     {
+      "mark": {
+       "type": "area",
+       "opacity": 0.2,
+       "color": "#f47230"
+      },
+      "encoding": {
+       "x": {
+        "field": "x",
+        "type": "ordinal",
+        "title": "Month",
+        "sort": null,
+        "axis": {
+         "labelOverlap": true
+        }
+       },
+       "y": {
+        "field": "lo",
+        "type": "quantitative",
+        "title": "Cases",
+        "scale": {
+         "zero": false
+        }
+       },
+       "y2": {
+        "field": "hi"
+       }
+      }
+     },
+     {
+      "mark": {
+       "type": "line",
+       "point": true,
+       "tooltip": true
+      },
+      "encoding": {
+       "x": {
+        "field": "x",
+        "type": "ordinal",
+        "title": "Month",
+        "sort": null,
+        "axis": {
+         "labelOverlap": true
+        }
+       },
+       "y": {
+        "field": "y",
+        "type": "quantitative",
+        "title": "Cases",
+        "scale": {
+         "zero": false
+        }
+       },
+       "color": {
+        "field": "type",
+        "type": "nominal",
+        "title": null,
+        "scale": {
+         "domain": [
+          "Actual",
+          "Projected"
+         ],
+         "range": [
+          "#257de0",
+          "#f47230"
+         ]
+        }
+       },
+       "strokeDash": {
+        "field": "type",
+        "type": "nominal",
+        "title": null,
+        "scale": {
+         "domain": [
+          "Actual",
+          "Projected"
+         ],
+         "range": [
+          [
+           1,
+           0
+          ],
+          [
+           5,
+           4
+          ]
+         ]
+        }
+       }
+      }
+     }
+    ]
+   }
+  }
+ },
+ {
+  "name": "forecast of a share stops at 100%",
+  "chart": "forecast",
+  "rows": [
+   {
+    "x": "2015",
+    "y": 80
+   },
+   {
+    "x": "2016",
+    "y": 84
+   },
+   {
+    "x": "2017",
+    "y": 87
+   },
+   {
+    "x": "2018",
+    "y": 91
+   },
+   {
+    "x": "2019",
+    "y": 94
+   },
+   {
+    "x": "2020",
+    "y": 98
+   }
+  ],
+  "x_title": "Year",
+  "y_title": "Homes with power (% of homes)",
+  "expected": {
+   "kind": "forecast",
+   "is_prediction": true,
+   "data": [
+    {
+     "x": "2015",
+     "y": 80,
+     "type": "Actual"
+    },
+    {
+     "x": "2016",
+     "y": 84,
+     "type": "Actual"
+    },
+    {
+     "x": "2017",
+     "y": 87,
+     "type": "Actual"
+    },
+    {
+     "x": "2018",
+     "y": 91,
+     "type": "Actual"
+    },
+    {
+     "x": "2019",
+     "y": 94,
+     "type": "Actual"
+    },
+    {
+     "x": "2020",
+     "y": 98,
+     "type": "Actual"
+    },
+    {
+     "x": "2020",
+     "y": 98,
+     "lo": 98,
+     "hi": 98,
+     "type": "Projected"
+    },
+    {
+     "x": "2021",
+     "y": 100,
+     "lo": 100,
+     "hi": 100,
+     "type": "Projected"
+    },
+    {
+     "x": "2022",
+     "y": 100,
+     "lo": 100,
+     "hi": 100,
+     "type": "Projected"
+    }
+   ],
+   "chart_spec": {
+    "layer": [
+     {
+      "mark": {
+       "type": "area",
+       "opacity": 0.2,
+       "color": "#f47230"
+      },
+      "encoding": {
+       "x": {
+        "field": "x",
+        "type": "ordinal",
+        "title": "Year",
+        "sort": null,
+        "axis": {
+         "labelOverlap": true
+        }
+       },
+       "y": {
+        "field": "lo",
+        "type": "quantitative",
+        "title": "Homes with power (% of homes)",
+        "scale": {
+         "zero": false
+        }
+       },
+       "y2": {
+        "field": "hi"
+       }
+      }
+     },
+     {
+      "mark": {
+       "type": "line",
+       "point": true,
+       "tooltip": true
+      },
+      "encoding": {
+       "x": {
+        "field": "x",
+        "type": "ordinal",
+        "title": "Year",
+        "sort": null,
+        "axis": {
+         "labelOverlap": true
+        }
+       },
+       "y": {
+        "field": "y",
+        "type": "quantitative",
+        "title": "Homes with power (% of homes)",
+        "scale": {
+         "zero": false
+        }
+       },
+       "color": {
+        "field": "type",
+        "type": "nominal",
+        "title": null,
+        "scale": {
+         "domain": [
+          "Actual",
+          "Projected"
+         ],
+         "range": [
+          "#257de0",
+          "#f47230"
+         ]
+        }
+       },
+       "strokeDash": {
+        "field": "type",
+        "type": "nominal",
+        "title": null,
+        "scale": {
+         "domain": [
+          "Actual",
+          "Projected"
+         ],
+         "range": [
+          [
+           1,
+           0
+          ],
+          [
+           5,
+           4
+          ]
+         ]
+        }
+       }
+      }
+     }
+    ]
+   }
+  }
+ }
+]

@@ -1,0 +1,14 @@
+{
+  "name": "piebook-local-backend",
+  "private": true,
+  "type": "module",
+  "description": "Supabase-compatible local backend for development and tests. Not for production.",
+  "scripts": {
+    "dev": "node dev.mjs",
+    "test": "node --test",
+    "smoke": "node smoke.mjs"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.4"
+  }
+}
