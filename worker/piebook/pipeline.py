@@ -1,21 +1,22 @@
-"""One worker run. Headlines refresh every time; stories every 66 hours."""
+"""One worker run: fix sent-back stories, then headlines (every 6 hours) and new stories (every 66 hours)."""
 from datetime import datetime, timedelta, timezone
 
-from . import analyze, feeds, worldbank
+from . import analyze, feeds, official
 from .ai import AiUnavailable
 from .http import HttpError
 
 STORY_INTERVAL = timedelta(hours=66)
-# The schedule fires every 6 hours and can drift; without slack, 66 would become 72.
-SLACK = timedelta(hours=1)
-WORLD_BANK_PER_RUN = 3
+HEADLINE_INTERVAL = timedelta(hours=6)
+# The schedule fires every hour and can drift; without slack, runs would slip an hour each time.
+SLACK = timedelta(minutes=30)
+OFFICIAL_PER_RUN = 5
 ARTICLES_PER_RUN = 25
 
 
-def stories_due(db, now: datetime) -> bool:
-    last = db.select("pipeline_runs", select="started_at", kind="eq.stories", ok="is.true",
+def due(db, kind: str, interval: timedelta, now: datetime) -> bool:
+    last = db.select("pipeline_runs", select="started_at", kind=f"eq.{kind}", ok="is.true",
                      order="started_at.desc", limit=1)
-    return not last or now - datetime.fromisoformat(last[0]["started_at"].replace("Z", "+00:00")) >= STORY_INTERVAL - SLACK
+    return not last or now - datetime.fromisoformat(last[0]["started_at"].replace("Z", "+00:00")) >= interval - SLACK
 
 
 def _record(db, kind: str, work) -> dict:
@@ -48,13 +49,43 @@ def run_headlines(db) -> dict:
     return _record(db, "headlines", work)
 
 
+def run_revisions(db, ai) -> dict | None:
+    """Fixes AI stories that moderators sent back. None when there is nothing to do."""
+    sent_back = db.rpc("ai_revision_queue") if ai.configured else []
+    if not sent_back:
+        return None
+
+    def work(stats):
+        stats.update(resubmitted=0, handed_back=0)
+        for old in sent_back:
+            try:
+                story, item = analyze.revise(ai, old)
+                passed, reasons = analyze.verify(ai, item, story)
+                db.rpc("resubmit_ai_story", p_story=old["id"], **_fields(story))
+                db.rpc("record_verification", p_story=old["id"], p_verifier=ai.model, p_passed=passed, p_reasons=reasons)
+                stats["resubmitted"] += 1
+            except AiUnavailable as e:  # not the story's fault, so it doesn't use up a try
+                stats["errors"].append(str(e))
+                break
+            except Exception as e:
+                stats["errors"].append(f"Story {old['id']}: {e}")
+                status = db.rpc("ai_revision_failed", p_story=old["id"], p_reason=str(e) or type(e).__name__,
+                                p_give_up=isinstance(e, analyze.CannotFix))
+                stats["handed_back"] += status == "pending_review"
+    return _record(db, "revisions", work)
+
+
+def _fields(story: dict) -> dict:
+    f = story["figure"]
+    return {"p_url": story["url"], "p_title": story["title"], "p_summary": story["summary"], "p_excerpt": story["excerpt"],
+            "p_kind": f["kind"], "p_spec": f["chart_spec"], "p_data": f["data"], "p_prediction": f["is_prediction"],
+            "p_topic": story["topic"]}
+
+
 def _submit(db, story: dict) -> int | None:
     """Returns the new story id, or None when it is a duplicate."""
-    f = story["figure"]
     try:
-        return db.rpc("submit_ai_story", p_url=story["url"], p_title=story["title"], p_summary=story["summary"],
-                      p_excerpt=story["excerpt"], p_kind=f["kind"], p_spec=f["chart_spec"], p_data=f["data"],
-                      p_prediction=f["is_prediction"], p_topic=story["topic"])
+        return db.rpc("submit_ai_story", **_fields(story))
     except HttpError as e:
         if e.status == 409:
             return None
@@ -63,47 +94,48 @@ def _submit(db, story: dict) -> int | None:
 
 def run_stories(db, ai) -> dict:
     def work(stats):
-        stats.update(published=0, review=0, duplicates=0, not_figurable=0)
+        stats.update(submitted=0, duplicates=0, not_figurable=0)
 
         def file(story, verifier, passed, reasons):
             story_id = _submit(db, story)
             if story_id is None:
                 stats["duplicates"] += 1
                 return False
-            status = db.rpc("record_verification", p_story=story_id, p_verifier=verifier, p_passed=passed, p_reasons=reasons)
-            stats["published" if status == "published" else "review"] += 1
+            db.rpc("record_verification", p_story=story_id, p_verifier=verifier, p_passed=passed, p_reasons=reasons)
+            stats["submitted"] += 1
             return True
 
-        # Official data comes straight from the publisher's API, so it needs no AI check.
+        # Official data comes straight from the publisher's API, so it needs no AI check. A moderator still approves it.
         filed = 0
-        for code in worldbank.INDICATORS:
-            if filed == WORLD_BANK_PER_RUN:
+        for provider, make in official.STORIES:
+            if filed == OFFICIAL_PER_RUN:
                 break
             try:
-                filed += file(worldbank.fetch_story(code), "official-data", True, "Read directly from the World Bank API.")
+                filed += file(make(), "official-data", True, f"Read directly from {provider}'s data service.")
             except Exception as e:
-                stats["errors"].append(f"World Bank {code}: {e}")
+                stats["errors"].append(f"{provider}: {e}")
 
         # Nothing worked: fail the run, so the next one tries again instead of waiting 66 hours.
-        if len(stats["errors"]) == len(worldbank.INDICATORS):
-            raise RuntimeError("The World Bank API could not be read")
+        if len(stats["errors"]) == len(official.STORIES):
+            raise RuntimeError("No official data service could be read")
 
         if not ai.configured:
             stats["news"] = "skipped: no AI model configured"
             return
         items, errors = feeds.fetch_feeds(limit=30)
         stats["errors"] += errors
-        try:
-            items = feeds.fetch_guardian() + items
-        except Exception as e:
-            stats["errors"].append(f"Guardian API: {e}")
+        for name, fetch in (("Global Voices", feeds.fetch_global_voices), ("Guardian API", feeds.fetch_guardian)):
+            try:
+                items = fetch() + items
+            except Exception as e:
+                stats["errors"].append(f"{name}: {e}")
         candidates = [i for i in {i["url"]: i for i in reversed(items)}.values() if analyze.worth_asking(i)]
         # Longest text first: full articles hold more usable numbers than feed blurbs.
         candidates.sort(key=lambda i: -len(i["text"]))
         stats["analyzed"] = 0
         for item in candidates[:ARTICLES_PER_RUN]:
             try:
-                if db.rpc("find_duplicates", p_url=item["url"], p_title=item["title"]):
+                if db.rpc("find_duplicates", p_url=item["url"], p_title=item["title"], p_rejected=True):
                     stats["duplicates"] += 1
                     continue
                 story = analyze.analyze(ai, item)

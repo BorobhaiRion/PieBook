@@ -73,7 +73,7 @@ Reply with only a JSON object: {"passed": true or false, "reasons": "one or two 
 
 export type Verdict = { verifier: string; passed: boolean; reasons: string };
 
-/** Compares a story with its source. Anything short of certainty goes to an admin. */
+/** Compares a story with its source, to help the moderator who decides. */
 export async function verifyStory(
   story: { url: string; title: string; summary: string },
   figure: BuiltFigure,
@@ -106,7 +106,7 @@ export async function verifyStory(
     return {
       verifier: "number-check",
       passed: false,
-      reasons: "Every number appears in the source. No AI model is set up, so an admin decides.",
+      reasons: "Every number appears in the source. No AI model is set up, so the wording was not compared.",
     };
   }
 

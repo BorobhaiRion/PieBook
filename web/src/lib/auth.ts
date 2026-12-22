@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "./supabase/server";
 import { supabaseConfigured } from "./supabase/config";
 
-export type Role = "reader" | "reporter" | "ai_reporter" | "admin";
+export type Role = "reader" | "reporter" | "ai_reporter" | "moderator" | "admin";
 
 export type CurrentUser = {
   id: string;
@@ -12,6 +12,12 @@ export type CurrentUser = {
   role: Role;
   reporter_verified: boolean;
 };
+
+/** Moderators and admins review stories. Only admins manage people. */
+export const isStaff = (u: CurrentUser | null) => u?.role === "moderator" || u?.role === "admin";
+
+export const canReport = (u: CurrentUser | null) =>
+  !!u?.reporter_verified && ["reporter", "ai_reporter", "admin"].includes(u.role);
 
 /** The signed-in user with their profile, or null. Asked once per page, however many parts need it. */
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
@@ -47,6 +53,12 @@ export async function requireUser(next = "/account"): Promise<CurrentUser> {
 export async function requireAdmin(): Promise<CurrentUser> {
   const user = await requireUser("/admin");
   if (user.role !== "admin") redirect("/");
+  return user;
+}
+
+export async function requireStaff(): Promise<CurrentUser> {
+  const user = await requireUser("/moderate");
+  if (!isStaff(user)) redirect("/");
   return user;
 }
 

@@ -8,9 +8,9 @@ import { getStory, useLoad } from "@/lib/api";
 import { colors, serif, ui } from "@/lib/theme";
 
 const CHECKS = {
-  "official-data": "The numbers were read directly from the publisher's official data service.",
-  ai: "Every number was found in the source, and an automated check compared the figure with the article.",
-  editor: "An editor compared the figure with its source and approved it.",
+  "official-data": "The numbers were read directly from the publisher's official data service, and a moderator approved the figure.",
+  ai: "Every number was found in the source, and an automated check compared the figure with the article. A moderator then approved it.",
+  editor: "A moderator compared the figure with its source and approved it.",
 };
 
 export default function StoryScreen() {

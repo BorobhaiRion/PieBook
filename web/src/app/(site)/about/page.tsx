@@ -12,9 +12,9 @@ const SECTIONS: [string, string[]][] = [
     "Stories come from verified human reporters and from PieBook AI, an automated reporter. The byline always says which. An admin reviews every person who applies to report.",
   ]],
   ["What must be true before a story appears", [
-    "Every story links to its source. We look for each reported number in that source, and we do the same for numbers in the headline and summary.",
-    "A story is published automatically only when its source is on our trusted list, every number is found, a second check agrees that the figure matches the article, and no recent story looks the same. If any of these fails, an editor decides.",
-    "Official statistics, such as World Bank data, are read directly from the publisher.",
+    "Every story links to its source. Software looks for each reported number in that source, and does the same for numbers in the headline and summary.",
+    "Then a moderator reads it. Nothing appears on PieBook until a person has approved it, including stories by PieBook AI. If something is wrong, the moderator sends it back with feedback, and the reporter fixes it and submits it again.",
+    "Official statistics from Eurostat, the European Central Bank, the US Geological Survey, Our World in Data and the World Bank are read directly from the publisher.",
   ]],
   ["What a forecast means", [
     "Our forecasts extend a past trend in a straight line. The shaded band shows where values would fall 95 times out of 100 if that trend continued. They cannot foresee sudden events, so treat them as estimates and not as facts.",

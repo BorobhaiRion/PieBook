@@ -1,6 +1,6 @@
 """Official statistics from the World Bank's open data (CC BY 4.0, no key needed)."""
-from .figure import build_figure, trend_strength
 from .http import request_json
+from .stats import trend_story
 
 # code: (what it measures, axis title, text after a value, decimals, topic)
 INDICATORS = {
@@ -20,37 +20,12 @@ INDICATORS = {
 YEARS = 20
 
 
-def make_story(code: str, series: list[tuple[str, float]]) -> dict:
+def make_story(code: str, series: list[tuple[str, float]], today=None) -> dict:
     """Builds a story from (year, value) pairs, oldest first."""
     name, axis, unit, digits, topic = INDICATORS[code]
-    rows = [{"x": year, "y": round(value, digits)} for year, value in series]
-    first, prev, last = rows[0], rows[-2], rows[-1]
-    show = lambda r: f"{r['y']:.{digits}f}{unit}"
-    if last["y"] == prev["y"]:
-        verb, change = "holds at", f"unchanged from {prev['x']}"
-    elif last["y"] > prev["y"]:
-        verb, change = "rises to", f"up from {show(prev)} in {prev['x']}"
-    else:
-        verb, change = "falls to", f"down from {show(prev)} in {prev['x']}"
-    high, low = max(rows, key=lambda r: r["y"]), min(rows, key=lambda r: r["y"])
-
-    years = [int(r["x"]) for r in rows]
-    unbroken = years == list(range(years[0], years[-1] + 1))
-    projected = unbroken and len(rows) >= 12 and trend_strength([r["y"] for r in rows]) >= 0.9
-    summary = (
-        f"{name} was {show(last)} in {last['x']}, {change}, according to World Bank data. "
-        f"Since {first['x']} the highest value was {show(high)} ({high['x']}) and the lowest {show(low)} ({low['x']})."
-    )
-    if projected:
-        summary += " The dashed forecast extends that trend. It is PieBook's estimate, not a World Bank forecast."
-    return {
-        "topic": topic,
-        "url": f"https://data.worldbank.org/indicator/{code}?locations=1W&end={last['x']}",
-        "title": f"{name} {verb} {show(last)} in {last['x']}",
-        "summary": summary,
-        "excerpt": f"World Bank indicator {code}, world total, {first['x']} to {last['x']}.",
-        "figure": build_figure("forecast" if projected else "line", rows, "Year", axis),
-    }
+    return trend_story(series, name=name, axis=axis, unit=unit, digits=digits, topic=topic, source="the World Bank", today=today,
+                       url=f"https://data.worldbank.org/indicator/{code}?locations=1W&end={series[-1][0]}",
+                       excerpt=f"World Bank indicator {code}, world total, {series[0][0]} to {series[-1][0]}.")
 
 
 def fetch_story(code: str) -> dict:
@@ -58,5 +33,5 @@ def fetch_story(code: str) -> dict:
         f"https://api.worldbank.org/v2/country/WLD/indicator/{code}?format=json&per_page=70", timeout=30)
     series = [(r["date"], float(r["value"])) for r in reversed(res[1] or []) if r["value"] is not None]
     if len(series) < 5:
-        raise ValueError(f"{code}: not enough data")
+        raise ValueError("not enough data")
     return make_story(code, series[-YEARS:])

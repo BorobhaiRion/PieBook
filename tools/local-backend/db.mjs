@@ -38,18 +38,28 @@ const SUPABASE_BASE = `
 export async function createDb({ dataDir, seed = false } = {}) {
   const db = new PGlite({ dataDir, extensions: { pg_trgm } });
   const { rows } = await db.query("select 1 from pg_roles where rolname = 'anon'");
-  if (rows.length === 0) {
-    await db.exec(SUPABASE_BASE);
-    const dir = path.join(supabaseDir, "migrations");
-    for (const file of readdirSync(dir).filter((f) => f.endsWith(".sql")).sort()) {
-      try {
-        await db.exec(readFileSync(path.join(dir, file), "utf8"));
-      } catch (e) {
-        throw new Error(`Migration ${file} failed: ${e.message}`, { cause: e });
-      }
-    }
-    if (seed) await db.exec(readFileSync(path.join(supabaseDir, "seed.sql"), "utf8"));
+  const isNew = rows.length === 0;
+  if (isNew) await db.exec(SUPABASE_BASE);
+
+  // Remember which files ran, so an existing database only gets the new ones.
+  const dir = path.join(supabaseDir, "migrations");
+  const files = readdirSync(dir).filter((f) => f.endsWith(".sql")).sort();
+  const { rows: [{ tracked }] } = await db.query("select to_regclass('local_meta.migrations') is not null as tracked");
+  if (!tracked) {
+    await db.exec("create schema local_meta; create table local_meta.migrations (file text primary key)");
+    // Databases from before this table existed stopped at 0004.
+    if (!isNew) await db.exec(`insert into local_meta.migrations values ${files.filter((f) => f < "0005").map((f) => `('${f}')`).join(", ")}`);
   }
+  const done = new Set((await db.query("select file from local_meta.migrations")).rows.map((r) => r.file));
+  for (const file of files.filter((f) => !done.has(f))) {
+    try {
+      await db.exec(readFileSync(path.join(dir, file), "utf8"));
+      await db.query("insert into local_meta.migrations values ($1)", [file]);
+    } catch (e) {
+      throw new Error(`Migration ${file} failed: ${e.message}`, { cause: e });
+    }
+  }
+  if (isNew && seed) await db.exec(readFileSync(path.join(supabaseDir, "seed.sql"), "utf8"));
   return db;
 }
 

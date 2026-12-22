@@ -23,11 +23,12 @@ const rpc = (fn, body, token) => call("POST", `/rest/v1/rpc/${fn}`, body, token)
 
 before(async () => {
   be = await startBackend();
-  for (const name of ["admin", "rep", "reader"]) {
+  for (const name of ["admin", "rep", "reader", "mod"]) {
     const r = await call("POST", "/auth/v1/signup", { email: `${name}@test.invalid`, password: "test-password", data: { display_name: name } });
     users[name] = { id: r.body.user.id, token: r.body.access_token };
   }
   await be.db.query("update profiles set role = 'admin', reporter_verified = true where id = $1", [users.admin.id]);
+  assert.equal((await rpc("set_user_role", { target: users.mod.id, new_role: "moderator" }, users.admin.token)).status, 204);
 });
 after(() => be.close());
 
@@ -70,50 +71,109 @@ test("stories cannot bypass checks", async () => {
   assert.equal((await rpc("submit_story", story({ p_spec: evil }), users.rep.token)).status, 400);
 });
 
-let published;
-test("a submission waits, then publishes only with a passed check and a trusted source", async () => {
-  const { body: id } = await rpc("submit_story", story(), users.rep.token);
-  assert.equal(typeof id, "number");
-  published = id;
-  assert.deepEqual((await call("GET", `/rest/v1/stories?select=id&id=eq.${id}`)).body, [], "hidden from the public");
-  assert.equal((await rpc("record_verification", { p_story: id, p_verifier: "ai", p_passed: false, p_reasons: "no" }, be.serviceKey)).body, "pending_review");
-  assert.equal((await rpc("record_verification", { p_story: id, p_verifier: "ai", p_passed: true, p_reasons: "ok" }, be.serviceKey)).body, "published");
-  const { body } = await call("GET", `/rest/v1/stories?select=id,score,sources(name),profiles!stories_author_id_fkey(display_name),figures(kind,data)&id=eq.${id}`);
-  assert.deepEqual(body, [{ id, score: 0, sources: { name: "BBC News" }, profiles: { display_name: "rep" }, figures: [{ kind: "comparison", data: [{ a: "x", b: 5 }] }] }]);
-  assert.equal((await call("GET", "/rest/v1/stories?select=source_excerpt")).status, 403);
+const publicStory = async (id) => {
+  const { status, body } = await call("GET", `/rest/v1/stories?select=status,checked_by,title&id=eq.${id}`);
+  assert.equal(status, 200);
+  return body[0];
+};
+const check = (id, passed = true, verifier = "ai") => rpc("record_verification", { p_story: id, p_verifier: verifier, p_passed: passed, p_reasons: "Note." }, be.serviceKey);
+const review = (id, decision, feedback, who = "mod", revision) =>
+  rpc("review_story", { p_story: id, p_decision: decision, p_feedback: feedback ?? null, ...(revision && { p_revision: revision }) }, users[who].token);
+const queue = async (status = "pending_review", who = "mod") => (await rpc("review_queue", { p_status: status }, users[who].token)).body;
 
-  const u = await rpc("submit_story", story({ p_url: "https://unknown.example/a", p_title: "Completely unrelated fishing numbers" }), users.rep.token);
-  assert.equal((await rpc("record_verification", { p_story: u.body, p_verifier: "ai", p_passed: true, p_reasons: "ok" }, be.serviceKey)).body, "pending_review");
+let published;
+test("nothing is published without a moderator, even when every check passes", async () => {
+  const { body: id } = await rpc("submit_story", story(), users.rep.token);
+  published = id;
+  assert.equal((await check(id)).body, "pending_review");
+  assert.equal((await check(id, true, "official-data")).body, "pending_review");
+  assert.equal(await publicStory(id), undefined, "hidden from the public");
+  for (const who of ["rep", "reader"]) {
+    assert.equal((await rpc("review_queue", {}, users[who].token)).status, 403);
+    assert.equal((await review(id, "publish", null, who)).status, 403);
+  }
+  const [item] = await queue();
+  assert.deepEqual([item.id, item.by_ai, item.check_passed, item.source_trusted, item.revision], [id, false, true, true, 1]);
+  assert.equal((await review(id, "publish")).status, 204);
+  const { body } = await call("GET", `/rest/v1/stories?select=id,score,checked_by,sources(name),profiles!stories_author_id_fkey(display_name),figures(kind,data)&id=eq.${id}`);
+  assert.deepEqual(body, [{ id, score: 0, checked_by: "official-data", sources: { name: "BBC News" }, profiles: { display_name: "rep" }, figures: [{ kind: "comparison", data: [{ a: "x", b: 5 }] }] }]);
+  for (const col of ["source_excerpt", "review_note"]) assert.equal((await call("GET", `/rest/v1/stories?select=${col}`)).status, 403, col);
+  assert.equal((await review(id, "publish")).status, 400, "already decided");
 });
 
-test("the same link is refused; a similar title waits for an admin", async () => {
+test("moderators cannot manage people or write stories", async () => {
+  const t = users.mod.token;
+  assert.notEqual((await rpc("set_user_role", { target: users.mod.id, new_role: "admin" }, t)).status, 204);
+  assert.deepEqual((await call("GET", "/rest/v1/reporter_applications?select=id", null, t)).body, []);
+  assert.equal((await rpc("submit_story", story({ p_url: "https://bbc.com/mod" }), t)).status, 403);
+  await call("PATCH", `/rest/v1/stories?id=eq.${published}`, { title: "Changed by hand" }, t);
+  assert.equal((await publicStory(published)).title, story().p_title, "no editing behind the writer's back");
+});
+
+test("feedback goes to the writer, who fixes and resubmits", async () => {
+  const p_url = "https://unknown.example/a", p_title = "Completely unrelated fishing numbers";
+  const { body: id } = await rpc("submit_story", story({ p_url, p_title }), users.rep.token);
+  await check(id, false);
+  assert.equal((await review(id, "changes", "short")).status, 400, "feedback is required");
+  assert.equal((await rpc("resubmit_story", { p_story: id, ...story({ p_url, p_title }) }, users.rep.token)).status, 403, "not sent back yet");
+  assert.equal((await review(id, "changes", "Please use the official source.")).status, 204);
+
+  const { body: [mine] } = await rpc("my_submissions", {}, users.rep.token);
+  assert.deepEqual([mine.id, mine.status, mine.feedback], [id, "changes_requested", "Please use the official source."]);
+  assert.equal((await rpc("my_submission", { p_story: id }, users.rep.token)).body.excerpt, "Exports rose to 5.");
+  assert.equal((await rpc("my_submission", { p_story: id }, users.reader.token)).body, null, "private to its writer");
+  assert.deepEqual((await queue("changes_requested")).map((q) => q.id), [id]);
+
+  const fixed = { p_story: id, ...story({ p_url: "https://www.who.int/fish", p_title: "Fishing numbers from the official source", p_topic: "Economy", p_data: [{ a: "x", b: 7 }] }) };
+  assert.equal((await rpc("resubmit_story", fixed, users.admin.token)).status, 403, "only its writer");
+  assert.equal((await rpc("resubmit_story", { ...fixed, p_url: "https://www.bbc.com/news/one" }, users.rep.token)).status, 409, "link used by another story");
+  assert.equal((await rpc("resubmit_story", fixed, users.rep.token)).body, 2);
+
+  const item = (await queue()).find((q) => q.id === id);
+  assert.deepEqual([item.revision, item.source_trusted, item.data[0].b, item.previous.data[0].b, item.previous.title], [2, true, 7, 5, p_title]);
+  assert.equal((await review(id, "publish", null, "mod", 1)).status, 400, "decided on an old version");
+  assert.equal((await review(id, "publish", null, "mod", 2)).status, 204);
+  assert.deepEqual(await publicStory(id), { status: "published", checked_by: "editor", title: "Fishing numbers from the official source" });
+
+  assert.equal((await review(id, "reject", "The source withdrew these numbers.")).status, 204, "a live story can be taken down");
+  assert.equal(await publicStory(id), undefined);
+});
+
+test("the same link is refused; a similar title is pointed out", async () => {
   const same = await rpc("submit_story", story({ p_url: "http://bbc.com/news/one/?utm_source=x", p_title: "Something else entirely" }), users.rep.token);
   assert.equal(same.status, 409);
-  const similar = await rpc("submit_story", story({ p_url: "https://apnews.com/two", p_title: "Exports rise in three regions again" }), users.rep.token);
-  assert.equal(similar.status, 200);
-  assert.equal((await rpc("record_verification", { p_story: similar.body, p_verifier: "ai", p_passed: true, p_reasons: "ok." }, be.serviceKey)).body, "pending_review");
-  const { body: queue } = await rpc("review_queue", {}, users.admin.token);
-  assert.match(queue.find((q) => q.id === similar.body).check_reasons, /^ok\. Similar to published story #\d+: Exports rise/);
-  await rpc("review_story", { p_story: similar.body, p_publish: true, p_note: null }, users.admin.token);
-  const { body: [s] } = await call("GET", `/rest/v1/stories?select=status,checked_by,topic&id=eq.${similar.body}`);
-  assert.deepEqual(s, { status: "published", checked_by: "editor", topic: "World" });
+  const { body: id } = await rpc("submit_story", story({ p_url: "https://apnews.com/two", p_title: "Exports rise in three regions again" }), users.rep.token);
+  await check(id);
+  assert.match((await queue()).find((q) => q.id === id).check_reasons, /^Note\. Similar to story #\d+: Exports rise/);
+  assert.equal((await review(id, "reject", "We already have this one.")).status, 204);
+  assert.equal((await rpc("submit_story", story({ p_url: "https://apnews.com/two", p_title: "Exports rise, corrected" }), users.rep.token)).status, 200, "a person may try again");
 });
 
-test("admin review queue publishes and rejects; rejected stories can be resubmitted", async () => {
-  assert.equal((await rpc("review_queue", {}, users.rep.token)).status, 403);
-  const { body: queue } = await rpc("review_queue", {}, users.admin.token);
-  assert.equal(queue.length, 1);
-  assert.equal(queue[0].source_trusted, false);
-  assert.equal((await rpc("review_story", { p_story: queue[0].id, p_publish: true, p_note: null }, users.rep.token)).status, 403);
-  assert.equal((await rpc("review_story", { p_story: queue[0].id, p_publish: false, p_note: "Bad source" }, users.admin.token)).status, 204);
-  const again = await rpc("submit_story", story({ p_url: "https://unknown.example/a", p_title: "Completely unrelated fishing numbers" }), users.rep.token);
-  assert.equal(again.status, 200);
+test("a reporter promoted to moderator cannot approve their own story", async () => {
+  const { body: id } = await rpc("submit_story", story({ p_url: "https://npr.org/own", p_title: "A story by a future moderator" }), users.rep.token);
+  await rpc("set_user_role", { target: users.rep.id, new_role: "moderator" }, users.admin.token);
+  assert.equal((await review(id, "publish", null, "rep")).status, 403);
+  await rpc("set_user_role", { target: users.rep.id, new_role: "reporter" }, users.admin.token);
+  assert.equal((await review(id, "publish", null, "admin")).status, 204);
+});
+
+test("AI revisions are server-only and give up after three tries", async () => {
+  const { body: id } = await rpc("submit_ai_story", story({ p_url: "https://dw.com/ai", p_title: "Automated story about rice" }), be.serviceKey);
+  await review(id, "changes", "Name the country in the title.");
+  for (const [fn, args] of [["ai_revision_queue", {}], ["ai_revision_failed", { p_story: id, p_reason: "x" }], ["resubmit_ai_story", { p_story: id, ...story() }]]) {
+    assert.equal((await rpc(fn, args, users.admin.token)).status, 403, fn);
+  }
+  const fail = async () => (await rpc("ai_revision_failed", { p_story: id, p_reason: "No country in the source" }, be.serviceKey)).body;
+  assert.deepEqual([await fail(), await fail(), await fail()], ["changes_requested", "changes_requested", "pending_review"]);
+  assert.equal((await queue()).find((q) => q.id === id).ai_error, "No country in the source");
+  await review(id, "reject", "Not possible to fix.");
+  assert.equal((await rpc("submit_ai_story", story({ p_url: "https://dw.com/ai", p_title: "Automated story about rice" }), be.serviceKey)).status, 409, "rejected AI stories stay away");
 });
 
 test("search finds published stories only", async () => {
   const ids = async (q) => (await rpc("search_stories", { p_query: q })).body.map((r) => r.id);
   assert.ok((await ids("export region")).includes(published));
-  assert.deepEqual(await ids("fishing"), [], "still in review");
+  assert.deepEqual(await ids("fishing"), [], "taken down");
   assert.deepEqual(await ids("'; drop table stories --"), []);
 });
 

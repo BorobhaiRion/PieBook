@@ -46,7 +46,7 @@ Set once in `web/src/app/globals.css`, and repeated for the app in `mobile/src/l
 - Sentence case everywhere. No capitals for emphasis.
 - Headlines use the present tense and carry the number.
 - Automated stories say so in the byline.
-- Buttons say what they do: "Submit story", "Remove from site".
+- Buttons say what they do: "Submit story", "Send back with feedback".
 
 ## Layout
 

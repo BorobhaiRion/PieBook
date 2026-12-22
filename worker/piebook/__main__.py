@@ -3,13 +3,13 @@ import argparse
 import json
 from datetime import datetime, timezone
 
-from . import feeds, worldbank
+from . import feeds, official
 from .ai import Ai
 from .db import Db
-from .pipeline import run_headlines, run_stories, stories_due
+from .pipeline import HEADLINE_INTERVAL, STORY_INTERVAL, due, run_headlines, run_revisions, run_stories
 
 parser = argparse.ArgumentParser(prog="piebook")
-parser.add_argument("--force", action="store_true", help="make stories now, even if 66 hours have not passed")
+parser.add_argument("--force", action="store_true", help="refresh headlines and look for stories now, whatever the schedule says")
 parser.add_argument("--dry-run", action="store_true", help="fetch and print, without a database or AI")
 args = parser.parse_args()
 
@@ -18,20 +18,32 @@ if args.dry_run:
     for i in items:
         print(f"{i['outlet']:<20} {feeds.topic_of(i['title'], i['url']):<20} {i['title']}")
     print(*errors, sep="\n")
-    for code in worldbank.INDICATORS:
-        story = worldbank.fetch_story(code)
-        print(f"{story['figure']['kind']:<12} {story['title']}")
+    for item in feeds.fetch_global_voices()[:3]:
+        print(f"{'Global Voices':<20} {len(item['text']):>6} characters   {item['title']}")
+    for provider, make in official.STORIES:
+        try:
+            story = make()
+            print(f"{provider:<20} {story['figure']['kind']:<12} {story['title']}")
+        except Exception as e:
+            print(f"{provider:<20} FAILED       {e}")
 else:
     db = Db()
+    ai = Ai(db)
+    now = datetime.now(timezone.utc)
+    jobs = [
+        ("revisions", lambda: run_revisions(db, ai), True),
+        ("headlines", lambda: run_headlines(db), args.force or due(db, "headlines", HEADLINE_INTERVAL, now)),
+        ("stories", lambda: run_stories(db, ai), args.force or due(db, "stories", STORY_INTERVAL, now)),
+    ]
     failed = False
-    try:
-        print("headlines", json.dumps(run_headlines(db)))
-    except Exception as e:  # still try stories
-        failed = True
-        print("headlines failed:", e)
-    if args.force or stories_due(db, datetime.now(timezone.utc)):
-        print("stories", json.dumps(run_stories(db, Ai(db))))
-    else:
-        print("stories: not due yet (every 66 hours)")
+    for name, job, is_due in jobs:
+        if not is_due:
+            print(f"{name}: not due yet")
+            continue
+        try:
+            print(name, json.dumps(job()))
+        except Exception as e:  # one failed job must not stop the others
+            failed = True
+            print(f"{name} failed:", e)
     if failed:
         raise SystemExit(1)

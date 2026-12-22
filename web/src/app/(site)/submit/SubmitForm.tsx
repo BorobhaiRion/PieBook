@@ -19,12 +19,18 @@ const CHARTS: { value: ChartType; label: string; hint: string }[] = [
 
 const EXAMPLE = "2021, 40\n2022, 52\n2023, 61";
 
-export default function SubmitForm() {
+export type Draft = {
+  url: string; title: string; summary: string; excerpt: string; rows: string;
+  x_title: string; y_title: string; topic: string; chart: ChartType;
+};
+
+const EMPTY: Draft = { url: "", title: "", summary: "", excerpt: "", rows: "", x_title: "", y_title: "", topic: "", chart: "line" };
+
+/** With a story id, it fixes a story that a moderator sent back. */
+export default function SubmitForm({ storyId, draft = EMPTY }: { storyId?: number; draft?: Draft }) {
   const [state, action, pending] = useActionState<SubmitState, FormData>(submitStory, {});
   // Controlled, so a rejected submission keeps everything the reporter typed.
-  const [v, setV] = useState({
-    url: "", title: "", summary: "", excerpt: "", rows: "", x_title: "", y_title: "", topic: "", chart: "line" as ChartType,
-  });
+  const [v, setV] = useState(draft);
   const bind = (name: keyof typeof v) => ({
     name,
     value: v[name],
@@ -42,20 +48,16 @@ export default function SubmitForm() {
   }, [v.rows, v.chart, v.x_title, v.y_title]);
 
   if (state.result) {
-    const live = state.result.status === "published";
     return (
       <div className="panel max-w-xl">
-        <h2 className="text-2xl font-bold">{live ? "Published" : "Sent for review"}</h2>
-        <p className="mt-2 text-sm text-muted">
-          {live
-            ? "The figure matched its source, so it is live now."
-            : "An admin will check this story before it appears in the feed."}
-        </p>
+        <h2 className="text-2xl font-bold">Sent to the moderators</h2>
+        <p className="mt-2 text-muted">Your story goes live when a moderator approves it. If something needs fixing, you will see their feedback in your account.</p>
         <p className="mt-2 text-sm text-muted">Automatic check: {state.result.reasons}</p>
-        <div className="mt-4 flex gap-4 text-sm font-medium">
-          {live && <Link href={`/story/${state.result.id}`} className="link">View story</Link>}
-          <Link href="/account" className="link">Your stories</Link>
-          <a href="/submit" className="link">Submit another</a>
+        <div className="mt-5 flex gap-3">
+          <Link href="/account" className="btn">Your stories</Link>
+          {storyId
+            ? <Link href="/submit" className="btn-quiet">Submit another</Link>
+            : <button type="button" onClick={() => location.reload()} className="btn-quiet">Submit another</button>}
         </div>
       </div>
     );
@@ -63,6 +65,7 @@ export default function SubmitForm() {
 
   return (
     <form action={action} className="grid gap-8 lg:grid-cols-2">
+      {storyId && <input type="hidden" name="story_id" value={storyId} />}
       <div className="flex flex-col gap-4">
         <label className="flex flex-col gap-1 text-sm font-medium">
           Source link
@@ -87,7 +90,7 @@ export default function SubmitForm() {
         <label className="flex flex-col gap-1 text-sm font-medium">
           Passage with the numbers (optional)
           <textarea {...bind("excerpt")} maxLength={8000} rows={3} />
-          <span className="text-xs font-normal text-muted">Only reviewers see this. It helps when the page can&apos;t be read automatically.</span>
+          <span className="text-xs font-normal text-muted">Only moderators see this. It helps when the page can&apos;t be read automatically.</span>
         </label>
       </div>
 
@@ -148,7 +151,7 @@ export default function SubmitForm() {
           disabled={pending || !preview.figure}
           className="btn self-start"
         >
-          {pending ? "Checking the source…" : "Submit story"}
+          {pending ? "Checking the source…" : storyId ? "Resubmit story" : "Submit story"}
         </button>
       </div>
     </form>

@@ -1,7 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireUser } from "@/lib/auth";
+import { redirect } from "next/navigation";
+import { canReport, requireUser } from "@/lib/auth";
 import { buildFigure, parseRows, type ChartType } from "@/lib/figure";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -10,14 +11,14 @@ import { verifyStory } from "@/lib/verify";
 
 export type SubmitState = {
   error?: string;
-  result?: { id: number; status: "published" | "pending_review"; reasons: string };
+  result?: { reasons: string };
 };
 
 const CHARTS: ChartType[] = ["line", "bar", "pie", "forecast"];
 
 export async function submitStory(_: SubmitState, form: FormData): Promise<SubmitState> {
   const user = await requireUser("/submit");
-  if (!user.reporter_verified) return { error: "Only verified reporters can submit stories." };
+  if (!canReport(user)) return { error: "Only verified reporters can submit stories." };
 
   const text = (k: string) => String(form.get(k) ?? "").trim();
   const url = text("url");
@@ -41,7 +42,11 @@ export async function submitStory(_: SubmitState, form: FormData): Promise<Submi
   }
 
   const supabase = await createClient();
-  const { data: id, error } = await supabase.rpc("submit_story", {
+  // With a story id, this is a corrected version of one a moderator sent back.
+  const fixing = text("story_id") ? Number(text("story_id")) : null;
+  if (fixing !== null && !Number.isSafeInteger(fixing)) return { error: "This story can't be found." };
+  const { data, error } = await supabase.rpc(fixing ? "resubmit_story" : "submit_story", {
+    ...(fixing && { p_story: fixing }),
     p_url: url,
     p_title: title,
     p_summary: summary,
@@ -55,19 +60,19 @@ export async function submitStory(_: SubmitState, form: FormData): Promise<Submi
   if (error) return { error: error.message };
 
   const verdict = await verifyStory({ url, title, summary }, figure);
-  let status: "published" | "pending_review" = "pending_review";
   const admin = createAdminClient();
   if (admin) {
-    const { data } = await admin.rpc("record_verification", {
-      p_story: id,
+    await admin.rpc("record_verification", {
+      p_story: fixing ?? data,
       p_verifier: verdict.verifier,
       p_passed: verdict.passed,
       p_reasons: verdict.reasons,
     });
-    if (data === "published") status = "published";
   }
 
-  revalidatePath("/");
-  revalidatePath("/admin");
-  return { result: { id, status, reasons: verdict.reasons } };
+  revalidatePath("/moderate");
+  revalidatePath("/account");
+  // The edit page stops existing once the story is back with the moderators.
+  if (fixing) redirect("/account?resubmitted=1");
+  return { result: { reasons: verdict.reasons } };
 }

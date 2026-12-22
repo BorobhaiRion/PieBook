@@ -5,14 +5,14 @@ import { notFound } from "next/navigation";
 import CopyLink from "@/components/CopyLink";
 import FigureBlock from "@/components/FigureBlock";
 import { Kicker, SectionHeading, StoryCard, StoryVotes } from "@/components/StoryCard";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser, isStaff } from "@/lib/auth";
 import { longDate, newsTime } from "@/lib/dates";
 import { SITE_URL } from "@/lib/site";
 import { getStory, listStories } from "@/lib/stories";
 import { topicByName } from "@/lib/topics";
 import type { Story } from "@/lib/types";
 import { loadVotes } from "@/lib/votes";
-import { reviewStory } from "../../admin/actions";
+import ReviewForm from "../../moderate/ReviewForm";
 
 async function load(params: Promise<{ id: string }>) {
   const id = Number((await params).id);
@@ -33,9 +33,9 @@ export async function generateMetadata({ params }: PageProps<"/story/[id]">): Pr
 }
 
 const CHECKS = {
-  "official-data": "The numbers were read directly from the publisher's official data service.",
-  ai: "Every number was found in the source, and an automated check compared the figure with the article.",
-  editor: "An editor compared the figure with its source and approved it.",
+  "official-data": "The numbers were read directly from the publisher's official data service, and a moderator approved the figure.",
+  ai: "Every number was found in the source, and an automated check compared the figure with the article. A moderator then approved it.",
+  editor: "A moderator compared the figure with its source and approved it.",
 };
 
 export default function StoryPage({ params }: PageProps<"/story/[id]">) {
@@ -92,15 +92,11 @@ async function StoryBody({ params }: { params: Promise<{ id: string }> }) {
           </div>
         </aside>
 
-        {user?.role === "admin" && !story.is_sample && (
-          <form action={reviewStory} className="mt-10 flex flex-wrap items-end gap-3 bg-wash p-4">
-            <input type="hidden" name="id" value={story.id} />
-            <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm font-medium">
-              Remove this story (admins only)
-              <input name="note" required placeholder="Reason, shown to the reporter" className="field" />
-            </label>
-            <button name="decision" value="reject" className="btn-quiet text-red-800">Remove from site</button>
-          </form>
+        {isStaff(user) && !story.is_sample && (
+          <section className="mt-10 bg-wash p-4">
+            <h2 className="mb-3 text-lg font-bold">Take this story down</h2>
+            <ReviewForm id={story.id} decisions={["changes", "reject"]} labels={{ changes: "Take down and ask for changes", reject: "Take down for good" }} />
+          </section>
         )}
       </article>
 

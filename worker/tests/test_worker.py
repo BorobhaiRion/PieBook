@@ -2,12 +2,12 @@ import json
 import pathlib
 import sys
 import unittest
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "worker"))
 
-from piebook import analyze, feeds, pipeline, worldbank  # noqa: E402
+from piebook import analyze, feeds, official, pipeline, stats, worldbank  # noqa: E402
 from piebook.ai import _limit  # noqa: E402
 from piebook.figure import build_figure, unsupported_claims  # noqa: E402
 
@@ -58,6 +58,31 @@ class Analysis(unittest.TestCase):
         self.assertEqual([_limit(x) for x in (None, "", "lots", "50,000", "10")], [1_000_000] * 3 + [50_000, 10])
 
 
+class Revising(unittest.TestCase):
+    OLD = {"url": "https://a.example/1", "title": "Exports keep rising", "summary": "Exports rose in each of the years reported.",
+           "topic": "World", "excerpt": "Exports were 40 in 2021.", "feedback": "Say what is exported.", "last_error": None,
+           **{k: v for k, v in build_figure("line", [{"x": "2021", "y": 40}, {"x": "2022", "y": 52.5}], "Year", "Exports").items() if k != "is_prediction"}}
+
+    class Ai:
+        def __init__(self, **answer):
+            self.answer = {**ANSWER, "rows": [{"x": "2021", "y": 40}, {"x": "2022", "y": 52.5}], **answer}
+
+        def ask_json(self, *_):
+            return self.answer
+
+    def test_filed_numbers_can_be_kept_but_new_ones_need_the_source(self):
+        story, _ = analyze.revise(self.Ai(title="Rice exports keep rising"), self.OLD)
+        self.assertEqual((story["title"], story["excerpt"]), ("Rice exports keep rising", self.OLD["excerpt"]))
+        with self.assertRaises(ValueError):
+            analyze.revise(self.Ai(rows=[{"x": "2021", "y": 40}, {"x": "2022", "y": 99}]), self.OLD)
+
+    def test_unchanged_or_impossible_is_reported(self):
+        with self.assertRaisesRegex(ValueError, "unchanged"):
+            analyze.revise(self.Ai(), self.OLD)
+        with self.assertRaisesRegex(analyze.CannotFix, "No product named"):
+            analyze.revise(self.Ai(figurable=False, reason="No product named"), self.OLD)
+
+
 class Feeds(unittest.TestCase):
     NOW = datetime(2026, 1, 2, tzinfo=timezone.utc)
 
@@ -79,16 +104,64 @@ class Feeds(unittest.TestCase):
 
 
 class WorldBank(unittest.TestCase):
+    NOW = date(2020, 6, 1)
+
     def test_strong_trend_becomes_a_labelled_forecast(self):
-        story = worldbank.make_story("IT.NET.USER.ZS", [(str(2005 + i), 15 + 3 * i) for i in range(15)])
+        story = worldbank.make_story("IT.NET.USER.ZS", [(str(2005 + i), 15 + 3 * i) for i in range(15)], self.NOW)
         self.assertTrue(story["figure"]["is_prediction"])
-        self.assertIn("not a World Bank forecast", story["summary"])
+        self.assertIn("not a forecast by the World Bank", story["summary"])
 
     def test_noisy_or_broken_series_stays_a_plain_line(self):
         noisy = [(str(2005 + i), 5 + (i % 3)) for i in range(15)]
-        self.assertFalse(worldbank.make_story("FP.CPI.TOTL.ZG", noisy)["figure"]["is_prediction"])
+        self.assertFalse(worldbank.make_story("FP.CPI.TOTL.ZG", noisy, self.NOW)["figure"]["is_prediction"])
         gap = [(str(2005 + i + (i > 7)), 15 + 3 * i) for i in range(15)]
-        self.assertFalse(worldbank.make_story("IT.NET.USER.ZS", gap)["figure"]["is_prediction"])
+        self.assertFalse(worldbank.make_story("IT.NET.USER.ZS", gap, self.NOW)["figure"]["is_prediction"])
+
+
+class Official(unittest.TestCase):
+    def test_retired_datasets_are_refused(self):
+        today = date(2026, 12, 22)
+        for label, ok in (("2026-11", True), ("2026-08", True), ("2025-12", False), ("2023", True), ("2022", False)):
+            if ok:
+                stats.check_fresh(label, today)
+            else:
+                with self.assertRaises(ValueError, msg=label):
+                    stats.check_fresh(label, today)
+
+    def test_only_open_licences(self):
+        for name in ("CC BY 4.0", "CC BY 3.0 IGO", "Creative Commons BY 4.0", "Open Government License v3", "Open Government Licence v3.0", "Public domain"):
+            self.assertTrue(official.is_open(name), name)
+        for name in (None, "", "CC BY-NC 4.0", "CC BY-ND 4.0", "CC BY-NC-SA 3.0 IGO", "© Energy Institute 2026", "Copyright © UNICEF"):
+            self.assertFalse(official.is_open(name), name)
+
+    def test_reads_eurostat_with_missing_months(self):
+        res = {"size": [1, 2, 2], "value": {"0": 4.1, "2": 10.3, "3": 10.2},
+               "dimension": {"geo": {"category": {"index": {"DE": 0, "ES": 1}}}, "time": {"category": {"index": {"2026-10": 0, "2026-11": 1}}}}}
+        self.assertEqual(official.read_eurostat(res), {"DE": {"2026-10": 4.1}, "ES": {"2026-10": 10.3, "2026-11": 10.2}})
+        with self.assertRaises(ValueError):
+            official.read_eurostat({**res, "size": [5, 2, 2]})
+
+    def test_monthly_story_reads_naturally_and_is_never_projected(self):
+        points = [(f"2025-{m:02d}", 2 + m / 10) for m in range(1, 13)]
+        story = stats.trend_story(points, name="EU inflation", axis="Inflation (%)", unit="%", digits=1, topic="Economy",
+                                  source="Eurostat", url="https://ec.europa.eu/x", excerpt="x", today=date(2026, 1, 20))
+        self.assertEqual(story["title"], "EU inflation rises to 3.2% in December 2025")
+        self.assertEqual(story["figure"]["kind"], "time_series")
+
+    def test_one_bar_per_earthquake_place(self):
+        quakes = [{"mag": m, "place": p} for m, p in ((6.1, "9 km N of Hualien City, Taiwan"), (7.2, "40 km E of Hualien City, Taiwan"),
+                                                      (6.5, "Banda Sea"), (5.9, "5 km S of Lae, Papua New Guinea"))]
+        story = official.earthquake_story(quakes, date(2026, 11, 1))
+        self.assertEqual(story["title"], "Strongest earthquake of November 2026: magnitude 7.2 near Hualien City, Taiwan")
+        self.assertEqual([r["y"] for r in story["figure"]["data"]], [7.2, 6.5, 5.9])
+
+    def test_shared_first_place(self):
+        rows = [{"x": "Spain", "y": 9}, {"x": "Romania", "y": 9}, {"x": "Italy", "y": 2}]
+        self.assertEqual(official._top(rows), "Spain and Romania have")
+
+    def test_providers_take_turns(self):
+        self.assertEqual([name for name, _ in official.STORIES[:len(official.PROVIDERS)]], list(official.PROVIDERS))
+        self.assertEqual(len(official.STORIES), sum(map(len, official.PROVIDERS.values())))
 
 
 class Schedule(unittest.TestCase):
@@ -102,9 +175,9 @@ class Schedule(unittest.TestCase):
                 return [] if self.hours is None else [{"started_at": (now - timedelta(hours=self.hours)).isoformat()}]
 
         db = Db()
-        for hours, due in ((None, True), (6, False), (60, False), (65.5, True), (72, True)):
+        for hours, expected in ((None, True), (6, False), (65, False), (65.75, True), (72, True)):
             db.hours = hours
-            self.assertEqual(pipeline.stories_due(db, now), due, hours)
+            self.assertEqual(pipeline.due(db, "stories", pipeline.STORY_INTERVAL, now), expected, hours)
 
 
 if __name__ == "__main__":

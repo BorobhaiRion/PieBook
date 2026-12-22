@@ -36,7 +36,7 @@ try {
     "/search?q=zzz": "Nothing found", "/story/1": "How this was checked", "/story/999": "find that page", "/about": "What a forecast means",
     "/embed/1": "Figure: PieBook", "/feed.xml": "<rss", "/sitemap.xml": "/story/1", "/robots.txt": "Disallow: /admin",
     "/api/feed": "City rainfall", "/api/feed?topic=sport": "[]", "/api/feed?topic=nope": "Unknown topic", "/api/headlines": "null",
-    "/api/stories/2": "commute", "/api/stories/999": "not found", "/submit": "/login", "/admin": "/login", "/account": "/login",
+    "/api/stories/2": "commute", "/api/stories/999": "not found", "/submit": "/login", "/admin": "/login", "/moderate": "/login", "/submit/1": "/login", "/account": "/login",
     "/account/password": "/login", "/auth/callback": "Sign in",
   };
   for (const [page, want] of Object.entries(pages)) {

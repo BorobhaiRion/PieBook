@@ -14,6 +14,9 @@
 @layer base {
   :root { color-scheme: light; scroll-padding-top: 4rem; }
   body { background: #ffffff; color: var(--color-ink); }
+  /* Rows that open get a plus sign, because a flex summary loses its arrow. */
+  summary::after { content: "+"; margin-left: auto; padding-inline: 0.5rem; font-size: 1.25rem; line-height: 1; color: var(--color-muted); }
+  details[open] > summary::after { content: "\2212"; }
   h1, h2, h3 { font-family: var(--font-serif); text-wrap: balance; }
   :focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
 }

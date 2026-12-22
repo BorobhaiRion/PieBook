@@ -1,0 +1,167 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import Chart from "@/components/Chart";
+import { NotConfigured } from "@/components/NotConfigured";
+import { aiConfig } from "@/lib/ai";
+import { requireStaff } from "@/lib/auth";
+import { newsTime } from "@/lib/dates";
+import { figureMeasure } from "@/lib/figure-text";
+import { supabaseConfigured } from "@/lib/supabase/config";
+import { createClient } from "@/lib/supabase/server";
+import type { Figure } from "@/lib/types";
+import ReviewForm from "./ReviewForm";
+
+export const metadata: Metadata = { title: "Moderation" };
+
+type Item = Omit<Figure, "id"> & {
+  id: number;
+  title: string;
+  summary: string;
+  topic: string;
+  source_url: string;
+  source_trusted: boolean;
+  source_excerpt: string | null;
+  author_name: string;
+  by_ai: boolean;
+  is_own: boolean;
+  created_at: string;
+  revision: number;
+  feedback: string | null;
+  previous: { title: string; summary: string; topic: string; source_url: string; data: Figure["data"] } | null;
+  ai_error: string | null;
+  check_passed: boolean | null;
+  check_reasons: string | null;
+};
+
+export default function ModeratePage({ searchParams }: PageProps<"/moderate">) {
+  if (!supabaseConfigured) return <NotConfigured what="Moderation tools" />;
+  return (
+    <>
+      <h1 className="mb-6 text-4xl font-bold">Moderation</h1>
+      <Suspense fallback={<p role="status" className="text-muted">Loading stories…</p>}>
+        <Portal searchParams={searchParams} />
+      </Suspense>
+    </>
+  );
+}
+
+async function Portal({ searchParams }: Pick<PageProps<"/moderate">, "searchParams">) {
+  const user = await requireStaff();
+  const sentBack = (await searchParams).tab === "sent-back";
+  const supabase = await createClient();
+  const [waiting, fixing] = await Promise.all(
+    ["pending_review", "changes_requested"].map((p_status) => supabase.rpc("review_queue", { p_status })),
+  );
+  if (waiting.error ?? fixing.error) throw new Error((waiting.error ?? fixing.error)!.message);
+  const items = (sentBack ? fixing.data : waiting.data) as Item[];
+  const count = (n: number) => (n === 50 ? "50+" : n);
+
+  return (
+    <>
+      <nav aria-label="Story lists" className="mb-8 flex gap-6 border-b border-rule">
+        {[
+          { href: "/moderate", label: `Waiting for review (${count(waiting.data.length)})`, here: !sentBack },
+          { href: "/moderate?tab=sent-back", label: `Being fixed (${count(fixing.data.length)})`, here: sentBack },
+        ].map((t) => (
+          <Link key={t.href} href={t.href} aria-current={t.here ? "page" : undefined}
+            className={`-mb-px flex min-h-11 items-center border-b-[3px] font-medium ${t.here ? "border-brand" : "border-transparent text-muted hover:border-neutral-300"}`}>
+            {t.label}
+          </Link>
+        ))}
+      </nav>
+      {!items.length && (
+        <p className="text-muted">{sentBack ? "No stories are being fixed." : "All caught up. New stories appear here before readers can see them."}</p>
+      )}
+      <div className="flex flex-col gap-12">
+        {items.map((s) => <Submission key={`${s.id}-${s.revision}-${sentBack}`} story={s} sentBack={sentBack} locked={s.is_own && user.role !== "admin"} />)}
+      </div>
+    </>
+  );
+}
+
+function Submission({ story: s, sentBack, locked }: { story: Item; sentBack: boolean; locked: boolean }) {
+  return (
+    <article className="panel grid gap-x-10 gap-y-6 md:grid-cols-2">
+      <div className="min-w-0">
+        <p className="text-sm font-semibold text-brand">{s.topic}</p>
+        <h2 className="mt-1 text-2xl leading-snug font-bold">{s.title}</h2>
+        <p className="mt-1.5 text-sm text-muted">
+          {s.by_ai ? "PieBook AI" : s.author_name}, {newsTime(s.created_at)}
+          {s.revision > 1 && `, version ${s.revision}`}
+        </p>
+        <p className="mt-3 leading-relaxed">{s.summary}</p>
+        <p className="mt-3 text-sm break-words">
+          <a href={s.source_url} target="_blank" rel="noopener noreferrer nofollow" className="link">{s.source_url}</a>
+        </p>
+        <p className="mt-1 text-sm text-muted">{s.source_trusted ? "Trusted source" : "This source is not on the trusted list. Check it with extra care."}</p>
+        {s.check_reasons && (
+          <p className={`mt-4 border-l-4 px-4 py-3 text-sm ${s.check_passed ? "border-green-600 bg-green-50 text-green-950" : "border-amber-500 bg-amber-50 text-amber-950"}`}>
+            <span className="font-semibold">{s.check_passed ? "Automatic check passed." : "Automatic check needs your eyes."}</span> {s.check_reasons}
+          </p>
+        )}
+        {s.source_excerpt && (
+          <details className="mt-4 border-y border-rule text-sm">
+            <summary className="flex min-h-11 cursor-pointer items-center font-semibold">Text from the source</summary>
+            <blockquote className="max-h-60 overflow-y-auto pb-3 whitespace-pre-wrap">{s.source_excerpt}</blockquote>
+          </details>
+        )}
+      </div>
+
+      <div className="min-w-0">
+        <p className="mb-2 flex justify-between gap-4 text-sm font-semibold">
+          {figureMeasure(s)}
+          {s.is_prediction && <span className="text-forecast">Includes a forecast</span>}
+        </p>
+        <Chart figure={s} height={240} label={s.title} />
+        <Data title="Data in this figure" data={s.data} />
+        {s.previous && !sentBack && s.revision > 1 && (
+          <details className="border-b border-rule text-sm">
+            <summary className="flex min-h-11 cursor-pointer items-center font-semibold">What it said before</summary>
+            <div className="flex flex-col gap-2 pb-3">
+              <p className="font-serif text-lg leading-snug font-semibold">{s.previous.title}</p>
+              <p>{s.previous.summary}</p>
+              <p className="text-muted">{s.previous.topic}, <span className="break-words">{s.previous.source_url}</span></p>
+              <pre className="max-h-40 overflow-auto text-xs">{rowsText(s.previous.data)}</pre>
+            </div>
+          </details>
+        )}
+      </div>
+
+      <div className="flex flex-col gap-4 bg-wash p-4 md:col-span-2">
+        {s.feedback && (
+          <p className="text-sm whitespace-pre-wrap"><span className="font-semibold">{sentBack ? "Feedback sent:" : "Your team asked for:"}</span> {s.feedback}</p>
+        )}
+        {sentBack && <Turn story={s} />}
+        {!sentBack && s.ai_error && (
+          <p className="text-sm text-amber-950"><span className="font-semibold">The AI couldn&apos;t fix this:</span> {s.ai_error}</p>
+        )}
+        {locked
+          ? <p className="text-sm">This is your own story, so another moderator has to review it.</p>
+          : <ReviewForm id={s.id} revision={s.revision} decisions={sentBack ? ["publish", "reject"] : ["publish", "changes", "reject"]} labels={sentBack ? { publish: "Publish as it is" } : undefined} />}
+      </div>
+    </article>
+  );
+}
+
+/** Whose move it is while a story is being fixed. */
+function Turn({ story: s }: { story: Item }) {
+  if (!s.by_ai) return <p className="text-sm text-muted">Waiting for {s.author_name} to resubmit.</p>;
+  if (!aiConfig()) {
+    return <p className="text-sm text-amber-950">No AI model is set up, so PieBook AI can&apos;t fix this yet. You can still publish or reject it.</p>;
+  }
+  return (
+    <p className="text-sm text-muted">
+      PieBook AI will fix this on its next run, within about an hour.{s.ai_error && ` Its last try failed: ${s.ai_error}`}
+    </p>
+  );
+}
+
+const rowsText = (data: Figure["data"]) => data.map((d) => Object.values(d).join(", ")).join("\n");
+
+const Data = ({ title, data }: { title: string; data: Figure["data"] }) => (
+  <details className="mt-3 border-y border-rule text-sm">
+    <summary className="flex min-h-11 cursor-pointer items-center font-semibold">{title}</summary>
+    <pre className="max-h-40 overflow-auto pb-3 text-xs">{rowsText(data)}</pre>
+  </details>
+);

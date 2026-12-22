@@ -87,6 +87,28 @@ export function buildFigure(type: ChartType, rows: Row[], xTitle: string, yTitle
   return { kind: KIND[type], chart_spec, data: rows, is_prediction: false };
 }
 
+/** Turns a finished figure back into what the reporter typed, for editing. */
+export function toForm(f: { kind: FigureKind; chart_spec: Record<string, unknown>; data: Record<string, unknown>[] }) {
+  const chart = (Object.keys(KIND) as ChartType[]).find((c) => KIND[c] === f.kind)!;
+  const rows = f.data.filter((d) => d.type !== "Projected");
+  const sep = rows.some((d) => /,/.test(`${d.x}${d.series ?? ""}`)) ? "; " : ", ";
+  const layers = [f.chart_spec, ...((f.chart_spec.layer as Record<string, unknown>[]) ?? [])];
+  const titleOf = (field: string) => {
+    for (const { encoding } of layers) {
+      const hit = Object.values((encoding ?? {}) as Record<string, { field?: string; title?: string | null }>).find((c) => c.field === field && c.title);
+      if (hit) return hit.title!;
+    }
+    return "";
+  };
+  return {
+    chart,
+    rows: rows.map((d) => [d.x, d.y, d.series].filter((v) => v !== undefined).join(sep)).join("\n"),
+    x_title: titleOf("x"),
+    // A forecast's band is drawn first and carries the title on its lower edge.
+    y_title: titleOf("y") || titleOf("lo"),
+  };
+}
+
 /** The next labels after a run of years ("2024") or months ("2024-05"). */
 export function nextLabels(labels: string[], count: number): string[] {
   const month = labels.every((l) => /^\d{4}-(0[1-9]|1[0-2])$/.test(l));

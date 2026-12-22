@@ -25,7 +25,7 @@ export type Story = {
   topic: string;
   /** Written by the automated reporter. */
   by_ai: boolean;
-  /** Who approved it: World Bank-style official data, the AI check, or a human editor. */
+  /** How the numbers were checked before a moderator approved the story. "editor": by the moderator alone. */
   checked_by: "official-data" | "ai" | "editor" | null;
   figure: Figure | null;
   /** True for built-in demo content that is not real news. */

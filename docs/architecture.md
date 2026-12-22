@@ -3,9 +3,9 @@
 ## The parts
 
 ```
- 7 outlets' RSS, Guardian API, World Bank API
+ 7 outlets' RSS, Global Voices, Guardian API, 5 official data services
               │
-     worker/ (Python, GitHub Actions, every 6 hours) ──► open-source AI model (optional)
+     worker/ (Python, GitHub Actions, every hour)     ──► open-source AI model (optional)
               │ service key                                      ▲
               ▼                                                  │
      Supabase: Postgres + sign-in  ◄──────────  web/ (Next.js, Vercel)
@@ -16,10 +16,10 @@
 
 | Folder | Job |
 |---|---|
-| `web/src/app/(site)` | Pages: front, latest, topic, forecasts, search, story, about, login, account, submit, admin |
+| `web/src/app/(site)` | Pages: front, latest, topic, forecasts, search, story, about, login, account, submit, moderate, admin |
 | `web/src/app/api`, `embed` | Public JSON and single figures, used by the mobile app |
 | `web/src/lib` | Logic: `front.ts` layout, `figure.ts` data to figure, `verify.ts` source check, `stories.ts` reading |
-| `worker/piebook` | `feeds` headlines, `worldbank` official data, `analyze` AI steps, `pipeline` order of work |
+| `worker/piebook` | `feeds` headlines, `official`, `worldbank` and `stats` official data, `analyze` AI steps, including fixing sent-back stories, `pipeline` order of work |
 | `supabase/migrations` | Tables, security rules and the functions that publish. **The rules live here** |
 | `mobile/src` | The app's screens. Figures are the website's `/embed` pages, so they always match |
 | `shared` | Example figures that both `figure.ts` and `figure.py` must reproduce |
@@ -27,20 +27,41 @@
 
 ## How a story gets published
 
+**Nothing goes live until a moderator approves it**, whoever wrote it.
+
+```
+ write ──► automatic check ──► waiting for a moderator ──► published
+                ▲                    │            │
+                │              send back with     └──► rejected
+                │                feedback
+                └── writer or AI fixes it
+```
+
 1. **Submit.** `submit_story()` (people) or `submit_ai_story()` (worker) saves it as `pending_review`. No one can insert a story directly.
 2. **Same link?** Refused. Tracking codes, `www.` and trailing slashes are ignored when comparing.
-3. **Numbers.** Every number in the figure, headline and summary must appear in the source text. Headline and summary numbers may also come from the figure.
-4. **AI check.** The model compares the story with the source. No model means no automatic pass.
-5. **Decision.** `record_verification()` publishes only when all of these hold. Otherwise an admin decides.
-   - The check passed.
-   - The source is on the trusted list.
-   - No story published in the last 14 days has a similar title.
+3. **Automatic check**, to help the moderator. It never publishes by itself.
+   - Every number in the figure, headline and summary must appear in the source text. Headline and summary numbers may also come from the figure.
+   - The AI model, if there is one, compares the story with the source.
+   - A similar title from the last 14 days is pointed out. It may be a different story: "UK inflation rises to 3.2%" and "US inflation rises to 3.2%" look alike.
+   - Official figures skip all three, because the numbers come straight from the publisher.
+4. **Moderator.** At `/moderate` they see the story, figure, source text and check result. They approve it, reject it, or send it back. The last two need feedback.
+5. **Fix and resubmit.** The new version goes through step 3 again and returns to the moderators, next to the old version and the feedback.
 
-World Bank data skips steps 3 and 4, and the title comparison, because the numbers come straight from the publisher and its headlines repeat by design.
+### Who fixes it
 
-A similar title sends a story to an admin rather than refusing it: "UK inflation rises to 3.2%" and "US inflation rises to 3.2%" look alike but are different news.
+- **Reporters** see the feedback in their account and edit the story at `/submit/<id>`. They can change anything, including the source.
+- **PieBook AI** fixes its stories on the worker's next hourly run. It gets the feedback, the story and the source text, and may only use numbers that are in the source or were already filed. If the feedback can't be met, or three tries fail, the story returns to the moderators with the reason. Running out of tokens doesn't use up a try.
 
-`checked_by` records who approved a story (`official-data`, `ai` or `editor`) and the story page shows it.
+### Rules the database enforces
+
+- Only moderators and admins decide, and moderators can't decide on their own stories.
+- A decision counts only for the version the moderator was looking at.
+- Only a story's writer can resubmit it, and only after it was sent back.
+- A live story can be taken down for good, or taken down for changes.
+- The AI doesn't bring back a link that was rejected. A person may.
+- Every decision is kept in `reviews` with a copy of that version.
+
+`checked_by` records how the numbers were checked (`official-data`, `ai`, or `editor` when only the moderator did), and the story page shows it.
 
 ## The front page
 
@@ -54,27 +75,31 @@ No story repeats, except in "Most upvoted this month", which ranks the last 30 d
 
 ## Forecasts
 
-A straight line fitted to the past, with a 95% prediction band. It needs 6 or more evenly spaced years or months and reaches at most a third as far ahead as the history, never more than 6 steps. Values can't go below zero if the past never did, and shares of a whole stop at 100%. The worker only forecasts World Bank data when the trend is strong (R² of at least 0.9 over 12 or more years).
+A straight line fitted to the past, with a 95% prediction band. It needs 6 or more evenly spaced years or months and reaches at most a third as far ahead as the history, never more than 6 steps. Values can't go below zero if the past never did, and shares of a whole stop at 100%. The worker only forecasts yearly official data when the trend is strong (R² of at least 0.9 over 12 or more years).
 
 ## Data
 
 | Table | Holds |
 |---|---|
 | `profiles` | Display name, role, whether a reporter is verified |
-| `stories` | Title, summary, topic, link, status, score, `checked_by` |
+| `stories` | Title, summary, topic, link, status, version, score, `checked_by` |
 | `figures` | Vega-Lite chart description and its data |
 | `sources` | Outlets by web address, and whether each is trusted |
-| `verifications` | Every check and admin decision, with reasons |
+| `verifications` | Every automatic check, with reasons |
+| `reviews` | Every moderator decision, the feedback, and the version it was about |
 | `votes` | One per reader and story. Private; only the total is public |
 | `reporter_applications` | Requests to become a reporter |
 | `headlines` | Seven days of outlet headlines |
 | `pipeline_runs`, `ai_usage` | Worker history and AI tokens. Server only |
+
+A story's status is `pending_review`, `changes_requested`, `published` or `rejected`.
 
 Topics are listed in three places that must match: `0004_news_site.sql` (which enforces them), `web/src/lib/topics.ts` and `worker/piebook/analyze.py`.
 
 ## Security
 
 - **Row-level security** is on for every table. Roles, publishing and scores change only through database functions that check who is asking.
+- **Feedback is private** to the writer and the moderators.
 - **The service key** bypasses those rules. Only the website's server and the worker have it.
 - **Public pages read as a signed-out visitor**, so shared responses can't contain anyone's votes.
 - **Fetching sources:** only `https` pages on trusted hosts, and every redirect is checked again, so a link can't reach internal systems.
@@ -106,5 +131,6 @@ Read-only JSON, open to any site.
 
 - Search covers English titles and summaries.
 - Headline topics are matched by keyword, so some are wrong and many fall in "Other".
-- RSS items carry only a sentence or two, so most news figures need the free Guardian API key, which gives full articles.
-- The number check finds a number anywhere in the source. It can't tell what the number refers to; that is the AI's or the editor's job.
+- RSS items carry only a sentence or two, so most news figures come from Global Voices or, with a free key, the Guardian. Both give full articles.
+- The number check finds a number anywhere in the source. It can't tell what the number refers to; that is the AI's and the moderator's job.
+- No emails are sent about reviews. Writers see feedback in their account, and moderators see new stories at `/moderate`.

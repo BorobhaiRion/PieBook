@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { NotConfigured } from "@/components/NotConfigured";
-import { requireUser } from "@/lib/auth";
+import { canReport, requireUser } from "@/lib/auth";
 import { supabaseConfigured } from "@/lib/supabase/config";
 import SubmitForm from "./SubmitForm";
 
@@ -22,11 +22,11 @@ export default function SubmitPage() {
 
 async function Gate() {
   const user = await requireUser("/submit");
-  if (user.reporter_verified) return <SubmitForm />;
+  if (canReport(user)) return <SubmitForm />;
   return (
     <p className="text-sm text-muted">
       Only verified reporters can submit stories.{" "}
-      <Link href="/account" className="link">Apply from your account</Link>.
+      {user.role === "reader" && <Link href="/account" className="link">Apply from your account</Link>}
     </p>
   );
 }

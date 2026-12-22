@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { newsTime } from "../src/lib/dates.ts";
-import { buildFigure, unsupportedClaims } from "../src/lib/figure.ts";
+import { buildFigure, parseRows, toForm, unsupportedClaims } from "../src/lib/figure.ts";
 import { figureMeasure, figureTable, withoutMeasureTitle } from "../src/lib/figure-text.ts";
 import { arrangeFront } from "../src/lib/front.ts";
 import type { Story } from "../src/lib/types.ts";
@@ -44,4 +44,17 @@ test("numbers in the headline need support", () => {
   assert.deepEqual(unsupportedClaims("From 40 in 2021 to 52.5", data, "nothing"), []);
   assert.deepEqual(unsupportedClaims("Up 31% since 2021", data, "nothing"), [31]);
   assert.deepEqual(unsupportedClaims("Up 31% since 2021", data, "a 31 percent rise"), []);
+});
+
+test("a finished figure can be edited again without losing anything", () => {
+  const cases = [
+    ["line", "2021, 40\n2022, 52.5"], ["bar", "Dhaka, Bangladesh; 5; Men\nDhaka, Bangladesh; 6; Women"], ["pie", "A, 1\nB, 2"],
+    ["forecast", "2016, 1\n2017, 2\n2018, 4\n2019, 5\n2020, 7\n2021, 8"],
+  ] as const;
+  for (const [chart, rows] of cases) {
+    const figure = buildFigure(chart, parseRows(rows), "Label", "Amount (USD)");
+    const form = toForm(figure);
+    assert.deepEqual(form, { chart, rows, x_title: "Label", y_title: "Amount (USD)" });
+    assert.deepEqual(buildFigure(form.chart, parseRows(form.rows), form.x_title, form.y_title), figure);
+  }
 });

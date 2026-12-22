@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { requireUser } from "@/lib/auth";
+import { canReport, isStaff, requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { supabaseConfigured } from "@/lib/supabase/config";
 import { NotConfigured } from "@/components/NotConfigured";
@@ -14,27 +14,30 @@ const ROLE_LABEL = {
   reader: "Reader",
   reporter: "Reporter",
   ai_reporter: "AI reporter",
+  moderator: "Moderator",
   admin: "Admin",
 } as const;
 
 const STATUS_LABEL = {
   draft: "Draft",
-  pending_review: "In review",
+  pending_review: "Waiting for a moderator",
+  changes_requested: "Needs your changes",
   published: "Published",
   rejected: "Not published",
 } as const;
 
-export default function AccountPage() {
+export default function AccountPage({ searchParams }: PageProps<"/account">) {
   if (!supabaseConfigured) return <NotConfigured what="Accounts" />;
   return (
     <Suspense fallback={<p className="text-muted">Loading…</p>}>
-      <Account />
+      <Account searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function Account() {
+async function Account({ searchParams }: Pick<PageProps<"/account">, "searchParams">) {
   const user = await requireUser("/account");
+  const resubmitted = (await searchParams).resubmitted === "1";
 
   const supabase = await createClient();
   const { data: applications } = await supabase
@@ -46,12 +49,9 @@ async function Account() {
 
   const latest = applications?.[0];
 
-  const { data: stories } = await supabase
-    .from("stories")
-    .select("id, title, status, review_note, created_at")
-    .eq("author_id", user.id)
-    .order("created_at", { ascending: false })
-    .limit(50);
+  const { data, error } = canReport(user) ? await supabase.rpc("my_submissions") : { data: [], error: null };
+  if (error) throw new Error(error.message);
+  const stories = data as { id: number; title: string; status: keyof typeof STATUS_LABEL; feedback: string | null }[];
 
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-6">
@@ -72,21 +72,27 @@ async function Account() {
         </div>
         <p className="mt-5 flex gap-5 text-sm">
           <Link href="/account/password" className="link">Change password</Link>
+          {isStaff(user) && <Link href="/moderate" className="link">Moderate stories</Link>}
           {user.role === "admin" && <Link href="/admin" className="link">Admin tools</Link>}
         </p>
         <form action={signOut} className="mt-3 text-sm sm:hidden"><button className="link">Sign out</button></form>
       </section>
 
-      {user.reporter_verified && (
+      {canReport(user) && (
         <section className="panel">
           <h2 className="mb-3 text-2xl font-bold">Your stories</h2>
-          {!stories?.length && (
+          {resubmitted && (
+            <p role="status" className="mb-3 border-l-4 border-green-600 bg-green-50 px-4 py-3 text-sm text-green-950">
+              Resubmitted. A moderator will look at your new version.
+            </p>
+          )}
+          {!stories.length && (
             <p className="text-sm text-muted">
               Nothing yet. <Link href="/submit" className="link">Submit your first story</Link>.
             </p>
           )}
           <ul className="divide-y divide-rule">
-            {stories?.map((s) => (
+            {stories.map((s) => (
               <li key={s.id} className="py-3 text-sm">
                 <div className="flex items-baseline justify-between gap-4">
                   {s.status === "published" ? (
@@ -94,20 +100,23 @@ async function Account() {
                   ) : (
                     <span className="font-medium">{s.title}</span>
                   )}
-                  <span className="shrink-0 text-muted">{STATUS_LABEL[s.status as keyof typeof STATUS_LABEL]}</span>
+                  <span className={`shrink-0 ${s.status === "changes_requested" ? "font-semibold text-brand" : "text-muted"}`}>{STATUS_LABEL[s.status]}</span>
                 </div>
-                {s.review_note && <p className="mt-1 text-muted">Reviewer: {s.review_note}</p>}
+                {s.feedback && s.status !== "pending_review" && <p className="mt-1.5 max-w-prose whitespace-pre-wrap">Moderator: {s.feedback}</p>}
+                {s.status === "changes_requested" && (
+                  <Link href={`/submit/${s.id}`} className="btn mt-3">Fix and resubmit</Link>
+                )}
               </li>
             ))}
           </ul>
         </section>
       )}
 
-      {!user.reporter_verified && (
+      {!user.reporter_verified && user.role === "reader" && (
         <section className="panel">
           <h2 className="mb-1 text-2xl font-bold">Become a reporter</h2>
           <p className="mb-4 text-sm text-muted">
-            Verified reporters can publish figures. An admin checks every application.
+            Verified reporters submit figures, and a moderator approves each one. An admin checks every application.
           </p>
 
           {latest?.status === "pending" ? (
