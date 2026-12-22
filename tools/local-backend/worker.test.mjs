@@ -9,7 +9,7 @@ import { asUser } from "./db.mjs";
 import { startBackend } from "./server.mjs";
 
 const workerDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../worker");
-let be, ai, asked = [];
+let be, ai, asked = [], slowDown = [];
 
 const DRIVER = `
 import json
@@ -45,6 +45,7 @@ before(async () => {
   be = await startBackend();
   ai = createServer(async (req, res) => {
     let body = ""; for await (const c of req) body += c;
+    if (slowDown.length) { res.writeHead(429, { "retry-after": slowDown.shift() }); return res.end("{}"); }
     const { messages, model } = JSON.parse(body), user = JSON.parse(messages[1].content);
     asked.push({ model, auth: req.headers.authorization });
     const answer = user.feedback
@@ -110,6 +111,19 @@ test("the AI fixes what moderators send back, and hands back what it can't", asy
   const [, , third] = await runWorker(env);
   assert.equal(third.handed_back, 1);
   assert.match((await state(2)).ai_error, /Numbers not in the article: \[12345/);
+});
+
+test("waits when the AI host says to slow down, and stops when the day's limit is gone", async () => {
+  await be.db.query("delete from stories where title like 'Figure:%'");
+  const env = { AI_BASE_URL: `http://127.0.0.1:${ai.address().port}/v1`, AI_MODEL: "open-model" };
+  slowDown = ["1"];
+  const [, stories] = await runWorker(env);
+  assert.equal(slowDown.length, 0);
+  assert.equal(stories.analyzed, 2, "no article is lost");
+  await be.db.query("delete from stories where title like 'Figure:%'");
+  slowDown = ["3600"];
+  const [, tired] = await runWorker(env);
+  assert.deepEqual([tired.analyzed, tired.errors.filter((e) => /limit is used up/.test(e)).length], [0, 1]);
 });
 
 test("the monthly token limit stops AI calls", async () => {

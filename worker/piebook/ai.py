@@ -1,12 +1,19 @@
 """Any open-source model behind an OpenAI-compatible /chat/completions endpoint."""
 import json
 import os
+import time
+import urllib.error
 
-from .http import request_json
+from .http import HttpError, request_json
 
 
 class AiUnavailable(Exception):
-    """Not configured, or this month's token limit is used up."""
+    """Not configured, unreachable, or out of tokens: ours for the month, or the host's for the day."""
+
+
+# Free plans allow a few thousand tokens a minute. A longer wait means the day's share is gone.
+LONGEST_WAIT = 120
+RECONNECT_WAIT = 5
 
 
 def _limit(raw: str | None) -> int:
@@ -27,12 +34,33 @@ class Ai:
     def configured(self) -> bool:
         return bool(self.base and self.model)
 
+    def _patiently(self, url: str, **kwargs) -> dict:
+        """Waits when the host says to slow down, and rides out short connection losses."""
+        problem = "The AI host's limit is used up for now"
+        for attempt in range(6):
+            try:
+                return request_json(url, **kwargs)
+            except HttpError as e:
+                if e.status != 429:
+                    raise
+                try:
+                    wait = float(e.retry_after)
+                except (TypeError, ValueError):
+                    wait = 15 * (attempt + 1)  # the host didn't say how long
+                if wait > LONGEST_WAIT:
+                    break
+                time.sleep(wait + 0.5)
+            except (urllib.error.URLError, ConnectionError, TimeoutError) as e:
+                problem = f"The AI host can't be reached: {e}"
+                time.sleep(RECONNECT_WAIT * (attempt + 1))
+        raise AiUnavailable(problem)
+
     def ask_json(self, purpose: str, system: str, user: str) -> dict:
         if not self.configured:
             raise AiUnavailable("AI_BASE_URL and AI_MODEL are not set")
         if int(self.db.rpc("ai_tokens_this_month")) >= self.limit:
             raise AiUnavailable("Monthly AI token limit reached")
-        res = request_json(
+        res = self._patiently(
             f"{self.base}/chat/completions",
             method="POST",
             timeout=90,

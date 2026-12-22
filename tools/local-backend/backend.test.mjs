@@ -186,10 +186,25 @@ test("votes are private, one per story, and keep the score right", async () => {
   assert.equal((await vote(-1, "reader")).status, 201);
   assert.equal(await score(), 0);
   assert.equal((await call("GET", "/rest/v1/votes?select=value", null, users.reader.token)).body.length, 1);
-  assert.deepEqual((await call("GET", "/rest/v1/votes?select=value")).body, []);
+  assert.equal((await call("GET", "/rest/v1/votes?select=value")).status, 403);
   assert.equal((await call("POST", "/rest/v1/votes", { user_id: users.rep.id, story_id: published, value: 1 }, users.reader.token)).status, 403);
   await call("DELETE", `/rest/v1/votes?user_id=eq.${users.reader.id}&story_id=eq.${published}`, null, users.reader.token);
   assert.equal(await score(), 1);
+});
+
+test("tables give each role only what it needs", async () => {
+  const { rows } = await be.db.query(`
+    select r.rolname || ' ' || c.relname || ' ' || string_agg(p, ',' order by p) as line
+      from pg_class c cross join (values ('anon'), ('authenticated')) r(rolname) cross join unnest(array['SELECT','INSERT','UPDATE','DELETE']) p
+     where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and has_any_column_privilege(r.rolname, c.oid, case p when 'DELETE' then 'SELECT' else p end)
+       and (p <> 'DELETE' or has_table_privilege(r.rolname, c.oid, p))
+     group by r.rolname, c.relname order by 1`);
+  assert.deepEqual(rows.map((r) => r.line), [
+    "anon figures SELECT", "anon headlines SELECT", "anon profiles SELECT", "anon sources SELECT", "anon stories SELECT",
+    "authenticated figures SELECT", "authenticated headlines SELECT", "authenticated profiles SELECT,UPDATE",
+    "authenticated reporter_applications INSERT,SELECT", "authenticated sources SELECT", "authenticated stories SELECT",
+    "authenticated verifications SELECT", "authenticated votes DELETE,INSERT,SELECT,UPDATE",
+  ]);
 });
 
 test("worker tables are server-only", async () => {
@@ -198,5 +213,5 @@ test("worker tables are server-only", async () => {
   assert.equal((await call("POST", "/rest/v1/ai_usage", row, be.serviceKey)).status, 201);
   assert.equal((await rpc("ai_tokens_this_month", {}, be.serviceKey)).body, 11);
   assert.equal((await rpc("ai_tokens_this_month", {}, users.reader.token)).status, 403);
-  assert.deepEqual((await call("GET", "/rest/v1/pipeline_runs?select=id")).body, []);
+  assert.equal((await call("GET", "/rest/v1/pipeline_runs?select=id")).status, 403);
 });

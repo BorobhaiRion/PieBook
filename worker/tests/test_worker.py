@@ -2,13 +2,15 @@ import json
 import pathlib
 import sys
 import unittest
+from urllib.error import URLError
 from datetime import date, datetime, timedelta, timezone
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "worker"))
 
 from piebook import analyze, feeds, official, pipeline, stats, worldbank  # noqa: E402
-from piebook.ai import _limit  # noqa: E402
+from piebook import ai as ai_module  # noqa: E402
+from piebook.ai import Ai, AiUnavailable, _limit  # noqa: E402
 from piebook.figure import build_figure, unsupported_claims  # noqa: E402
 
 ITEM = {"outlet": "BBC News", "url": "https://www.bbc.com/news/a", "published_at": "2026-01-01T00:00:00Z",
@@ -44,6 +46,19 @@ class Analysis(unittest.TestCase):
                 analyze.to_story(ITEM, {**ANSWER, "rows": rows})
         self.assertIsNone(analyze.to_story(ITEM, {"figurable": False, "reason": "no"}))
 
+
+    def test_one_fact_repeated_is_not_a_figure(self):
+        same = {**ANSWER, "chart": "bar", "rows": [{"x": "EU", "y": 40}, {"x": "UK", "y": 40}]}
+        self.assertIsNone(analyze.to_story(ITEM, same))
+
+    def test_the_publication_date_may_be_mentioned(self):
+        class Agrees:
+            def ask_json(self, *_):
+                return {"passed": True, "reasons": "ok"}
+
+        story = analyze.to_story(ITEM, {**ANSWER, "summary": "Exports rose, the ministry said on 1 January 2026."})
+        self.assertTrue(analyze.verify(Agrees(), ITEM, story)[0])
+        self.assertFalse(analyze.verify(Agrees(), ITEM, {**story, "summary": "Exports rose, the ministry said on 14 January 2026."})[0])
 
     def test_topic_is_from_the_list(self):
         self.assertEqual(analyze.to_story(ITEM, {**ANSWER, "topic": "Economy"})["topic"], "Economy")
@@ -81,6 +96,29 @@ class Revising(unittest.TestCase):
             analyze.revise(self.Ai(), self.OLD)
         with self.assertRaisesRegex(analyze.CannotFix, "No product named"):
             analyze.revise(self.Ai(figurable=False, reason="No product named"), self.OLD)
+
+
+class Connection(unittest.TestCase):
+    def setUp(self):
+        self.original = ai_module.request_json, ai_module.RECONNECT_WAIT
+        ai_module.RECONNECT_WAIT = 0
+
+    def tearDown(self):
+        ai_module.request_json, ai_module.RECONNECT_WAIT = self.original
+
+    def test_short_outage_is_retried_and_a_long_one_stops_the_run(self):
+        fails = [URLError("getaddrinfo failed"), TimeoutError()]
+
+        def flaky(*_, **__):
+            if fails:
+                raise fails.pop()
+            return "answer"
+
+        ai_module.request_json = flaky
+        self.assertEqual(Ai(None)._patiently("https://x"), "answer")
+        fails.extend([URLError("down")] * 20)
+        with self.assertRaisesRegex(AiUnavailable, "can't be reached"):
+            Ai(None)._patiently("https://x")
 
 
 class Feeds(unittest.TestCase):

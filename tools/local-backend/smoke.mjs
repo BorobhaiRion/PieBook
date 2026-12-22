@@ -43,6 +43,12 @@ try {
     const text = await (await fetch(SITE + page)).text();
     check(text.includes(want), page);
   }
+  for (const [file, width, height] of [["wide.png", 1200, 630], ["post.png", 1080, 1350]]) {
+    const png = Buffer.from(await (await fetch(`${SITE}/card/1/${file}`)).arrayBuffer());
+    check(png.toString("latin1", 1, 4) === "PNG" && png.readUInt32BE(16) === width && png.readUInt32BE(20) === height, `share card ${file}`);
+  }
+  check((await (await fetch(`${SITE}/story/1`, { headers: { "user-agent": "facebookexternalhit/1.1" } })).text()).includes(`property="og:image" content="${SITE}/card/1/wide.png"`), "links show the card on social sites");
+  check((await fetch(`${SITE}/card/999/wide.png`)).status === 404 && (await fetch(`${SITE}/card/1/huge.png`)).status === 404, "unknown cards are refused");
   await be.db.query("update stories set title = 'Changed after the build' where id = 1");
   check((await (await fetch(SITE)).text()).includes("Changed after the build"), "new content appears without a rebuild");
   await be.db.query("update stories set status = 'rejected' where id = 1");

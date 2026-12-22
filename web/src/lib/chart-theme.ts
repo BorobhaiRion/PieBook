@@ -1,0 +1,33 @@
+import type { Figure } from "./types";
+
+// Colour-blind-checked order. Never reorder: a series keeps its colour by position.
+const SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"];
+const MUTED = "#666666";
+
+/** One look for every figure, whoever made it. */
+export const chartTheme = (font: string) => ({
+  font,
+  view: { stroke: null },
+  axis: {
+    labelColor: MUTED, titleColor: MUTED, labelFontSize: 12, titleFontSize: 12, titleFontWeight: 500,
+    domainColor: "#b8b8b8", tickColor: "#b8b8b8", gridColor: "#e7e7e7", labelPadding: 6, labelSeparation: 10,
+  },
+  axisQuantitative: { domain: false, ticks: false, tickCount: 5 },
+  axisBand: { grid: false, ticks: false },
+  axisPoint: { grid: false },
+  axisX: { labelAngle: 0 },
+  legend: { orient: "top", title: null, labelColor: "#191919", labelFontSize: 12, symbolSize: 90, columns: 4, offset: 12 },
+  range: { category: SERIES },
+  mark: { color: SERIES[0] },
+  line: { strokeWidth: 2.25, strokeCap: "round", strokeJoin: "round" },
+  point: { size: 36, filled: true },
+  bar: { cornerRadiusEnd: 3 },
+  arc: { stroke: "#ffffff", strokeWidth: 2 },
+  text: { color: "#191919", fontSize: 12 },
+});
+
+/** Horizontal bars get only the room they need, so two bars don't become two slabs. */
+export function fitHeight(figure: Figure, height: number) {
+  const y = (figure.chart_spec.encoding as { y?: { type?: string } } | undefined)?.y;
+  return y?.type === "nominal" ? Math.min(height, 50 + 44 * figure.data.length) : height;
+}

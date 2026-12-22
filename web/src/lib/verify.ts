@@ -1,6 +1,6 @@
 import "server-only";
 import { aiConfig, askJson } from "./ai";
-import { missingNumbers, reportedNumbers, unsupportedClaims, type BuiltFigure } from "./figure";
+import { missingNumbers, relevantText, reportedNumbers, unsupportedClaims, type BuiltFigure } from "./figure";
 import { createAdminClient } from "./supabase/admin";
 
 const MAX_BYTES = 2_000_000;
@@ -114,7 +114,7 @@ export async function verifyStory(
     const answer = (await askJson(
       "verify",
       SYSTEM,
-      JSON.stringify({ title: story.title, summary: story.summary, spec: figure.chart_spec, data: figure.data, source_text: text }),
+      JSON.stringify({ title: story.title, summary: story.summary, spec: figure.chart_spec, data: figure.data, source_text: relevantText(text, reportedNumbers(figure.data)) }),
     )) as { passed?: unknown; reasons?: unknown };
     return {
       verifier: cfg.model,

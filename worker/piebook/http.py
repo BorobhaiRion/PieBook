@@ -8,9 +8,10 @@ MAX_BYTES = 5_000_000
 
 
 class HttpError(Exception):
-    def __init__(self, status: int, message: str):
+    def __init__(self, status: int, message: str, retry_after: str | None = None):
         super().__init__(f"HTTP {status}: {message}")
         self.status = status
+        self.retry_after = retry_after
 
 
 def request(url: str, *, method="GET", headers=None, body=None, timeout=20) -> bytes:
@@ -25,7 +26,7 @@ def request(url: str, *, method="GET", headers=None, body=None, timeout=20) -> b
         with urllib.request.urlopen(req, timeout=timeout) as res:
             return res.read(MAX_BYTES)
     except urllib.error.HTTPError as e:
-        raise HttpError(e.code, e.read(500).decode("utf-8", "replace")) from None
+        raise HttpError(e.code, e.read(500).decode("utf-8", "replace"), e.headers.get("retry-after")) from None
 
 
 def request_json(url: str, **kwargs):

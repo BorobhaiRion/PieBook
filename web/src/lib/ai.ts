@@ -27,7 +27,7 @@ export async function askJson(purpose: string, system: string, user: string): Pr
   if (error) throw new Error(`Could not read AI usage: ${error.message}`);
   if (Number(used) >= cfg.monthlyTokens) throw new Error("Monthly AI token limit reached");
 
-  const res = await fetch(cfg.url, {
+  const send = () => fetch(cfg.url, {
     method: "POST",
     headers: {
       "content-type": "application/json",
@@ -45,6 +45,13 @@ export async function askJson(purpose: string, system: string, user: string): Pr
     }),
     signal: AbortSignal.timeout(45_000),
   });
+  let res = await send();
+  // Free plans limit tokens per minute. Wait once if it is short; otherwise the moderator checks by hand.
+  const wait = Number(res.headers.get("retry-after"));
+  if (res.status === 429 && wait > 0 && wait <= 20) {
+    await new Promise((r) => setTimeout(r, wait * 1000 + 500));
+    res = await send();
+  }
   if (!res.ok) throw new Error(`AI host answered ${res.status}`);
   const body = await res.json();
 

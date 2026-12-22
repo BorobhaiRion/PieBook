@@ -221,6 +221,29 @@ export function unsupportedClaims(prose: string, data: Record<string, unknown>[]
   return [...numbersIn(prose)].filter((n) => !known.has(n));
 }
 
+/**
+ * Shortens a long page for the AI check: its start, then the text around each reported number.
+ * Free AI plans refuse requests of more than a few thousand tokens.
+ */
+export function relevantText(text: string, numbers: number[], max = 12_000): string {
+  if (text.length <= max) return text;
+  const wanted = new Set(numbers.map(Math.abs));
+  const spans: [number, number][] = [[0, 2_000]];
+  let used = 2_000;
+  for (const m of text.matchAll(/\d[\d,]*(?:\.\d+)?/g)) {
+    if (!wanted.has(Number(m[0].replaceAll(",", "")))) continue;
+    const last = spans[spans.length - 1];
+    const from = Math.max(last[1], m.index - 300);
+    const to = Math.min(text.length, m.index + 300);
+    if (to <= from) continue;
+    if (used + to - from > max) break;
+    used += to - from;
+    if (from === last[1]) last[1] = to;
+    else spans.push([from, to]);
+  }
+  return spans.map(([a, b]) => text.slice(a, b)).join(" … ");
+}
+
 /** Which numbers don't literally appear in the source text. */
 export function missingNumbers(numbers: number[], text: string): number[] {
   const found = numbersIn(text);

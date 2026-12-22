@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "node dev.mjs",
     "test": "node --test",
-    "smoke": "node smoke.mjs"
+    "smoke": "node smoke.mjs",
+    "check-live": "node check-live.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.4"

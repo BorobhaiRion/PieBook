@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { newsTime } from "../src/lib/dates.ts";
-import { buildFigure, parseRows, toForm, unsupportedClaims } from "../src/lib/figure.ts";
+import { buildFigure, parseRows, relevantText, toForm, unsupportedClaims } from "../src/lib/figure.ts";
 import { figureMeasure, figureTable, withoutMeasureTitle } from "../src/lib/figure-text.ts";
 import { arrangeFront } from "../src/lib/front.ts";
 import type { Story } from "../src/lib/types.ts";
@@ -57,4 +57,27 @@ test("a finished figure can be edited again without losing anything", () => {
     assert.deepEqual(form, { chart, rows, x_title: "Label", y_title: "Amount (USD)" });
     assert.deepEqual(buildFigure(form.chart, parseRows(form.rows), form.x_title, form.y_title), figure);
   }
+});
+
+test("long pages are cut down to the parts with the figure's numbers", () => {
+  const filler = "word ".repeat(8_000);
+  const text = `Start. ${filler} Exports were 1,234 tonnes. ${filler} Imports were 98.7 tonnes. ${filler} The end 555.`;
+  const cut = relevantText(text, [1234, -98.7]);
+  assert.ok(cut.length < 12_100);
+  for (const want of ["Start.", "Exports were 1,234 tonnes", "Imports were 98.7 tonnes"]) assert.ok(cut.includes(want), want);
+  assert.ok(!cut.includes("The end"));
+  assert.ok(relevantText("5 ".repeat(20_000), [5]).length < 12_100, "a number on every line stays within the limit");
+  assert.equal(relevantText("short 5", [5]), "short 5");
+});
+
+test("drawing charts on the server leaves JavaScript's own Set alone", async () => {
+  const { compileChart } = await import("../src/lib/vega-lite-server.ts");
+  assert.ok(!("toJSON" in Set.prototype), "after loading");
+  const rows = parseRows("2021, 4, A\n2022, 5, A\n2021, 2, B\n2022, 3, B");
+  const f = buildFigure("line", rows, "Year", "Amount");
+  const spec = compileChart({ ...f.chart_spec, data: { values: f.data } } as never, {});
+  assert.ok(spec.marks?.length);
+  assert.ok(!("toJSON" in Set.prototype), "after drawing");
+  assert.throws(() => compileChart({ mark: "nonsense" } as never, {}));
+  assert.ok(!("toJSON" in Set.prototype), "after a failure");
 });

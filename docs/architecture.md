@@ -98,6 +98,7 @@ Topics are listed in three places that must match: `0004_news_site.sql` (which e
 
 ## Security
 
+- **Table access** is spelled out in `0008_table_access.sql`: each role gets only the actions it needs. A new table is private until a migration grants access.
 - **Row-level security** is on for every table. Roles, publishing and scores change only through database functions that check who is asking.
 - **Feedback is private** to the writer and the moderators.
 - **The service key** bypasses those rules. Only the website's server and the worker have it.
@@ -113,7 +114,17 @@ Topics are listed in three places that must match: `0004_news_site.sql` (which e
 
 - Figures are drawn when they are about to scroll into view.
 - Headlines are cached for a minute, and `/api` responses for a minute on the hosting network.
+- AI requests stay small enough for free plans: articles are cut to 12,000 characters, and long source pages to the parts around the figure's numbers. When the host says to slow down, the worker waits.
 - Pages read stories live, so new and removed stories show at once. If traffic outgrows the free database tier, cache `listStories()` first.
+
+## Share cards
+
+`/card/<id>/post.png` (1080 × 1350, for Instagram) and `/card/<id>/wide.png` (1200 × 630, for link previews) show a published story's figure with its headline, source and date.
+
+- `web/src/lib/card.tsx` draws them on the server with the same chart theme as the pages (`chart-theme.ts`). Fonts are in `web/assets/fonts` (SIL Open Font License).
+- Story pages name the wide card as their preview picture, so X, Facebook and messaging apps show the figure when someone posts the link.
+- The website's share pop-up and the app's Share button use the same pictures. On phones they open the system's share sheet, which is the only way a website can hand a picture to Instagram.
+- The hosting network keeps a card for a day, so a removed story's card can stay reachable that long.
 
 ## Public API
 
@@ -124,6 +135,7 @@ Read-only JSON, open to any site.
 | `/api/feed?topic=economy&page=2` | 20 stories a page. `topic` is a section's address name or `forecasts` |
 | `/api/stories/12` | One story with its figure |
 | `/api/headlines` | Topic counts and each outlet's latest headline |
+| `/card/12/post.png`, `/card/12/wide.png` | A figure as a picture to share |
 | `/embed/12` | One figure as a page, for an iframe |
 | `/feed.xml` | RSS with the 30 newest stories |
 

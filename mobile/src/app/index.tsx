@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, FlatList, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Kicker from "@/components/Kicker";
 import Figure from "@/components/Figure";
+import ShareCard from "@/components/ShareCard";
 import { FEED_PAGE, getFeed, getTopNews, SECTIONS, useLoad, type Story, type TopNews } from "@/lib/api";
 import { colors, serif, ui } from "@/lib/theme";
 
@@ -93,7 +94,10 @@ function Card({ story: s, lead }: { story: Story; lead: boolean }) {
       <Link href={{ pathname: "/story/[id]", params: { id: s.id } }} style={lead ? styles.leadTitle : ui.h2}>{s.title}</Link>
       {s.figure && <Figure storyId={s.id} title={s.title} />}
       <Text style={styles.summary} numberOfLines={3}>{s.summary}</Text>
-      <Text style={ui.muted}>{new Date(s.published_at).toLocaleDateString()} · Score {s.score}</Text>
+      <View style={styles.meta}>
+        <Text style={ui.muted}>{new Date(s.published_at).toLocaleDateString()} · Score {s.score}</Text>
+        <ShareCard story={s} />
+      </View>
     </View>
   );
 }
@@ -122,6 +126,7 @@ const styles = StyleSheet.create({
   card: { gap: 10, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 16 },
   leadTitle: { fontFamily: serif, fontSize: 28, lineHeight: 34, fontWeight: "700", color: colors.text },
   summary: { fontSize: 15, lineHeight: 22, color: colors.text },
+  meta: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   headlines: { backgroundColor: colors.wash, padding: 16, marginTop: 24, gap: 4 },
   headline: { paddingVertical: 10, gap: 2, borderTopWidth: 1, borderTopColor: colors.line },
   headlineText: { fontSize: 16, lineHeight: 22, fontWeight: "500", color: colors.text },

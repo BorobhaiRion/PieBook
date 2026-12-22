@@ -16,6 +16,7 @@
 - **Front page** with a lead story, latest news, most upvoted stories and sections. A figure shows what seven major outlets are covering.
 - **Nine sections**, a forecasts page, search, RSS and link previews.
 - **Story pages** with the figure, its data as a table, the source, and who checked it.
+- **Share cards:** every story figure becomes a picture for Instagram, X and Facebook. Posted links show the figure too.
 - **AI reporter** that looks for new stories every 66 hours and refreshes headlines every 6 hours.
 - **Reporter tools:** live figure preview and a check against the source.
 - **Official numbers** from Eurostat, the European Central Bank, the US Geological Survey, Our World in Data and the World Bank. They need no key and no AI.
@@ -70,6 +71,27 @@ AI is **off until you set it up**, and then works with any open-source model ser
 | `AI_API_KEY` | Your key, if the host needs one |
 | `AI_MONTHLY_TOKEN_LIMIT` | AI stops for the month after this many tokens. Default 1,000,000 |
 
+### Recommended free start
+
+[Groq](https://console.groq.com/keys) with OpenAI's open-weight `gpt-oss-120b`. Checked on 22 December 2026:
+
+```
+AI_BASE_URL=https://api.groq.com/openai/v1
+AI_MODEL=openai/gpt-oss-120b
+AI_API_KEY=your key
+AI_MONTHLY_TOKEN_LIMIT=3000000
+```
+
+- **On your computer:** put these lines in `web/.env.local`, which Git ignores, and restart the site. For the worker, load both files first:
+
+  ```powershell
+  Get-Content tools/local-backend/.data/env, web/.env.local | Where-Object { $_ -match '^\w+=' } | ForEach-Object { $k, $v = $_ -split '=', 2; Set-Item "env:$k" $v }
+  ```
+- **Live:** add them in Vercel, and in GitHub as described in the [launch guide](docs/launch.md).
+- **Free limits:** [Groq lists](https://console.groq.com/docs/rate-limits) 10 requests and 8,000 tokens a minute, and 100 requests and 200,000 tokens a day. PieBook needs up to about 140,000 tokens every 66 hours. It waits when the host says to slow down, so a full run takes 20 to 40 minutes.
+- **Upgrading** is a change of settings. The same model costs $0.33 per million tokens in and $0.71 out, or about $1 a month at PieBook's current pace.
+- **Backup:** Cloudflare Workers AI offers the same model, free for 10,000 "neurons" a day.
+
 Without AI, the worker still sends official figures to the moderators and refreshes headlines. It can't write news stories or fix the ones moderators send back. Pick a model that is good at JSON output.
 
 ## Tests
@@ -95,6 +117,7 @@ GitHub Actions runs all of these, plus the mobile type check, on every push to `
 - [x] **M7** News-site redesign, sections, search, password reset, fairer duplicate checks
 - [x] **M8** Moderators, feedback, and resubmission by the AI and by reporters
 - [x] **M9** More official data sources, Global Voices articles
+- [x] **M10** Share cards
 - [ ] **Launch** See the [launch guide](docs/launch.md)
 - [ ] Ideas: several AI reporters, comments, email digest, dark mode, more languages
 

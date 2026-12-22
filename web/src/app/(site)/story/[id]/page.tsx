@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import CopyLink from "@/components/CopyLink";
+import ShareButton from "@/components/ShareButton";
 import FigureBlock from "@/components/FigureBlock";
 import { Kicker, SectionHeading, StoryCard, StoryVotes } from "@/components/StoryCard";
 import { getCurrentUser, isStaff } from "@/lib/auth";
@@ -23,11 +23,14 @@ async function load(params: Promise<{ id: string }>) {
 
 export async function generateMetadata({ params }: PageProps<"/story/[id]">): Promise<Metadata> {
   const story = await load(params);
+  // X, Facebook and messaging apps show the figure when someone posts the link.
+  const card = story.figure ? [{ url: `/card/${story.id}/wide.png`, width: 1200, height: 630, alt: `Figure: ${story.title}` }] : undefined;
   return {
     title: story.title,
     description: story.summary,
     alternates: { canonical: `/story/${story.id}` },
-    openGraph: { type: "article", title: story.title, description: story.summary, publishedTime: story.published_at, section: story.topic },
+    openGraph: { type: "article", title: story.title, description: story.summary, publishedTime: story.published_at, section: story.topic, images: card },
+    twitter: { card: "summary_large_image", images: card },
     robots: story.is_sample ? { index: false } : undefined,
   };
 }
@@ -69,7 +72,7 @@ async function StoryBody({ params }: { params: Promise<{ id: string }> }) {
           </div>
           <div className="flex items-center gap-3">
             <StoryVotes story={story} votes={votes} invite />
-            <CopyLink />
+            {story.figure && <ShareButton id={story.id} title={story.title} labelled />}
           </div>
         </div>
 

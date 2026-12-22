@@ -3,6 +3,7 @@ import { useCallback } from "react";
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Kicker from "@/components/Kicker";
 import Figure from "@/components/Figure";
+import ShareCard from "@/components/ShareCard";
 import Votes from "@/components/Votes";
 import { getStory, useLoad } from "@/lib/api";
 import { colors, serif, ui } from "@/lib/theme";
@@ -48,7 +49,10 @@ export default function StoryScreen() {
         </View>
       )}
       <Text style={ui.body}>{s.summary}</Text>
-      <Votes story={s} />
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+        <Votes story={s} />
+        <ShareCard story={s} />
+      </View>
       {s.checked_by && (
         <View style={ui.section}>
           <Text style={styles.small}>How this was checked</Text>

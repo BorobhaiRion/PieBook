@@ -1,7 +1,51 @@
 # Launch guide
 
-1. **Supabase:** create a project. In the SQL editor run the seven files in `supabase/migrations` in number order, **one at a time**. Don't run `seed.sql`: it adds made-up stories.
+## The free stack
+
+Limits read on 22 December 2026.
+
+| Part | Service | Free limit | What PieBook needs |
+|---|---|---|---|
+| Database and sign-in | [Supabase](https://supabase.com/pricing) | 500 MB, 5 GB of data out a month, 50,000 active users a month | About 9 KB a story, so roughly 50,000 stories |
+| Website | [Vercel Hobby](https://vercel.com/docs/plans/hobby) | 100 GB of transfer and 1 million requests a month. [Personal or non-commercial use only](https://vercel.com/legal/terms) | About 20 KB a page, plus scripts and fonts |
+| Worker | [GitHub Actions](https://docs.github.com/en/billing/concepts/product-billing/github-actions) | $12 of computing a month for private repos, about 2,000 minutes | About 1,200 minutes |
+| AI | [Groq](https://console.groq.com/docs/rate-limits) | 200,000 tokens a day | Up to 140,000 every 66 hours |
+| Emails | [Resend](https://resend.com/pricing) | 100 a day, 3,000 a month | One for each sign-up or password reset |
+
+**Why Supabase:** PieBook's sign-in, roles and publishing rules are built on it. [Neon](https://neon.com/pricing) has a larger free database (1 GB) and never pauses, but moving would mean rebuilding sign-in and the API layer. Its data limit is the same 5 GB.
+
+### Weak spots of the free plan
+
+- **Data out.** The front page reads about 110 KB from the database per visit before compression, so 5 GB is roughly 45,000 front-page visits a month. Caching pages for a few minutes removes most of this.
+- **No backups.** Supabase includes them only from Pro. Make your own copy every week.
+- **Pausing.** Free projects pause after a week without activity. The hourly worker keeps PieBook active, so keep it switched on.
+- **Emails.** Supabase's own sender allows 2 an hour, so connect Resend before inviting anyone.
+
+### When to pay
+
+| When | Change | Cost |
+|---|---|---|
+| Ads, subscriptions or other income | Vercel Pro | $20 a month per developer |
+| Supabase usage above 80% of a limit, or accounts you can't afford to lose | Supabase Pro: 8 GB, 250 GB out, daily backups | From $25 a month |
+| More than 100 emails a day | Resend Pro | $20 a month |
+| Groq's daily limit is reached often | Groq's paid plan | About $1 a month at today's pace |
+
+## Steps
+
+1. **Supabase:** create a project. Create the tables in the SQL editor, in two parts. Each command copies one part; paste it into a new query and press Run before copying the next.
+   ```powershell
+   Get-ChildItem supabase/migrations/000[1-5]*.sql | Get-Content -Raw -Encoding UTF8 | Set-Clipboard
+   ```
+   ```powershell
+   Get-ChildItem supabase/migrations/000[6-8]*.sql | Get-Content -Raw -Encoding UTF8 | Set-Clipboard
+   ```
+   They must be separate, because the second part uses names that Postgres only accepts once the first is saved. Don't run `seed.sql`: it adds made-up stories.
+   Then put the project's address and keys in `web/.env.live` (Git ignores it) and check that it works and is locked down:
+   ```powershell
+   npm run check-live --prefix tools/local-backend
+   ```
 2. **Website:** import the repo in Vercel with `web` as the root directory and add the settings from `web/.env.example`. If you use your own domain, set `NEXT_PUBLIC_SITE_URL` to it. Keep `SUPABASE_SERVICE_ROLE_KEY` secret: it bypasses every rule.
+   After the first deploy, paste a story link into a private post on X or Facebook and check that the figure appears.
 3. **Sign-in emails:** in Supabase → Authentication → URL Configuration, set the Site URL to your site and add `https://your-site/auth/callback` as a redirect URL. Sign-up and password reset both use this. Supabase's built-in email is only for testing, so connect your own email service.
 4. **Make yourself admin:** sign up on the site, then run:
    ```sql
@@ -9,7 +53,7 @@
    where id = (select id from auth.users where email = 'you@example.com');
    ```
 5. **Choose moderators:** they sign up as normal, then you set their role to Moderator at `/admin`. Until you have one, you approve stories yourself.
-6. **Worker:** in GitHub → Settings → Secrets and variables → Actions, add the secrets `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`, optionally `GUARDIAN_API_KEY` and `AI_API_KEY`, and the variables `WORKER_ENABLED` = `true`, `AI_BASE_URL` and `AI_MODEL`. It runs every hour, which is free for public repos. A private repo would use up to about 750 of its monthly Actions minutes. GitHub pauses schedules in public repos after 60 days without activity.
+6. **Worker:** in GitHub → Settings → Secrets and variables → Actions, add the secrets `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`, optionally `GUARDIAN_API_KEY` and `AI_API_KEY`, and the variables `WORKER_ENABLED` = `true`, `AI_BASE_URL` and `AI_MODEL`. It runs every hour, which is free for public repos. A private repo includes about 2,000 minutes a month; the worker uses about 1,200 of them. GitHub pauses schedules in public repos after 60 days without activity.
 7. **License:** paste the official text into [`LICENSE`](../LICENSE).
 8. **News terms:** read [Sources](sources.md), then each outlet's RSS and API terms. Several limit commercial use, which matters once PieBook earns money.
 9. **App stores:** building and publishing needs an Expo account, plus paid Apple and Google developer accounts. Replace the placeholder icons in `mobile/assets` and settle the app ID `com.piebook.app`, which can't change after release.

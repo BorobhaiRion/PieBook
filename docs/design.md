@@ -41,6 +41,13 @@ Set once in `web/src/app/globals.css`, and repeated for the app in `mobile/src/l
 - **Forecasts** are dashed, orange and shaded, with a label and a note. They must never pass for reported facts.
 - **Everyone can read them:** each figure has a text label for screen readers, and story pages offer the data as a table.
 
+## Share cards
+
+- Same parts in the same order as a story: section, headline, what is measured, figure, source.
+- Always carry the source, the date and the forecast label, because a picture travels without its page.
+- Pies print their numbers in the labels, since a picture has no hover.
+- Long headlines get smaller type, then an ellipsis. Aim for under 90 characters.
+
 ## Words
 
 - Sentence case everywhere. No capitals for emphasis.

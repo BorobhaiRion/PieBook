@@ -11,6 +11,11 @@ def spoken(label: str) -> str:
     return f"{MONTHS[int(label[5:]) - 1]} {label[:4]}" if len(label) == 7 else label
 
 
+def spoken_date(iso: str) -> str:
+    """"2026-12-22T09:00:00Z" reads as "22 December 2026"."""
+    return f"{int(iso[8:10])} {spoken(iso[:7])}"
+
+
 def check_fresh(label: str, today: date) -> None:
     """Agencies retire datasets without removing them. Old numbers must not run as news."""
     if len(label) == 7:

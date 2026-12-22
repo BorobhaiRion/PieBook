@@ -9,7 +9,8 @@ import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const supabaseDir = path.join(here, "..", "..", "supabase");
 
-// Mirrors Supabase's roles, auth schema and default grants.
+// Mirrors Supabase's roles and auth schema, without its old automatic grants: the
+// migrations must say themselves who may use each table.
 const SUPABASE_BASE = `
   create role anon nologin;
   create role authenticated nologin;
@@ -30,9 +31,6 @@ const SUPABASE_BASE = `
   create function auth.role() returns text language sql stable as $$
     select nullif(current_setting('request.jwt.claim.role', true), '') $$;
   grant usage on schema public, auth, extensions to anon, authenticated, service_role;
-  alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
-  alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
-  alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
 `;
 
 export async function createDb({ dataDir, seed = false } = {}) {
