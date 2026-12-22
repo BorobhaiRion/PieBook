@@ -9,13 +9,13 @@ import { asUser } from "./db.mjs";
 import { startBackend } from "./server.mjs";
 
 const workerDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../worker");
-let be, ai, asked = [], slowDown = [];
+let be, ai, asked = [], slowDown = [], searches = [];
 
 const DRIVER = `
 import json
 from datetime import date, datetime, timedelta, timezone
 now = datetime.now(timezone.utc)
-from piebook import feeds, official, worldbank, pipeline
+from piebook import creative, feeds, official, worldbank, pipeline
 from piebook.ai import Ai
 from piebook.db import Db
 def item(n, title, text, hours=1):
@@ -29,15 +29,17 @@ feeds.fetch_feeds = lambda limit=15: ([
 ], [])
 feeds.fetch_guardian = lambda hours=66: []
 feeds.fetch_global_voices = lambda: []
+creative.wikipedia = lambda query: ["https://en.wikipedia.org/wiki/Homicide"]
+creative.fetch_text = lambda url: "Mosquitoes kill 760,000 people every year. Snakes kill 100,000 people a year. Dogs kill 59 000 people a year."
 first = date.today().year - 15
 official.STORIES = [("World Bank", lambda code=code: worldbank.make_story(code, [(str(first + i), 15 + 3 * i) for i in range(15)])) for code in worldbank.INDICATORS]
 db = Db()
-print(json.dumps([pipeline.run_headlines(db), pipeline.run_stories(db, Ai(db)), pipeline.run_revisions(db, Ai(db))]))
+print(json.dumps([pipeline.run_headlines(db), pipeline.run_stories(db, Ai(db)), pipeline.run_revisions(db, Ai(db)), pipeline.run_creative(db, Ai(db))]))
 `;
 
 const runWorker = (env = {}) => new Promise((resolve, reject) => {
   const p = spawn("python", ["-c", DRIVER], { cwd: workerDir, env: { ...process.env, PYTHONIOENCODING: "utf-8",
-    SUPABASE_URL: be.url, SUPABASE_SERVICE_ROLE_KEY: be.serviceKey, AI_BASE_URL: "", AI_MODEL: "", ...env } });
+    SUPABASE_URL: be.url, SUPABASE_SERVICE_ROLE_KEY: be.serviceKey, AI_BASE_URL: "", AI_MODEL: "", AI_SEARCH_MODEL: "", ...env } });
   let out = "", err = "";
   p.stdout.on("data", (d) => (out += d)); p.stderr.on("data", (d) => (err += d));
   p.on("exit", (c) => (c ? reject(new Error(err)) : resolve(JSON.parse(out))));
@@ -48,9 +50,24 @@ before(async () => {
   ai = createServer(async (req, res) => {
     let body = ""; for await (const c of req) body += c;
     if (slowDown.length) { res.writeHead(429, { "retry-after": slowDown.shift() }); return res.end("{}"); }
-    const { messages, model } = JSON.parse(body), user = JSON.parse(messages[1].content);
+    const { messages, model, tools } = JSON.parse(body), user = tools ? null : JSON.parse(messages[1].content);
+    if (tools) {
+      searches.push(model);
+      res.setHeader("content-type", "application/json");
+      return res.end(JSON.stringify({ choices: [{ message: { content: "done", executed_tools: [{ type: "browser_search", search_results: { results: [{ url: "https://ourworldindata.org/deadliest-animals" }] } }] } }], usage: { prompt_tokens: 1300, completion_tokens: 50 } }));
+    }
     asked.push({ model, auth: req.headers.authorization });
-    const answer = user.feedback
+    const fact = (label, value, quote) => ({ label, value, unit: "deaths per year", quote });
+    const answer = user.sentences
+      ? { facts: user.question.includes("unicorns") ? [fact("Unicorns", 7, "Unicorns kill 7 people a year")]
+          : [fact("Mosquitoes", 760000, "Mosquitoes kill 760,000 people every year"), fact("Snakes", 100000, "Snakes kill 100,000 people a year"), fact("Dogs", 59000, "Dogs kill 59 000 people a year"), fact("Humans", 61651610, "World 61,651,610 deaths")] }
+      : user.question && !user.facts
+      ? { possible: true, measure: "people killed per year", items: [{ name: "Mosquitoes" }, { name: "Humans", search: "homicides per year" }], searches: ["deadliest animals"] }
+      : user.question
+      ? user.title ? { passed: true, reasons: "Checked." }
+        : { figurable: true, chart: "auto", title: "Mosquitoes kill the most people", summary: "Estimates collected by Our World in Data.", x_title: "Animal", y_title: "Deaths per year",
+            rows: [{ x: "Mosquitoes", y: 760000 }, { x: "Snakes", y: 100000 }, { x: "Dogs", y: 59000 }], facts: [1, 2, 3] }
+      : user.feedback
       ? /impossible/.test(user.feedback) ? { figurable: false, reason: "The source does not say." }
         : { figurable: true, chart: "bar", topic: "Economy", title: `Fixed: ${user.story.title}`, summary: "Rewritten after the moderator's feedback.",
             x_title: "Year", y_title: "Amount", rows: /wrong/.test(user.feedback) ? [{ x: "2021", y: 12345 }, { x: "2022", y: 1 }] : user.story.rows }
@@ -126,6 +143,28 @@ test("waits when the AI host says to slow down, and stops when the day's limit i
   slowDown = ["3600"];
   const [, tired] = await runWorker(env);
   assert.deepEqual([tired.analyzed, tired.errors.filter((e) => /limit is used up/.test(e)).length], [0, 1]);
+});
+
+test("a creative prompt becomes a story with proven sources, and an unanswerable one fails with a reason", async () => {
+  const env = { AI_BASE_URL: `http://127.0.0.1:${ai.address().port}/v1`, AI_MODEL: "open-model" };
+  const add = (prompt, day) => be.db.query("insert into creative_prompts (prompt, run_on) values ($1, current_date + $2::int)", [prompt, day]);
+  await add("Which animals kill the most people?", 0);
+  await add("A question for next week, please", 7);
+  const creative = async (extra) => (await runWorker({ ...env, ...extra })).at(-1);
+
+  assert.equal(await creative(), null, "no searching without a model that can");
+  const done = await creative({ AI_SEARCH_MODEL: "search-model" });
+  assert.deepEqual([done.prompt, done.sources, searches], ["done", 3, ["search-model", "search-model"]]);
+  const { rows: [s] } = await be.db.query("select s.*, f.data, v.passed from stories s join figures f on f.story_id = s.id join verifications v on v.story_id = s.id where s.id = $1", [done.story]);
+  assert.deepEqual([s.status, s.topic, s.prompt, s.passed, s.data.length], ["pending_review", "Creative", "Which animals kill the most people?", true, 3]);
+  assert.ok(!s.source_excerpt.includes("61651610"), "a number whose sentence isn't on the page is dropped");
+  assert.equal(await creative({ AI_SEARCH_MODEL: "search-model" }), null, "next week's prompt waits");
+
+  await add("How many people do unicorns kill?", 0);
+  const failed = await creative({ AI_SEARCH_MODEL: "search-model" });
+  assert.equal(failed.prompt, "waiting");
+  assert.match(failed.errors[0], /Only 0 numbers could be confirmed/);
+  assert.equal(await creative({ AI_SEARCH_MODEL: "search-model" }), null, "tries again tomorrow, not now");
 });
 
 test("the monthly token limit stops AI calls", async () => {

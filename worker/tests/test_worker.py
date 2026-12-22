@@ -8,7 +8,7 @@ from datetime import date, datetime, timedelta, timezone
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "worker"))
 
-from piebook import analyze, feeds, official, pipeline, stats, worldbank  # noqa: E402
+from piebook import analyze, creative, feeds, official, pipeline, stats, web, worldbank  # noqa: E402
 from piebook import ai as ai_module  # noqa: E402
 from piebook.ai import Ai, AiUnavailable, _limit  # noqa: E402
 from piebook.figure import build_figure, chart_of, unsupported_claims  # noqa: E402
@@ -120,6 +120,75 @@ class Revising(unittest.TestCase):
             analyze.revise(self.Ai(), self.OLD)
         with self.assertRaisesRegex(analyze.CannotFix, "No product named"):
             analyze.revise(self.Ai(figurable=False, reason="No product named"), self.OLD)
+
+
+class Creative(unittest.TestCase):
+    def fact(self, **change):
+        return {"label": "Dogs", "value": 59000, "unit": "deaths", "year": "2023", "url": "https://who.int/rabies/",
+                "quote": "rabies causes an estimated 59,000 deaths each year", **change}
+
+    def test_only_facts_that_are_on_their_page(self):
+        page = "Worldwide, rabies causes an estimated\u00a059 000 deaths each year.\nSnakes kill 100,000 and mosquitoes 1.4 million people."
+        good = [self.fact(), self.fact(label="Mosquitoes", value=1400000, quote="mosquitoes 1.4 million people")]
+        bad = [self.fact(value=61651610), self.fact(quote="rabies causes about 59,000 deaths"), self.fact(value="59000"), {"label": "x"}, "text"]
+        self.assertEqual([f["value"] for f in creative.proven_facts({"facts": good + bad}, "https://who.int/r", page)], [59000, 1400000])
+
+    def test_passages_keep_numbers_with_their_subject(self):
+        page = "Cookies help us in 2026.\nMosquitoes are the deadliest. They kill 760,000 people a year. Buy our mug for 12 dollars.\n" + "Filler with 7 people here. " * 900
+        text = creative.passages(page, {"mosquitoes", "people", "kill"})
+        self.assertIn("Mosquitoes are the deadliest.\nThey kill 760,000 people a year.", text)
+        self.assertNotIn("Cookies", text)
+        self.assertLess(len(text), creative.PAGE_CHARACTERS + 200)
+
+    def test_tables_are_read_whole(self):
+        page = "Deadliest animals as of 2023\n| Animal | Humans killed per year\n| Mosquito | 760,000\n| Snake | 100,000\nOther text.\n| Menu | 1\n| Home | 2\n| Shop | 3"
+        text = creative.passages(page, {"animal", "humans", "killed"})
+        self.assertIn("| Snake | 100,000", text)
+        self.assertNotIn("Shop", text)
+        fact = {"label": "Snakes", "value": 100000, "quote": "| Snake | 100,000"}
+        self.assertEqual(len(creative.proven_facts({"facts": [fact]}, "https://x.org/", page)), 1)
+
+    def test_chooses_reliable_pages_and_skips_the_rest(self):
+        found = [["https://blog.example/a", "https://www.who.int/x", "https://notwho.int.evil.example/", "https://x.org/a.pdf"], ["https://en.wikipedia.org/wiki/A", "https://www.youtube.com/1", "http://plain.example/"]]
+        self.assertEqual(creative.choose(found, {"https://blog.example/a"}, 5), ["https://en.wikipedia.org/wiki/A", "https://www.who.int/x", "https://notwho.int.evil.example/"])
+
+    def test_searching_has_a_hard_limit(self):
+        class Ai:
+            search_tokens = 0
+
+            def search(self, *_):
+                return ["web"]
+
+        ai, original = Ai(), creative.wikipedia
+        creative.wikipedia = lambda query: ["wikipedia"]
+        try:
+            self.assertEqual(creative.find(ai, "q"), ["web"])
+            ai.search_tokens = creative.SEARCH_TOKENS
+            self.assertEqual(creative.find(ai, "q"), ["wikipedia"])
+        finally:
+            creative.wikipedia = original
+
+    def test_never_reads_internal_addresses(self):
+        for url in ("http://example.com/", "https://localhost/", "https://127.0.0.1/", "https://169.254.169.254/latest", "https://10.0.0.1/", "https://[::1]/",
+                    "https://a@example.com/", "https://example.com:8443/", "file:///etc/passwd"):
+            self.assertFalse(web.is_public(url), url)
+
+    def test_reads_text_from_html(self):
+        html = "<nav>Menu</nav><script>var a = 1;</script><h1>Rabies</h1><p>Kills <b>59&nbsp;000</b> people.</p><table><tr>\n<td><p>Dogs</p></td>\n<td>5</td></tr></table>"
+        self.assertEqual(web.html_to_text(html), "Rabies\nKills 59 000 people.\n| Dogs | 5")
+
+    def test_story_uses_only_the_chosen_facts(self):
+        facts = [self.fact(), self.fact(label="Snakes", value=100000, quote="Snakes kill 100,000"), self.fact(label="Hippos", value=500, quote="Hippos kill 500"),
+                 self.fact(label="All deaths", value=61651610, quote="World 61,651,610")]
+        answer = {"figurable": True, "chart": "log", "title": "Snakes kill more people than dogs", "summary": "WHO estimates how many people animals kill each year.",
+                  "x_title": "Animal", "y_title": "Deaths per year", "rows": [{"x": "Snakes", "y": 100000}, {"x": "Dogs", "y": 59000}, {"x": "Hippos", "y": 500}], "facts": [1, 2, 3]}
+        story = creative.to_story(answer, facts)
+        self.assertEqual([s["label"] for s in story["sources"]], ["Dogs", "Snakes", "Hippos"])
+        self.assertNotIn("61651610", story["excerpt"])
+        for change, reason in (({"rows": answer["rows"][:2]}, "Fewer than 3"), ({"rows": answer["rows"] + [{"x": "Lions", "y": 250}]}, "not in the facts"),
+                               ({"figurable": False, "reason": "No rates found"}, "No rates found")):
+            with self.assertRaisesRegex(ValueError, reason):
+                creative.to_story({**answer, **change}, facts)
 
 
 class Connection(unittest.TestCase):

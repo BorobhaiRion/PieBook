@@ -2635,5 +2635,190 @@
    ],
    "is_prediction": false
   }
+ },
+ {
+  "name": "auto: huge gaps get a log scale",
+  "chart": "auto",
+  "rows": [
+   {
+    "x": "Mosquitoes",
+    "y": 760000
+   },
+   {
+    "x": "Humans",
+    "y": 419927
+   },
+   {
+    "x": "Snakes",
+    "y": 100000
+   },
+   {
+    "x": "Hippos",
+    "y": 500
+   }
+  ],
+  "x_title": "Animal",
+  "y_title": "Deaths per year",
+  "expected": {
+   "kind": "comparison",
+   "chart_spec": {
+    "encoding": {
+     "y": {
+      "field": "x",
+      "type": "nominal",
+      "title": "Animal",
+      "sort": null
+     },
+     "x": {
+      "field": "y",
+      "type": "quantitative",
+      "title": "Deaths per year (each step is 10 times more)",
+      "scale": {
+       "type": "log",
+       "domain": [
+        100,
+        1000000
+       ]
+      },
+      "axis": {
+       "values": [
+        100,
+        1000,
+        10000,
+        100000,
+        1000000
+       ],
+       "format": "~s"
+      }
+     }
+    },
+    "layer": [
+     {
+      "mark": {
+       "type": "point",
+       "size": 130,
+       "tooltip": true
+      }
+     },
+     {
+      "mark": {
+       "type": "text",
+       "align": "left",
+       "dx": 11
+      },
+      "encoding": {
+       "text": {
+        "field": "y",
+        "type": "quantitative",
+        "format": ",~r"
+       }
+      }
+     }
+    ]
+   },
+   "data": [
+    {
+     "x": "Mosquitoes",
+     "y": 760000
+    },
+    {
+     "x": "Humans",
+     "y": 419927
+    },
+    {
+     "x": "Snakes",
+     "y": 100000
+    },
+    {
+     "x": "Hippos",
+     "y": 500
+    }
+   ],
+   "is_prediction": false
+  }
+ },
+ {
+  "name": "log scale below one",
+  "chart": "log",
+  "rows": [
+   {
+    "x": "A",
+    "y": 0.02
+   },
+   {
+    "x": "B",
+    "y": 3
+   }
+  ],
+  "x_title": "Thing",
+  "y_title": "Rate",
+  "expected": {
+   "kind": "comparison",
+   "chart_spec": {
+    "encoding": {
+     "y": {
+      "field": "x",
+      "type": "nominal",
+      "title": "Thing",
+      "sort": null
+     },
+     "x": {
+      "field": "y",
+      "type": "quantitative",
+      "title": "Rate (each step is 10 times more)",
+      "scale": {
+       "type": "log",
+       "domain": [
+        0.01,
+        10
+       ]
+      },
+      "axis": {
+       "values": [
+        0.01,
+        0.1,
+        1,
+        10
+       ],
+       "format": "~s"
+      }
+     }
+    },
+    "layer": [
+     {
+      "mark": {
+       "type": "point",
+       "size": 130,
+       "tooltip": true
+      }
+     },
+     {
+      "mark": {
+       "type": "text",
+       "align": "left",
+       "dx": 11
+      },
+      "encoding": {
+       "text": {
+        "field": "y",
+        "type": "quantitative",
+        "format": ",~r"
+       }
+      }
+     }
+    ]
+   },
+   "data": [
+    {
+     "x": "A",
+     "y": 0.02
+    },
+    {
+     "x": "B",
+     "y": 3
+    }
+   ],
+   "is_prediction": false
+  }
  }
 ]

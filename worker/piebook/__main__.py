@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from . import feeds, official
 from .ai import Ai
 from .db import Db
-from .pipeline import HEADLINE_INTERVAL, STORY_INTERVAL, due, run_headlines, run_revisions, run_stories
+from .pipeline import HEADLINE_INTERVAL, STORY_INTERVAL, due, run_creative, run_headlines, run_revisions, run_stories
 
 parser = argparse.ArgumentParser(prog="piebook")
 parser.add_argument("--force", action="store_true", help="refresh headlines and look for stories now, whatever the schedule says")
@@ -34,6 +34,8 @@ else:
         ("revisions", lambda: run_revisions(db, ai), True),
         ("headlines", lambda: run_headlines(db), args.force or due(db, "headlines", HEADLINE_INTERVAL, now)),
         ("stories", lambda: run_stories(db, ai), args.force or due(db, "stories", STORY_INTERVAL, now)),
+        # Last, so the daily news always gets the AI first.
+        ("creative", lambda: run_creative(db, ai), True),
     ]
     failed = False
     for name, job, is_due in jobs:

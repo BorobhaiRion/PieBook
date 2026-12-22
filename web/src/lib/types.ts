@@ -27,6 +27,9 @@ export type Story = {
   by_ai: boolean;
   /** How the numbers were checked before a moderator approved the story. "editor": by the moderator alone. */
   checked_by: "official-data" | "ai" | "editor" | null;
+  /** Creative stories: the question a moderator asked, and the page behind each number. */
+  prompt: string | null;
+  sources: { url: string; label: string }[];
   figure: Figure | null;
   /** True for built-in demo content that is not real news. */
   is_sample?: boolean;

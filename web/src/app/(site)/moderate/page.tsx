@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import Chart from "@/components/Chart";
 import { NotConfigured } from "@/components/NotConfigured";
@@ -10,6 +9,7 @@ import { figureMeasure } from "@/lib/figure-text";
 import { supabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
 import type { Figure } from "@/lib/types";
+import ModerationTabs from "./ModerationTabs";
 import ReviewForm from "./ReviewForm";
 
 export const metadata: Metadata = { title: "Moderation" };
@@ -32,6 +32,9 @@ type Item = Omit<Figure, "id"> & {
   ai_error: string | null;
   check_passed: boolean | null;
   check_reasons: string | null;
+  prompt: string | null;
+  requested_by: string | null;
+  sources: { url: string; label: string; quote: string }[] | null;
 };
 
 export default function ModeratePage({ searchParams }: PageProps<"/moderate">) {
@@ -59,17 +62,7 @@ async function Portal({ searchParams }: Pick<PageProps<"/moderate">, "searchPara
 
   return (
     <>
-      <nav aria-label="Story lists" className="mb-8 flex gap-6 border-b border-rule">
-        {[
-          { href: "/moderate", label: `Waiting for review (${count(waiting.data.length)})`, here: !sentBack },
-          { href: "/moderate?tab=sent-back", label: `Being fixed (${count(fixing.data.length)})`, here: sentBack },
-        ].map((t) => (
-          <Link key={t.href} href={t.href} aria-current={t.here ? "page" : undefined}
-            className={`-mb-px flex min-h-11 items-center border-b-[3px] font-medium ${t.here ? "border-brand" : "border-transparent text-muted hover:border-neutral-300"}`}>
-            {t.label}
-          </Link>
-        ))}
-      </nav>
+      <ModerationTabs here={sentBack ? "fixing" : "waiting"} waiting={count(waiting.data.length)} fixing={count(fixing.data.length)} />
       {!items.length && (
         <p className="text-muted">{sentBack ? "No stories are being fixed." : "All caught up. New stories appear here before readers can see them."}</p>
       )}
@@ -91,16 +84,24 @@ function Submission({ story: s, sentBack, locked }: { story: Item; sentBack: boo
           {s.revision > 1 && `, version ${s.revision}`}
         </p>
         <p className="mt-3 leading-relaxed">{s.summary}</p>
+        {s.prompt && (
+          <p className="mt-4 border-l-4 border-brand bg-wash px-4 py-3 text-sm">
+            <span className="block font-semibold">Prompt from {s.requested_by ?? "a former moderator"}</span>
+            {s.prompt}
+          </p>
+        )}
+        {s.sources ? <Evidence sources={s.sources} /> : <>
         <p className="mt-3 text-sm break-words">
           <a href={s.source_url} target="_blank" rel="noopener noreferrer nofollow" className="link">{s.source_url}</a>
         </p>
         <p className="mt-1 text-sm text-muted">{s.source_trusted ? "Trusted source" : "This source is not on the trusted list. Check it with extra care."}</p>
+        </>}
         {s.check_reasons && (
           <p className={`mt-4 border-l-4 px-4 py-3 text-sm ${s.check_passed ? "border-green-600 bg-green-50 text-green-950" : "border-amber-500 bg-amber-50 text-amber-950"}`}>
             <span className="font-semibold">{s.check_passed ? "Automatic check passed." : "Automatic check needs your eyes."}</span> {s.check_reasons}
           </p>
         )}
-        {s.source_excerpt && (
+        {s.source_excerpt && !s.sources && (
           <details className="mt-4 border-y border-rule text-sm">
             <summary className="flex min-h-11 cursor-pointer items-center font-semibold">Text from the source</summary>
             <blockquote className="max-h-60 overflow-y-auto pb-3 whitespace-pre-wrap">{s.source_excerpt}</blockquote>
@@ -137,12 +138,28 @@ function Submission({ story: s, sentBack, locked }: { story: Item; sentBack: boo
           <p className="text-sm text-amber-950"><span className="font-semibold">The AI couldn&apos;t fix this:</span> {s.ai_error}</p>
         )}
         {locked
-          ? <p className="text-sm">This is your own story, so another moderator has to review it.</p>
+          ? <p className="text-sm">This is your own story or prompt, so another moderator has to review it.</p>
           : <ReviewForm id={s.id} revision={s.revision} decisions={sentBack ? ["publish", "reject"] : ["publish", "changes", "reject"]} labels={sentBack ? { publish: "Publish as it is" } : undefined} />}
       </div>
     </article>
   );
 }
+
+/** A creative story's numbers, each with the sentence it was read in. */
+const Evidence = ({ sources }: { sources: NonNullable<Item["sources"]> }) => (
+  <div className="mt-4 text-sm">
+    <h3 className="text-lg font-bold">Check each number</h3>
+    <ul>
+      {sources.map((s, i) => (
+        <li key={i} className="border-t border-rule py-3">
+          <p className="font-semibold">{s.label}</p>
+          <blockquote className="mt-1">“{s.quote}”</blockquote>
+          <a href={s.url} target="_blank" rel="noopener noreferrer nofollow" className="link break-all">{s.url}</a>
+        </li>
+      ))}
+    </ul>
+  </div>
+);
 
 /** Whose move it is while a story is being fixed. */
 function Turn({ story: s }: { story: Item }) {

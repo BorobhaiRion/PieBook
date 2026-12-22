@@ -5,7 +5,7 @@ import { useActionState, useMemo, useState } from "react";
 import Chart from "@/components/Chart";
 import { buildFigure, chartOf, parseRows, type ChartType } from "@/lib/figure";
 import { figureMeasure } from "@/lib/figure-text";
-import { TOPICS } from "@/lib/topics";
+import { FILING_TOPICS } from "@/lib/topics";
 import type { Figure } from "@/lib/types";
 import { submitStory, type SubmitState } from "./actions";
 
@@ -26,6 +26,7 @@ const CHARTS: Record<Choice, { label: string; hint: string }> = {
   heatmap: { label: "Heatmap", hint: "Many groups at once" },
   histogram: { label: "Histogram", hint: "How values are spread" },
   timeline: { label: "Timeline", hint: "When things start and end" },
+  log: { label: "Huge gaps", hint: "From tiny to enormous" },
   forecast: { label: "Forecast", hint: "Trend plus projection" },
 };
 
@@ -105,7 +106,7 @@ export default function SubmitForm({ storyId, draft = EMPTY }: { storyId?: numbe
           Section
           <select {...bind("topic")} required>
             <option value="" disabled>Choose a section</option>
-            {TOPICS.map((t) => <option key={t.slug}>{t.name}</option>)}
+            {FILING_TOPICS.map((t) => <option key={t.slug}>{t.name}</option>)}
           </select>
         </label>
         <label className="flex flex-col gap-1 text-sm font-medium">

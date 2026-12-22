@@ -9,7 +9,7 @@ from datetime import date, timedelta
 KIND = {
     "line": "time_series", "area": "time_series", "column": "time_series", "timeline": "time_series",
     "bar": "comparison", "stacked": "comparison", "dumbbell": "comparison", "scatter": "comparison",
-    "heatmap": "comparison", "histogram": "comparison", "pie": "direct_numbers", "forecast": "forecast",
+    "heatmap": "comparison", "histogram": "comparison", "log": "comparison", "pie": "direct_numbers", "forecast": "forecast",
 }
 MIN_FORECAST_POINTS = 6
 MAX_ROWS = 300
@@ -39,6 +39,14 @@ def _is_whole(rows, unit: str) -> bool:
     return "%" in unit and all(r["y"] > 0 for r in rows) and abs(sum(r["y"] for r in rows) - 100) <= 2
 
 
+def _is_huge_gap(rows) -> bool:
+    """Is the largest over 100 times the smallest? Normal bars would hide the small ones."""
+    return all(r["y"] > 0 for r in rows) and max(r["y"] for r in rows) >= 100 * min(r["y"] for r in rows)
+
+
+LOG_NOTE = " (each step is 10 times more)"
+
+
 def recommend(rows: list[dict], unit: str) -> str:
     """Picks the figure that shows this data best. Same rules as recommend() in figure.ts."""
     if any("start" in r for r in rows):
@@ -52,7 +60,9 @@ def recommend(rows: list[dict], unit: str) -> str:
             return "column" if len(labels) <= 3 else "line"
         if len(rows) <= 6 and _is_whole(rows, unit):
             return "pie"
-        return "histogram" if len(rows) > 25 else "bar"
+        if len(rows) > 25:
+            return "histogram"
+        return "log" if _is_huge_gap(rows) else "bar"
     if len(series) > MAX_GROUPS or (not time and len(series) > 2 and len(labels) * len(series) > 24):
         return "heatmap"
     if time:
@@ -147,6 +157,21 @@ def build_figure(chart: str, rows: list[dict], x_title: str, y_title: str) -> di
         })
     if chart == "bar":
         return done({"mark": bar, "encoding": {"y": by_name, "x": amount, **({"color": color, "yOffset": {"field": "series"}} if series else {})}})
+    if chart == "log":
+        need(not series and all(r["y"] > 0 for r in rows), "Huge-gap figures need numbers above zero and no groups")
+        low = math.floor(math.log10(min(r["y"] for r in rows)))
+        high = max(low + 1, math.ceil(math.log10(max(r["y"] for r in rows))))
+        steps = [10**p if p >= 0 else float(f"1e{p}") for p in range(low, high + 1)]
+        return done({
+            "encoding": {
+                "y": by_name,
+                "x": {**amount, "title": y_title + LOG_NOTE, "scale": {"type": "log", "domain": [steps[0], steps[-1]]}, "axis": {"values": steps, "format": "~s"}},
+            },
+            "layer": [
+                {"mark": {"type": "point", "size": 130, "tooltip": True}},
+                {"mark": {"type": "text", "align": "left", "dx": 11}, "encoding": {"text": {"field": "y", "type": "quantitative", "format": ",~r"}}},
+            ],
+        })
     if chart == "stacked":
         need(positive and len(series) >= 2, "Stacked figures need at least 2 groups and no negative numbers")
         return done({"mark": bar, "encoding": {"y": by_name, "x": {**amount, "stack": "zero"}, "color": color}})
@@ -195,6 +220,8 @@ def chart_of(kind: str, spec: dict) -> str:
         return "pie"
     if "x2" in e:
         return "timeline"
+    if "layer" in spec and x.get("scale", {}).get("type") == "log":
+        return "log"
     if "layer" in spec:
         return "scatter" if x.get("type") == y.get("type") == "quantitative" else "dumbbell"
     if mark in ("rect", "area"):

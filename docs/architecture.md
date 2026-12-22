@@ -63,6 +63,23 @@
 
 `checked_by` records how the numbers were checked (`official-data`, `ai`, or `editor` when only the moderator did), and the story page shows it.
 
+## Creative stories
+
+A moderator or admin books a question at `/moderate/prompts`. The database allows **at most 2 in any 5 days, and 1 a day** (`creative_limit()` in `0010_creative.sql`). Failed and cancelled prompts don't count. Moderators can change their own waiting prompts; admins can change any, and swap two days.
+
+On its day, `worker/piebook/creative.py` answers it after the daily news is done:
+
+1. **Plan.** The main model decides the measure, what it means for each item, and what to search for.
+2. **Search.** Up to 2 Wikipedia lookups and 2 web searches look for pages that cover everything, then up to 5 more look for single items that are still missing. Its answers are capped so it can't open pages, because browsing by itself used over 200,000 tokens for one question in testing. After 40,000 tokens on one question, only Wikipedia is searched, which costs nothing.
+3. **Read.** The worker opens the pages itself, reliable sites first, and keeps the sentences with numbers about the subject. The search model picks facts from them.
+4. **Prove.** A fact counts only if its sentence is on that page, word for word, with the number in it.
+5. **Build.** The main model picks the facts that answer the question and makes the figure. It needs at least 3, and any number that isn't a proven fact is refused.
+6. **Check, then moderate.** Moderators see each number with its sentence and link. They can't approve their own prompts; admins can.
+
+If it fails, it tries once more the next day and then says why. Only `https` pages on the open internet are read, and every redirect is checked again. Creative work has its own token count, so it can't use up the news budget.
+
+**To loosen the limit,** replace `creative_limit()` in a new migration. **To let reporters ask,** change the `is_staff()` checks in `request_creative()`, `creative_calendar()` and `creative_prompt_list()`.
+
 ## How long stories stay
 
 - A story is live for **24 hours from approval**. Approving it again after changes starts a new 24 hours.
@@ -96,6 +113,8 @@ A straight line fitted to the past, with a 95% prediction band. It needs 6 or mo
 | `figures` | Vega-Lite chart description and its data |
 | `sources` | Outlets by web address, and whether each is trusted |
 | `verifications` | Every automatic check, with reasons |
+| `creative_prompts` | Questions for the AI, their day and how they went |
+| `story_sources` | The page and sentence behind each number of a creative story |
 | `reviews` | Every moderator decision, the feedback, and the version it was about |
 | `votes` | One per reader and story. Private; only the total is public |
 | `reporter_applications` | Requests to become a reporter |

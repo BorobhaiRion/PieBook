@@ -9,7 +9,11 @@ export const TOPICS = [
   { name: "Science & tech", slug: "science", short: "Science" },
   { name: "Society", slug: "society", short: "Society" },
   { name: "Sport", slug: "sport", short: "Sport" },
+  { name: "Creative", slug: "creative", short: "Creative" },
 ] as const;
+
+/** Sections a reporter can file under. Creative stories only come from moderators' prompts. */
+export const FILING_TOPICS = TOPICS.filter((t) => t.name !== "Creative");
 
 export type Topic = (typeof TOPICS)[number]["name"];
 

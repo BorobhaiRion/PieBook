@@ -50,6 +50,10 @@ test("a finished figure can be edited again without losing anything", () => {
   const cases = [
     ["line", "2021, 40\n2022, 52.5"], ["bar", "Dhaka, Bangladesh; 5; Men\nDhaka, Bangladesh; 6; Women"], ["pie", "A, 1\nB, 2"],
     ["forecast", "2016, 1\n2017, 2\n2018, 4\n2019, 5\n2020, 7\n2021, 8"],
+    ["area", "2021, 4, A\n2022, 5, A\n2021, 2, B\n2022, 3, B"], ["column", "2021, 4\n2022, 5"], ["stacked", "X, 4, A\nX, 5, B"],
+    ["dumbbell", "X, 4, 2020\nX, 5, 2025\nY, 1, 2020\nY, 2, 2025"], ["heatmap", "X, 4, A\nX, 5, B"], ["scatter", "P, 1, 2\nQ, 3, 4, North"],
+    ["histogram", Array.from({ length: 11 }, (_, n) => `T${n}, ${n}`).join("\n")], ["timeline", "One, 2024, 2025-02\nTwo, 2025-01-05, 2025-01-09, Late"],
+    ["log", "X, 4\nY, 90000"],
   ] as const;
   for (const [chart, rows] of cases) {
     const figure = buildFigure(chart, parseRows(rows, chart), "Label", "Amount (USD)");

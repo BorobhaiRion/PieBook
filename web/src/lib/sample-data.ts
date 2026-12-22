@@ -19,6 +19,8 @@ export const sampleStories: Story[] = [
     topic: "Society",
     by_ai: true,
     checked_by: null,
+    prompt: null,
+    sources: [],
     figure: {
       id: 1,
       kind: "time_series",
@@ -51,6 +53,8 @@ export const sampleStories: Story[] = [
     topic: "Society",
     by_ai: true,
     checked_by: null,
+    prompt: null,
+    sources: [],
     figure: {
       id: 2,
       kind: "direct_numbers",
@@ -85,6 +89,8 @@ export const sampleStories: Story[] = [
     topic: "Society",
     by_ai: true,
     checked_by: null,
+    prompt: null,
+    sources: [],
     figure: {
       id: 3,
       kind: "forecast",
@@ -123,6 +129,8 @@ export const sampleStories: Story[] = [
     topic: "Society",
     by_ai: true,
     checked_by: null,
+    prompt: null,
+    sources: [],
     figure: {
       id: 4,
       kind: "comparison",

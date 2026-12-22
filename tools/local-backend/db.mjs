@@ -34,7 +34,7 @@ const SUPABASE_BASE = `
 `;
 
 export async function createDb({ dataDir, seed = false } = {}) {
-  const db = new PGlite({ dataDir, extensions: { pg_trgm } });
+  const db = new PGlite({ dataDir, extensions: { pg_trgm }, parsers: { 1082: (day) => day } /* dates as plain text, like Supabase */ });
   const { rows } = await db.query("select 1 from pg_roles where rolname = 'anon'");
   const isNew = rows.length === 0;
   if (isNew) await db.exec(SUPABASE_BASE);

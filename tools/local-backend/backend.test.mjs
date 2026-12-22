@@ -221,6 +221,80 @@ test("stories last 24 hours; the three most upvoted of the week stay longer", as
   assert.ok((await seen()).includes("renewed"), "approval starts a new 24 hours");
 });
 
+test("creative prompts: staff only, two in any five days, one a day", async () => {
+  const day = async (n) => (await be.db.query("select (current_date + $1::int)::text d", [n])).rows[0].d;
+  const ask = async (n, who = "mod", prompt = "Which animals kill the most people?") =>
+    rpc("request_creative", { p_prompt: prompt, p_day: n === null ? null : await day(n) }, users[who].token);
+  const list = async (who = "admin") => (await rpc("creative_prompt_list", {}, users[who].token)).body;
+  for (const who of ["rep", "reader"]) {
+    assert.equal((await ask(0, who)).status, 403, who);
+    assert.equal((await rpc("creative_prompt_list", {}, users[who].token)).status, 403, who);
+  }
+  assert.equal((await rpc("creative_calendar", { p_days: 21 }, users.mod.token)).body.length, 21);
+  assert.deepEqual((await rpc("creative_calendar", {}, users.reader.token)).body, []);
+  assert.equal((await ask(-1)).status, 400, "not in the past");
+  assert.equal((await ask(0, "mod", "too short")).status, 400);
+
+  assert.equal((await ask(0)).body, await day(0));
+  assert.match((await ask(0)).body.message, /That day is full\. The next free day is/);
+  assert.equal((await ask(null, "admin", "How tall are the tallest buildings?")).body, await day(1), "next free day");
+  for (const n of [2, 3, 4]) assert.equal((await ask(n)).status, 400, `day ${n} would make three in five`);
+  assert.equal((await ask(7)).status, 200);
+  assert.equal((await ask(null)).body, await day(5), "days 1, 5 and 7: never three in any five");
+  assert.equal((await ask(6)).status, 400);
+
+  // Changing days: moderators keep to free days, admins can swap.
+  const [first, second] = (await list()).filter((c) => c.status === "waiting");
+  assert.equal((await rpc("update_creative", { p_id: second.id, p_prompt: "Someone else's prompt, changed", p_day: second.run_on }, users.mod.token)).status, 403);
+  assert.equal((await rpc("update_creative", { p_id: first.id, p_prompt: first.prompt, p_day: second.run_on }, users.mod.token)).status, 400, "taken");
+  assert.equal((await rpc("update_creative", { p_id: second.id, p_prompt: second.prompt, p_day: first.run_on }, users.admin.token)).status, 204);
+  assert.equal((await list())[0].id, second.id, "moved to the front");
+
+  // The AI's side is closed to people, even admins.
+  for (const fn of ["next_creative_prompt", "creative_failed", "submit_creative"]) assert.equal((await rpc(fn, fn === "next_creative_prompt" ? {} : fn === "creative_failed" ? { p_id: 1, p_reason: "x" } : { p_prompt: 1, p_title: "x", p_summary: "x", p_excerpt: "x", p_kind: "comparison", p_spec: {}, p_data: [], p_sources: [] }, users.admin.token)).status, 403, fn);
+
+  // A failure waits a day, then gives up, and frees its day.
+  const next = async () => (await rpc("next_creative_prompt", {}, be.serviceKey)).body;
+  assert.equal((await next())[0].id, second.id);
+  assert.equal((await rpc("creative_failed", { p_id: second.id, p_reason: "Only 2 numbers found" }, be.serviceKey)).body, "waiting");
+  assert.deepEqual(await next(), [], "not twice on one day");
+  assert.equal((await rpc("cancel_creative", { p_id: first.id }, users.rep.token)).status, 400);
+  await be.db.query("update creative_prompts set last_attempt = now() - interval '1 day' where id = $1", [second.id]);
+  assert.equal((await rpc("creative_failed", { p_id: second.id, p_reason: "Only 2 numbers found" }, be.serviceKey)).body, "failed");
+  assert.equal((await list()).find((c) => c.id === second.id).error, "Only 2 numbers found");
+  assert.equal((await ask(0)).status, 200, "a failed prompt doesn't use up the limit");
+});
+
+test("creative stories carry their prompt and sources, and nobody approves their own prompt", async () => {
+  const [{ id, prompt }] = (await rpc("next_creative_prompt", {}, be.serviceKey)).body;
+  const sources = [{ url: "https://ourworldindata.org/deadliest-animals", label: "Mosquitoes", quote: "760,000 people" }, { url: "https://www.bbc.com/news/one", label: "Snakes", quote: "100,000" }];
+  const args = { p_prompt: id, p_title: "Mosquitoes kill the most people", p_summary: "A summary that is long enough here.", p_excerpt: "facts", p_kind: "comparison", p_spec: SPEC, p_data: [{ a: "x", b: 5 }], p_sources: sources };
+  assert.notEqual((await rpc("submit_creative", { ...args, p_sources: [{ ...sources[0], url: "javascript:alert(1)" }] }, be.serviceKey)).status, 200);
+  const { body: story_id } = await rpc("submit_creative", args, be.serviceKey);
+  assert.notEqual((await rpc("submit_creative", args, be.serviceKey)).status, 200, "one story per prompt");
+  await check(story_id);
+  assert.deepEqual((await call("GET", "/rest/v1/story_sources?select=url")).body, [], "hidden until approved");
+
+  const item = (await queue()).find((q) => q.id === story_id);
+  assert.deepEqual([item.prompt, item.is_own, item.sources.map((x) => x.quote)], [prompt, true, ["760,000 people", "100,000"]]);
+  assert.equal((await review(story_id, "publish")).status, 403, "the moderator asked for it");
+  assert.equal((await review(story_id, "changes", "Say where the numbers are from.", "admin")).status, 204);
+  assert.equal((await rpc("resubmit_ai_story", { p_story: story_id, ...story({ p_url: "https://www.bbc.com/news/one", p_title: "Mosquitoes are deadliest" }), p_topic: "Creative" }, be.serviceKey)).body, 2, "may share a page with another story");
+  assert.equal((await review(story_id, "publish", null, "admin")).status, 204);
+
+  const { body: [shown] } = await call("GET", `/rest/v1/stories?select=topic,prompt,story_sources(url,label)&id=eq.${story_id}`);
+  assert.deepEqual([shown.topic, shown.prompt, shown.story_sources.length], ["Creative", prompt, 2]);
+  assert.equal((await call("GET", "/rest/v1/story_sources?select=quote")).status, 403, "quotes are for moderators");
+  assert.equal((await call("GET", "/rest/v1/stories?select=requested_by")).status, 403);
+  assert.equal((await rpc("submit_story", story({ p_url: "https://npr.org/c", p_title: "Pretending to be creative", p_topic: "Creative" }), users.rep.token)).status, 400, "no ordinary story in Creative");
+});
+
+test("creative research doesn't use up the news budget", async () => {
+  const before = (await rpc("ai_tokens_this_month", {}, be.serviceKey)).body;
+  await call("POST", "/rest/v1/ai_usage", { purpose: "creative-search", model: "m", input_tokens: 90000, output_tokens: 1 }, be.serviceKey);
+  assert.equal((await rpc("ai_tokens_this_month", {}, be.serviceKey)).body, before);
+});
+
 test("tables give each role only what it needs", async () => {
   const { rows } = await be.db.query(`
     select r.rolname || ' ' || c.relname || ' ' || string_agg(p, ',' order by p) as line
@@ -229,9 +303,9 @@ test("tables give each role only what it needs", async () => {
        and (p <> 'DELETE' or has_table_privilege(r.rolname, c.oid, p))
      group by r.rolname, c.relname order by 1`);
   assert.deepEqual(rows.map((r) => r.line), [
-    "anon figures SELECT", "anon headlines SELECT", "anon profiles SELECT", "anon sources SELECT", "anon stories SELECT",
+    "anon figures SELECT", "anon headlines SELECT", "anon profiles SELECT", "anon sources SELECT", "anon stories SELECT", "anon story_sources SELECT",
     "authenticated figures SELECT", "authenticated headlines SELECT", "authenticated profiles SELECT,UPDATE",
-    "authenticated reporter_applications INSERT,SELECT", "authenticated sources SELECT", "authenticated stories SELECT",
+    "authenticated reporter_applications INSERT,SELECT", "authenticated sources SELECT", "authenticated stories SELECT", "authenticated story_sources SELECT",
     "authenticated verifications SELECT", "authenticated votes DELETE,INSERT,SELECT,UPDATE",
   ]);
 });

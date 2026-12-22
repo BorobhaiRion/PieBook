@@ -37,7 +37,7 @@ Limits read on 22 December 2026.
    Get-ChildItem supabase/migrations/000[1-5]*.sql | Get-Content -Raw -Encoding UTF8 | Set-Clipboard
    ```
    ```powershell
-   Get-ChildItem supabase/migrations/000[6-9]*.sql | Get-Content -Raw -Encoding UTF8 | Set-Clipboard
+   Get-ChildItem supabase/migrations/*.sql | Where-Object Name -ge '0006' | Get-Content -Raw -Encoding UTF8 | Set-Clipboard
    ```
    They must be separate, because the second part uses names that Postgres only accepts once the first is saved. Don't run `seed.sql`: it adds made-up stories.
    Then put the project's address and keys in `web/.env.live` (Git ignores it) and check that it works and is locked down:

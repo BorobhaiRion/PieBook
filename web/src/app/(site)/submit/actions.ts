@@ -6,7 +6,7 @@ import { canReport, requireUser } from "@/lib/auth";
 import { buildFigure, CHARTS, parseRows, type ChartType } from "@/lib/figure";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { TOPICS } from "@/lib/topics";
+import { FILING_TOPICS } from "@/lib/topics";
 import { verifyStory } from "@/lib/verify";
 
 export type SubmitState = {
@@ -30,7 +30,7 @@ export async function submitStory(_: SubmitState, form: FormData): Promise<Submi
   if (title.length < 8 || title.length > 200) return { error: "The title should be 8 to 200 characters." };
   if (summary.length < 20 || summary.length > 2000) return { error: "The summary should be 20 to 2000 characters." };
   const topic = text("topic");
-  if (!TOPICS.some((t) => t.name === topic)) return { error: "Choose a section." };
+  if (!FILING_TOPICS.some((t) => t.name === topic)) return { error: "Choose a section." };
   if (chart !== "auto" && !CHARTS.includes(chart)) return { error: "Choose a figure type." };
 
   let figure;

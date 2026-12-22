@@ -1,7 +1,7 @@
 """One worker run: fix sent-back stories, then headlines (every 6 hours) and new stories (every 24 hours)."""
 from datetime import datetime, timedelta, timezone
 
-from . import analyze, feeds, official
+from . import analyze, creative, feeds, official
 from .ai import AiUnavailable
 from .http import HttpError
 
@@ -63,6 +63,8 @@ def run_revisions(db, ai) -> dict | None:
         for old in sent_back:
             try:
                 story, item = analyze.revise(ai, old)
+                if old["topic"] == "Creative":
+                    story["topic"] = "Creative"  # keeps its section, whatever the model says
                 passed, reasons = analyze.verify(ai, item, story)
                 db.rpc("resubmit_ai_story", p_story=old["id"], **_fields(story))
                 db.rpc("record_verification", p_story=old["id"], p_verifier=ai.model, p_passed=passed, p_reasons=reasons)
@@ -76,6 +78,32 @@ def run_revisions(db, ai) -> dict | None:
                                 p_give_up=isinstance(e, analyze.CannotFix))
                 stats["handed_back"] += status == "pending_review"
     return _record(db, "revisions", work)
+
+
+def run_creative(db, ai) -> dict | None:
+    """Answers today's creative prompt. None when there isn't one."""
+    due = db.rpc("next_creative_prompt") if ai.configured and ai.search_model else []
+    if not due:
+        return None
+
+    def work(stats):
+        prompt = due[0]
+        try:
+            story = creative.make(ai, prompt["prompt"])
+            passed, reasons = creative.check(ai, prompt["prompt"], story)
+        except AiUnavailable as e:  # not the prompt's fault: try again next hour
+            stats["errors"].append(str(e))
+            return
+        except Exception as e:
+            stats["errors"].append(str(e) or type(e).__name__)
+            stats["prompt"] = db.rpc("creative_failed", p_id=prompt["id"], p_reason=str(e) or type(e).__name__)
+            return
+        f = story["figure"]
+        story_id = db.rpc("submit_creative", p_prompt=prompt["id"], p_title=story["title"], p_summary=story["summary"], p_excerpt=story["excerpt"],
+                          p_kind=f["kind"], p_spec=f["chart_spec"], p_data=f["data"], p_sources=story["sources"])
+        db.rpc("record_verification", p_story=story_id, p_verifier=ai.model, p_passed=passed, p_reasons=reasons)
+        stats.update(prompt="done", story=story_id, sources=len(story["sources"]))
+    return _record(db, "creative", work)
 
 
 def _recent(item: dict) -> bool:

@@ -50,6 +50,7 @@ Set once in `web/src/app/globals.css`, and repeated for the app in `mobile/src/l
 | Two numbers for each name | **Scatter** |
 | Starts and ends | **Timeline** (Gantt) |
 | How a total builds up | **Area**, chosen by hand or by the AI |
+| Amounts where the largest is over 100 times the smallest | **Huge gaps**: dots on a scale where each step is 10 times more, with the numbers printed |
 | 6 or more even steps with a clear trend | **Forecast**, chosen by hand or by the AI |
 
 Left out on purpose: maps (they need outside files, which stories may not load), 3D and gauges (hard to read truthfully), and two different scales on one figure (misleading).

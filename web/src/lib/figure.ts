@@ -12,7 +12,7 @@ export type Dot = { label: string; x: number; y: number; series?: string };
 export type Span = { x: string; start: string; end: string; series?: string };
 export type Row = Point | Dot | Span;
 
-export const CHARTS = ["line", "area", "column", "bar", "stacked", "dumbbell", "pie", "scatter", "heatmap", "histogram", "timeline", "forecast"] as const;
+export const CHARTS = ["line", "area", "column", "bar", "stacked", "dumbbell", "pie", "scatter", "heatmap", "histogram", "timeline", "forecast", "log"] as const;
 export type ChartType = (typeof CHARTS)[number];
 
 export type BuiltFigure = {
@@ -24,7 +24,7 @@ export type BuiltFigure = {
 
 const KIND: Record<ChartType, FigureKind> = {
   line: "time_series", area: "time_series", column: "time_series", timeline: "time_series",
-  bar: "comparison", stacked: "comparison", dumbbell: "comparison", scatter: "comparison", heatmap: "comparison", histogram: "comparison",
+  bar: "comparison", stacked: "comparison", dumbbell: "comparison", scatter: "comparison", heatmap: "comparison", histogram: "comparison", log: "comparison",
   pie: "direct_numbers", forecast: "forecast",
 };
 
@@ -92,6 +92,11 @@ function endOf(label: string): string {
 const isWhole = (rows: Point[], unit: string) =>
   unit.includes("%") && rows.every((r) => r.y > 0) && Math.abs(rows.reduce((t, r) => t + r.y, 0) - 100) <= 2;
 
+/** Is the largest over 100 times the smallest? Normal bars would hide the small ones. */
+const isHugeGap = (rows: Point[]) => rows.every((r) => r.y > 0) && Math.max(...rows.map((r) => r.y)) >= 100 * Math.min(...rows.map((r) => r.y));
+
+const LOG_NOTE = " (each step is 10 times more)";
+
 /** Picks the figure that shows this data best. The worker follows the same rules. */
 export function recommend(rows: Row[], unit: string): ChartType {
   if (rows.some((r) => "start" in r)) return "timeline";
@@ -104,7 +109,8 @@ export function recommend(rows: Row[], unit: string): ChartType {
   if (!series.length) {
     if (time) return labels.length <= 3 ? "column" : "line";
     if (points.length <= 6 && isWhole(points, unit)) return "pie";
-    return points.length > 25 ? "histogram" : "bar";
+    if (points.length > 25) return "histogram";
+    return isHugeGap(points) ? "log" : "bar";
   }
   if (series.length > MAX_GROUPS || (!time && series.length > 2 && labels.length * series.length > 24)) return "heatmap";
   if (time) return "line";
@@ -206,6 +212,23 @@ export function buildFigure(type: ChartType | "auto", rows: Row[], xTitle: strin
         mark: { type: "bar", tooltip: true },
         encoding: { y: byName, x: amount, ...(series.length && { color, yOffset: { field: "series" } }) },
       });
+    case "log": {
+      if (series.length) throw new Error("Huge-gap figures can't have groups.");
+      if (points.some((r) => r.y <= 0)) throw new Error("Huge-gap figures need numbers above zero.");
+      const from = Math.floor(Math.log10(Math.min(...points.map((r) => r.y))));
+      const to = Math.max(from + 1, Math.ceil(Math.log10(Math.max(...points.map((r) => r.y)))));
+      const steps = Array.from({ length: to - from + 1 }, (_, i) => Number(`1e${from + i}`));
+      return done({
+        encoding: {
+          y: byName,
+          x: { ...amount, title: yTitle + LOG_NOTE, scale: { type: "log", domain: [steps[0], steps[steps.length - 1]] }, axis: { values: steps, format: "~s" } },
+        },
+        layer: [
+          { mark: { type: "point", size: 130, tooltip: true } },
+          { mark: { type: "text", align: "left", dx: 11 }, encoding: { text: { field: "y", type: "quantitative", format: ",~r" } } },
+        ],
+      });
+    }
     case "stacked":
       needsGroups("Stacked figures");
       notNegative("Stacked figures");
@@ -258,6 +281,7 @@ export function chartOf(f: { kind: FigureKind; chart_spec: Record<string, unknow
   const mark = typeof spec.mark === "string" ? spec.mark : spec.mark?.type;
   if (e.theta) return "pie";
   if (e.x2) return "timeline";
+  if (spec.layer && (e.x as { scale?: { type?: string } } | undefined)?.scale?.type === "log") return "log";
   if (spec.layer) return e.x?.type === "quantitative" && e.y?.type === "quantitative" ? "scatter" : "dumbbell";
   if (mark === "rect") return "heatmap";
   if (mark === "area") return "area";
@@ -288,7 +312,7 @@ export function toForm(f: { kind: FigureKind; chart_spec: Record<string, unknown
     rows: cells.map((row) => row.join(sep)).join("\n"),
     x_title: counted ?? titleOf("x"),
     // A forecast's band is drawn first and carries the title on its lower edge.
-    y_title: titleOf("y") || titleOf("lo"),
+    y_title: (titleOf("y") || titleOf("lo")).replace(LOG_NOTE, ""),
   };
 }
 

@@ -18,11 +18,12 @@
 - **Story pages** with the figure, its data as a table, the source, and who checked it.
 - **Share cards:** every story figure becomes a picture for Instagram, X and Facebook. Posted links show the figure too.
 - **AI reporter** that looks for new stories every 24 hours and refreshes headlines every 6 hours.
-- **Twelve kinds of figure:** line, area, column, bar, stacked, before and after, pie, scatter, heatmap, histogram, timeline and forecast. "Best fit" picks one from the data.
+- **Thirteen kinds of figure:** line, area, column, bar, stacked, before and after, pie, scatter, heatmap, histogram, timeline, forecast and huge gaps. "Best fit" picks one from the data.
 - **Reporter tools:** live figure preview and a check against the source.
 - **Official numbers** from Eurostat, the European Central Bank, the US Geological Survey, Our World in Data and the World Bank. They need no key and no AI.
 - **Fresh by design:** a story stays up for 24 hours after approval. The three most upvoted can stay for up to 7 days.
 - **Moderation:** nothing goes live until a moderator approves it. They can send a story back with feedback; the AI or the reporter fixes and resubmits it.
+- **Creative stories:** a moderator asks a question, the AI researches it on the web, and the figure waits for approval with a source for every number. At most two in any five days.
 - **Mobile app** for iOS and Android with the same sections, figures and voting.
 
 ## Roles
@@ -71,6 +72,7 @@ AI is **off until you set it up**, and then works with any open-source model ser
 | `AI_BASE_URL` | The host's API address, usually ending in `/v1` |
 | `AI_MODEL` | The model's name at that host |
 | `AI_API_KEY` | Your key, if the host needs one |
+| `AI_SEARCH_MODEL` | Optional. The model that searches the web for creative stories. On Groq it is `openai/gpt-oss-20b` unless you choose another. Other hosts need one with a `browser_search` tool |
 | `AI_MONTHLY_TOKEN_LIMIT` | AI stops for the month after this many tokens. Default 1,000,000 |
 
 ### Recommended free start
@@ -120,6 +122,7 @@ GitHub Actions runs all of these, plus the mobile type check, on every push to `
 - [x] **M8** Moderators, feedback, and resubmission by the AI and by reporters
 - [x] **M9** More official data sources, Global Voices articles
 - [x] **M10** Share cards
+- [x] **M11** Daily news cycle, more kinds of figure, creative stories
 - [ ] **Launch** See the [launch guide](docs/launch.md)
 - [ ] Ideas: several AI reporters, comments, email digest, dark mode, more languages
 

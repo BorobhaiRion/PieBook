@@ -7,8 +7,9 @@ import { supabaseConfigured } from "./supabase/config";
 import type { Figure, Story } from "./types";
 
 const STORY_SELECT = `
-  id, title, summary, source_url, published_at, score, topic, checked_by,
+  id, title, summary, source_url, published_at, score, topic, checked_by, prompt,
   sources ( name ),
+  story_sources ( url, label ),
   profiles!stories_author_id_fkey ( display_name, role ),
   figures ( id, kind, chart_spec, data, is_prediction )
 `;
@@ -22,23 +23,36 @@ type Row = {
   score: number;
   topic: string;
   checked_by: Story["checked_by"];
+  prompt: string | null;
   sources: { name: string } | null;
+  story_sources: Story["sources"];
   profiles: { display_name: string; role: string } | null;
   figures: Figure[];
 };
+
+const site = (url: string) => new URL(url).hostname.replace(/^www\./, "");
+
+/** Creative stories mix several pages, so they name each site. */
+function sourceName(r: Row): string {
+  if (!r.story_sources.length) return r.sources?.name ?? site(r.source_url);
+  const sites = [...new Set(r.story_sources.map((s) => site(s.url)))];
+  return sites.length > 3 ? `${sites.slice(0, 2).join(", ")} and ${sites.length - 2} more` : sites.join(", ");
+}
 
 const toStory = (r: Row): Story => ({
   id: r.id,
   title: r.title,
   summary: r.summary,
   source_url: r.source_url,
-  source_name: r.sources?.name ?? new URL(r.source_url).hostname.replace(/^www\./, ""),
+  source_name: sourceName(r),
   author_name: r.profiles?.display_name ?? "Unknown",
   by_ai: r.profiles?.role === "ai_reporter",
   published_at: r.published_at,
   score: r.score,
   topic: r.topic,
   checked_by: r.checked_by,
+  prompt: r.prompt,
+  sources: r.story_sources,
   figure: r.figures[0] ?? null,
 });
 

@@ -28,6 +28,8 @@ export type Story = {
   topic: string;
   by_ai: boolean;
   checked_by: "official-data" | "ai" | "editor" | null;
+  prompt: string | null;
+  sources: { url: string; label: string }[];
   figure: { kind: "time_series" | "direct_numbers" | "forecast" | "comparison"; is_prediction: boolean } | null;
   is_sample?: boolean;
 };
@@ -45,7 +47,7 @@ async function get<T>(path: string): Promise<T> {
 /** The website's sections (web/src/lib/topics.ts). */
 export const SECTIONS = [
   ["", "Latest"], ["world", "World"], ["politics", "Politics"], ["conflict", "Conflict"], ["economy", "Economy"], ["climate", "Climate"],
-  ["health", "Health"], ["science", "Science"], ["society", "Society"], ["sport", "Sport"], ["forecasts", "Forecasts"],
+  ["health", "Health"], ["science", "Science"], ["society", "Society"], ["sport", "Sport"], ["creative", "Creative"], ["forecasts", "Forecasts"],
 ] as const;
 
 export const FEED_PAGE = 20;

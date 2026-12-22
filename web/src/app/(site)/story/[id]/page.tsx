@@ -41,6 +41,9 @@ const CHECKS = {
   editor: "A moderator compared the figure with its source and approved it.",
 };
 
+const CREATIVE_CHECK =
+  "PieBook AI searched the web to answer the question. Each number had to come with the sentence it was read in, and that sentence had to be on the page. A moderator then approved the figure.";
+
 export default function StoryPage({ params }: PageProps<"/story/[id]">) {
   return (
     <Suspense fallback={<p role="status" className="text-muted">Loading story…</p>}>
@@ -78,18 +81,31 @@ async function StoryBody({ params }: { params: Promise<{ id: string }> }) {
 
         <div className="mt-7"><FigureBlock story={story} height={400} full /></div>
         <p className="prose-news mt-8 max-w-[65ch]">{story.summary}</p>
+        {story.prompt && (
+          <p className="mt-6 max-w-[65ch] border-l-4 border-brand bg-wash px-4 py-3">
+            <span className="block text-sm font-semibold">Our newsroom asked</span>
+            {story.prompt}
+          </p>
+        )}
 
         <aside className="mt-10 grid gap-x-10 gap-y-6 border-t-2 border-ink pt-5 sm:grid-cols-2">
           <div>
             <h2 className="text-lg font-bold">Where the numbers come from</h2>
             <p className="mt-2 text-sm leading-relaxed">
-              <a href={story.source_url} target="_blank" rel="noopener noreferrer" className="link">Read the original at {story.source_name}</a>
+              {!story.sources.length && <a href={story.source_url} target="_blank" rel="noopener noreferrer" className="link">Read the original at {story.source_name}</a>}
             </p>
+            <ul className="text-sm">
+              {story.sources.map((s, i) => (
+                <li key={i} className="border-t border-rule py-2">
+                  {s.label}: <a href={s.url} target="_blank" rel="noopener noreferrer nofollow" className="link break-words">{new URL(s.url).hostname.replace(/^www\./, "")}</a>
+                </li>
+              ))}
+            </ul>
           </div>
           <div>
             <h2 className="text-lg font-bold">How this was checked</h2>
             <p className="mt-2 text-sm leading-relaxed">
-              {story.is_sample ? "This is demo content and was not checked." : story.checked_by ? CHECKS[story.checked_by] : "It was checked before publication."}{" "}
+              {story.is_sample ? "This is demo content and was not checked." : story.prompt ? CREATIVE_CHECK : story.checked_by ? CHECKS[story.checked_by] : "It was checked before publication."}{" "}
               <Link href="/about" className="link">Our standards</Link>
             </p>
           </div>

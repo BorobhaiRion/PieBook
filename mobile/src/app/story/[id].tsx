@@ -49,6 +49,12 @@ export default function StoryScreen() {
         </View>
       )}
       <Text style={ui.body}>{s.summary}</Text>
+      {s.prompt && (
+        <View style={{ backgroundColor: colors.wash, padding: 14, gap: 4 }}>
+          <Text style={ui.muted}>Our newsroom asked</Text>
+          <Text style={ui.body}>{s.prompt}</Text>
+        </View>
+      )}
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
         <Votes story={s} />
         <ShareCard story={s} />
@@ -56,12 +62,14 @@ export default function StoryScreen() {
       {s.checked_by && (
         <View style={ui.section}>
           <Text style={styles.small}>How this was checked</Text>
-          <Text style={ui.muted}>{CHECKS[s.checked_by]}</Text>
+          <Text style={ui.muted}>{s.prompt ? "Each number was found on the page linked below. A moderator then approved the figure." : CHECKS[s.checked_by]}</Text>
         </View>
       )}
-      <Pressable onPress={() => Linking.openURL(s.source_url)} accessibilityRole="link" style={styles.tap}>
-        <Text style={ui.link}>Read the original at {s.source_name}</Text>
-      </Pressable>
+      {(s.sources.length ? s.sources : [{ url: s.source_url, label: "" }]).map((source, i) => (
+        <Pressable key={i} onPress={() => Linking.openURL(source.url)} accessibilityRole="link" style={styles.tap}>
+          <Text style={ui.link}>{source.label ? `Source for ${source.label}` : `Read the original at ${s.source_name}`}</Text>
+        </Pressable>
+      ))}
     </ScrollView>
   );
 }
