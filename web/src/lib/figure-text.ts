@@ -38,6 +38,37 @@ export function figureTable(figure: Figure): { columns: string[]; rows: string[]
   };
 }
 
+const MONTH = /^\d{4}-\d{2}$/, DAY = /^\d{4}-\d{2}-\d{2}$/, WHEN = /^\d{4}(-(\d{2}(-\d{2})?|Q[1-4]))?$/;
+const PART = (from: number, to: number) => `+slice(datum.value, ${from}, ${to})`;
+const DATE = `utc(${PART(0, 4)}, ${PART(5, 7)} - 1, ${PART(8, 10)} || 1)`;
+
+/**
+ * The figure as it is drawn. Leaves out axis titles that only repeat what the labels say, like "Country"
+ * beside a list of countries, and writes "2024-12" as "Dec 2024". The stored figure keeps both.
+ */
+export function readableSpec(figure: Pick<Figure, "chart_spec" | "data">): Record<string, unknown> {
+  const spec = withoutMeasureTitle(figure.chart_spec) as Spec;
+  for (const [name, c] of channels(spec)) {
+    if (!["x", "y", "color"].includes(name) || !c.field || !["nominal", "ordinal"].includes(c.type ?? "")) continue;
+    const labels = figure.data.map((d) => String(d[c.field!] ?? ""));
+    // Bare numbers such as "18–24" still need their title.
+    if (labels.every((l) => /\p{L}{2}/u.test(l) || WHEN.test(l))) {
+      // Only off the drawing: the box that opens on hover still says "Year".
+      const guide = name === "color" ? "legend" : "axis", old = (c as Record<string, object | null | undefined>)[guide];
+      if (old !== null) (c as Record<string, object>)[guide] = { ...old, title: null };
+    }
+    if (name === "x" && labels.length) {
+      const format = labels.every((l) => MONTH.test(l)) ? "%b %Y" : labels.every((l) => DAY.test(l)) ? "%-d %b" : null;
+      if (format) (c as { axis?: object }).axis = { ...(c as { axis?: object }).axis, labelExpr: `utcFormat(${DATE}, '${format}')` };
+    }
+  }
+  // Dots on every point turn a long line into a string of beads. They stay unseen, and larger, so the pointer finds them easily.
+  const mark = (spec as { mark?: { type?: string; point?: unknown } }).mark;
+  const x = (spec.encoding?.x?.field ?? "") as string;
+  if (mark?.type === "line" && mark.point === true && new Set(figure.data.map((d) => d[x])).size > 24) mark.point = { opacity: 0, size: 250 };
+  return spec as Record<string, unknown>;
+}
+
 /** Moves the number axis's title out of the drawing, because the page prints it above the figure. */
 export function withoutMeasureTitle(spec: Record<string, unknown>): Record<string, unknown> {
   const copy = structuredClone(spec) as Spec;

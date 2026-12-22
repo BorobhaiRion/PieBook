@@ -16,6 +16,8 @@ PieBook should feel like a serious newspaper whose pictures are figures: white p
 | Headlines, story text | Source Serif 4 (in the app: Charter on iOS, the system serif on Android) |
 | Everything else | Libre Franklin (in the app: the system font) |
 
+Stories are set at 20 pixels on computers and 18 on phones, in lines of about 65 characters. Captions and bylines are 13 pixels, never smaller.
+
 Both are free to use. Next.js serves them from our own site, so readers' browsers don't contact Google.
 
 ## Colour
@@ -59,11 +61,23 @@ Left out on purpose: maps (they need outside files, which stories may not load),
 
 - **The headline says what happened** ("World inflation rises to 3.2% in 2025"). The line above the figure says what is measured and its unit. The source goes underneath.
 - **One theme** in `web/src/lib/chart-theme.ts` styles every figure. Reporters choose a type, never colours.
+- **No axis title that repeats its labels.** A list of countries doesn't need "Country" beside it, and years don't need "Year". Bare numbers such as age groups keep theirs. The data table always shows it.
+- **Dates are written out:** "Dec 2024", not "2024-12".
+- **Lines with more than 24 points have no dots.** They still answer to the pointer.
+- **Labels are about 12 pixels wherever they appear.** Each place on the site gets a drawing made for its width (`FRAMES` in `figure-image.ts`). `text-width.ts` holds the typeface's real letter widths, so names aren't cut short.
 - **Series colours** have a fixed order chosen to stay distinct for colour-blind readers. Don't reorder them.
 - **One measure, one colour.** Use several colours only to tell groups apart.
 - **Lines may start above zero; bars always start at zero.**
 - **Forecasts** are dashed, orange and shaded, with a label and a note. They must never pass for reported facts.
 - **Everyone can read them:** each figure has a text label for screen readers, and story pages offer the data as a table.
+
+## Finding your way
+
+- **The front page fills its width:** two story cards sit under the lead, next to the headlines.
+- **Cards line up.** Cards in a row share the same lines for headline, figure, summary and byline.
+- **The whole card opens the story.** Topic, writer, vote and share keep their own taps. The app's figures open their story too.
+- **The section bar stays.** The pie slides in as a way home once the big logo has scrolled off. On phones the bar fades where there is more to swipe to, and the current section moves into view.
+- **Every story leads to three more:** from its own section first.
 
 ## Motion
 

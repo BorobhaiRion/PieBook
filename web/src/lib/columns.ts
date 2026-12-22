@@ -4,7 +4,7 @@ import { missing, siteName } from "./stories";
 import { createPublicClient } from "./supabase/public";
 import { createClient } from "./supabase/server";
 import { supabaseConfigured } from "./supabase/config";
-import type { Column, Story, Writer } from "./types";
+import type { Column, Story } from "./types";
 
 type ListOptions = { handle?: string; limit?: number; offset?: number };
 
@@ -34,20 +34,11 @@ export const getColumn = cache(async (id: number): Promise<Column | null> => {
   return data;
 });
 
-/** A writer's page, as this reader sees it: whether they follow the writer is part of it. */
-export const getWriter = cache(async (handle: string): Promise<(Writer & { followers: number; following: boolean; is_me: boolean }) | null> => {
-  if (!supabaseConfigured) return null;
-  const { data, error } = await (await createClient()).rpc("writer", { p_handle: handle });
-  if (missing(error)) return null;
-  if (error) throw new Error(`Failed to load writer: ${error.message}`);
-  return data;
-});
-
 export const columnAddresses = async () => (await listColumns({ limit: 50 })).map(({ id, published_at }) => ({ id, published_at }));
 
 /** The parts a column shares with a story, so figures and share cards treat both alike. */
 export const asStory = (c: Column): Story => ({
   id: c.id, title: c.title, summary: c.intro, source_url: c.source_url, source_name: siteName(c.source_url),
-  author_name: c.writer.name, published_at: c.published_at, score: 0, topic: `Column by ${c.writer.name}`,
+  author_name: c.writer.name, author_handle: c.writer.handle, published_at: c.published_at, score: 0, topic: `Column by ${c.writer.name}`,
   by_ai: false, checked_by: "editor", prompt: null, sources: [], figure: c.figure, live: true,
 });

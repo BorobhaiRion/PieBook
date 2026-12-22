@@ -414,16 +414,89 @@ test("visitor counts: totals only, real pages only, for admins only", async () =
   await be.db.query("delete from page_views");
   const see = (p_path, p_source = "direct") => rpc("count_view", { p_path, p_source });
   const story = (await rpc("story_addresses", {})).body[0].id;
-  for (const p of ["/", "/", `/story/${story}`, "/story/99999", "/story/12abc", "/wp-login.php", "/random"]) assert.equal((await see(p)).status, 204, p);
+  for (const p of ["/", "/", `/story/${story}`, "/story/99999", "/story/12abc", "/wp-login.php", "/random", "/by/nobody", "/by/piebook-ai"]) assert.equal((await see(p)).status, 204, p);
   await see("/", "inside");
   await see("/", "<script>");
   const { rows } = await be.db.query("select page, source, views from page_views order by page, source");
   assert.deepEqual(rows, [
-    { page: "/", source: "direct", views: 2 }, { page: "/", source: "inside", views: 1 }, { page: `/story/${story}`, source: "direct", views: 1 }, { page: "other", source: "direct", views: 2 },
+    { page: "/", source: "direct", views: 2 }, { page: "/", source: "inside", views: 1 }, { page: "/by/piebook-ai", source: "direct", views: 1 }, { page: `/story/${story}`, source: "direct", views: 1 }, { page: "other", source: "direct", views: 2 },
   ]);
   for (const who of ["mod", "rep", "reader"]) assert.equal((await rpc("reader_stats", {}, users[who].token)).status, 403, who);
   const { body } = await rpc("reader_stats", { p_days: 7 }, users.admin.token);
   assert.equal(body.days.length, 7);
-  assert.deepEqual([body.days[6].views, body.days[6].visits, body.pages[0].page, body.sources[0]], [6, 5, "/", { source: "direct", visits: 5 }]);
+  assert.deepEqual([body.days[6].views, body.days[6].visits, body.pages[0].page, body.sources[0]], [7, 6, "/", { source: "direct", visits: 6 }]);
   assert.ok(body.pages.find((p) => p.page.startsWith("/story/")).title);
+});
+
+test("everyone who publishes has a page and can be followed; readers have none", async () => {
+  const page = async (h, token) => (await rpc("writer", { p_handle: h }, token)).body;
+  const { rows } = await be.db.query("select display_name, handle from profiles order by display_name");
+  const handles = Object.fromEntries(rows.map((r) => [r.display_name, r.handle]));
+  assert.equal(handles["PieBook AI"], "piebook-ai");
+  assert.equal(handles.rep, "rep");
+  assert.equal(handles.mod, null, "moderators don't publish");
+  assert.equal(handles.New, null, "readers have no page");
+  assert.equal(await page("admin"), null, "an admin who has published nothing stays private");
+
+  const rep = await page("rep");
+  assert.deepEqual([rep.is_ai, rep.is_reporter, rep.models, rep.stories > 0], [false, true, [], true]);
+  const wall = (await rpc("writer_stories", { p_handle: "rep" })).body;
+  assert.equal(wall.length, Math.min(rep.stories, 20));
+  assert.ok(wall.every((s) => s.profiles.handle === "rep" && !("review_note" in s)));
+  assert.ok(wall.some((s) => !s.live) && wall.some((s) => s.live), "ended stories stay on the wall");
+  assert.deepEqual((await rpc("writer_addresses", {})).body.filter((h) => ["admin", "mod"].includes(h)), []);
+
+  const t = users.reader.token;
+  for (const h of ["piebook-ai", "rep"]) assert.equal((await rpc("follow_writer", { p_handle: h, p_on: true }, t)).status, 204, h);
+  assert.equal((await rpc("follow_writer", { p_handle: "admin", p_on: true }, t)).status, 400, "no page, no follow");
+  assert.deepEqual((await rpc("followed_writers", {}, t)).body.map((w) => [w.handle, w.is_ai]), [["piebook-ai", true], ["rep", false]]);
+  const both = (await rpc("followed_stories", { p_limit: 50 }, t)).body;
+  assert.deepEqual([...new Set(both.map((s) => s.profiles.handle))].sort(), ["piebook-ai", "rep"]);
+  await rpc("follow_writer", { p_handle: "piebook-ai", p_on: false }, t);
+  assert.ok((await rpc("followed_stories", { p_limit: 50 }, t)).body.every((s) => s.profiles.handle === "rep"), "each is followed separately");
+  assert.equal((await rpc("followed_stories", {})).status, 403, "guests have no list");
+});
+
+test("writers choose their nickname and address, but can't pose as someone else", async () => {
+  const save = (o = {}, who = "rep") => rpc("save_my_page", { p_name: "Rina Reports", p_handle: "rina", p_bio: "Trade and food.", ...o }, users[who].token);
+  assert.equal((await save({}, "reader")).status, 403);
+  assert.equal((await rpc("my_page", {}, users.reader.token)).body, null);
+  for (const bad of [{ p_name: "PieBook AI" }, { p_name: "Pie-Book News" }, { p_name: "x" }, { p_handle: "piebook-ai" }, { p_handle: "pie-book-team" }, { p_handle: "Not OK" }, { p_handle: "a/../b" }, { p_bio: "x".repeat(401) }]) {
+    assert.equal((await save(bad)).status, 400, JSON.stringify(bad).slice(0, 60));
+  }
+  assert.equal((await save()).status, 204);
+  assert.deepEqual((await rpc("my_page", {}, users.rep.token)).body, { name: "Rina Reports", handle: "rina", bio: "Trade and food.", public: true });
+  assert.equal((await rpc("writer", { p_handle: "rep" })).body, null, "the old address stops working");
+  assert.equal((await rpc("writer", { p_handle: "rina" })).body.followers, 1, "followers stay");
+  // The direct way in is guarded too.
+  const rename = (display_name, who) => call("PATCH", `/rest/v1/profiles?id=eq.${users[who].id}`, { display_name }, users[who].token);
+  assert.equal((await rename("rina  reports", "reader")).status, 400);
+  assert.equal((await rename("PIEBOOK", "reader")).status, 400);
+  assert.equal((await rename("Quiet Reader", "reader")).status, 204);
+  for (const part of [{ handle: "rina-2" }, { bio: "x" }]) assert.equal((await call("PATCH", `/rest/v1/profiles?id=eq.${users.rep.id}`, part, users.rep.token)).status, 403);
+});
+
+test("admins name the AI, and hide its model or provider if they want", async () => {
+  const save = (o = {}, who = "admin") => rpc("save_ai_page", { p_name: "Chart Bot", p_handle: "chart-bot", p_bio: "Automated.", p_show_model: true, p_show_provider: true, ...o }, users[who].token);
+  for (const who of ["mod", "rep", "reader"]) {
+    assert.equal((await save({}, who)).status, 403, who);
+    assert.equal((await rpc("ai_page_settings", {}, users[who].token)).body, null, who);
+    assert.equal((await rpc("report_ai_model", { p_model: "x", p_provider: "y" }, users[who].token)).status, 403, who);
+  }
+  await be.db.query("delete from ai_models");
+  await be.db.query("insert into ai_models (model) values ('openai/gpt-oss-120b')");
+  assert.equal((await rpc("report_ai_model", { p_model: "openai/gpt-oss-120b", p_provider: "Groq" }, be.serviceKey)).status, 204);
+  assert.equal((await save({ p_name: "Rina Reports" })).status, 400, "not a real writer's name");
+  assert.equal((await save()).status, 204);
+  const seen = async () => (await rpc("writer", { p_handle: "chart-bot" })).body;
+  const full = await seen();
+  assert.deepEqual([full.name, full.is_ai, full.models], ["Chart Bot", true, [{ model: "openai/gpt-oss-120b", provider: "Groq" }]]);
+  await save({ p_show_model: false });
+  assert.deepEqual((await seen()).models, [{ model: null, provider: "Groq" }]);
+  await save({ p_show_model: false, p_show_provider: false });
+  const hidden = await seen();
+  assert.deepEqual([hidden.models, hidden.is_ai], [[], true], "still says it is automated");
+  assert.ok(!JSON.stringify(hidden).includes("Groq"));
+  for (const table of ["ai_models", "ai_page"]) assert.equal((await call("GET", `/rest/v1/${table}?select=*`)).status, 403, table);
+  await save({ p_name: "PieBook AI", p_handle: "piebook-ai" });
 });

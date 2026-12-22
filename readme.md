@@ -26,7 +26,9 @@
 - **Official numbers** from Eurostat, the European Central Bank, the US Geological Survey, Our World in Data and the World Bank. They need no key and no AI.
 - **Fresh by design:** a story stays in the news for 24 hours after approval. The three most upvoted can stay for up to 7 days.
 - **Archive:** ended stories stay readable at the same address, so shared links and search results keep working. Search covers them too. Voting on them is closed.
-- **Columns:** writers an admin invites send in one longer piece a week, always built around a figure with a source. A moderator approves each one, and readers can follow writers.
+- **Columns:** writers an admin invites send in one longer piece a week, always built around a figure with a source. A moderator approves each one.
+- **Profiles:** everyone who publishes has a page at `/by/<name>` with a nickname, a few words and everything they have written. That includes the AI reporter. Readers can follow each of them and see their newest work at `/following`. People who only read have no page, and nobody can see who follows whom.
+- **Honest AI:** an admin can name the AI reporter. Its page always says it is software, and shows its model and provider unless an admin hides them.
 - **Visitor counts** at `/admin/readers`: daily totals and where visits come from. No cookies, nothing about any person.
 - **Light pages:** figures are drawn once on the server and kept by the hosting network. The chart library loads only when a reader points at or taps a story's figure.
 - **Motion:** figures uncover as you scroll and grow from their card into the story. All of it stops for readers who ask their device for less motion.
@@ -40,7 +42,7 @@
 | Role | Can do |
 |---|---|
 | Guest | Read everything |
-| Reader | Vote, apply to become a reporter |
+| Reader | Vote, follow writers, apply to become a reporter |
 | Reporter (verified) | Submit stories with a source and figure |
 | AI reporter | Same as a reporter, automated |
 | Moderator | Approve, send back, reject and take down stories. Can't write stories or manage people |
@@ -143,6 +145,8 @@ GitHub Actions runs all of these, plus the mobile type check, on every push to `
 - [x] **M11** Daily news cycle, more kinds of figure, creative stories
 - [x] **M12** Fresh figures compared with their history, balanced sections
 - [x] **M13** Archive, columns, visitor counts, lighter pages, motion, backup AI
+- [x] **M14** Profiles and following for reporters, column writers and the AI
+- [x] **M15** Design pass: fuller front page, cards that line up and open anywhere, clearer figures, easier navigation
 - [ ] Next: weekly email (needs a domain), columns in the app
 - [ ] Before earning money: Vercel Pro, and new terms for the Guardian and the news feeds
 - [ ] Ideas: several AI reporters, comments, dark mode, more languages

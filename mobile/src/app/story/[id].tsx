@@ -7,9 +7,9 @@ import FadeIn from "@/components/FadeIn";
 import ShareCard from "@/components/ShareCard";
 import Skeleton, { CARD_BLOCKS } from "@/components/Skeleton";
 import Votes from "@/components/Votes";
-import { getStory, storiesAround, useLoad } from "@/lib/api";
+import { getStory, storiesAround, useLoad, WEB_URL } from "@/lib/api";
 import { tick } from "@/lib/motion";
-import { colors, serif, ui } from "@/lib/theme";
+import { colors, PAGE_WIDTH, serif, ui } from "@/lib/theme";
 
 const CHECKS = {
   "official-data": "The numbers were read directly from the publisher's official data service, and a moderator approved the figure.",
@@ -71,12 +71,14 @@ function StoryPage({ id, hint }: { id: string; hint?: boolean }) {
       <Kicker story={s} />
       <Text style={styles.title} accessibilityRole="header">{s.title}</Text>
       <Text style={ui.muted}>
-        {s.author_name}{s.by_ai && ", an automated reporter"} · {new Date(s.published_at).toLocaleDateString()} · {s.source_name}
+        <Text style={s.author_handle ? { color: colors.accent, fontWeight: "600" } : undefined} accessibilityRole={s.author_handle ? "link" : undefined}
+          onPress={s.author_handle ? () => Linking.openURL(`${WEB_URL}/by/${s.author_handle}`) : undefined}>{s.author_name}</Text>
+        {s.by_ai && ", an automated reporter"} · {new Date(s.published_at).toLocaleDateString()} · {s.source_name}
       </Text>
       {!s.live && <Text style={ui.muted}>From the archive. The numbers were right on that day and may have changed since.</Text>}
       {s.figure && (
         <View style={{ gap: 8 }}>
-          <Figure storyId={s.id} title={s.title} />
+          <Figure story={s} />
           {s.figure.is_prediction && (
             <Text style={[ui.muted, { color: colors.warn }]}>The dashed part is an estimate, not a reported fact.</Text>
           )}
@@ -111,7 +113,7 @@ function StoryPage({ id, hint }: { id: string; hint?: boolean }) {
 }
 
 const styles = StyleSheet.create({
-  page: { padding: 16, gap: 14, width: "100%", maxWidth: 720, alignSelf: "center" },
+  page: { padding: 16, gap: 14, width: "100%", maxWidth: PAGE_WIDTH, alignSelf: "center" },
   small: { fontFamily: serif, fontSize: 18, fontWeight: "700", color: colors.text },
   title: { fontFamily: serif, fontSize: 30, fontWeight: "700", lineHeight: 36, color: colors.text },
   tap: { minHeight: 44, justifyContent: "center" },

@@ -3,6 +3,7 @@ import json
 import os
 import time
 import urllib.error
+from urllib.parse import urlsplit
 
 from .http import HttpError, request_json
 
@@ -22,6 +23,20 @@ def _limit(raw: str | None) -> int:
     return int(digits) if digits.isdigit() else 1_000_000
 
 
+PROVIDERS = {
+    "groq.com": "Groq", "cloudflare.com": "Cloudflare", "openrouter.ai": "OpenRouter", "together.xyz": "Together AI", "together.ai": "Together AI",
+    "fireworks.ai": "Fireworks AI", "deepinfra.com": "DeepInfra", "cerebras.ai": "Cerebras", "huggingface.co": "Hugging Face", "nvidia.com": "NVIDIA",
+}
+
+
+def provider_of(base: str) -> str:
+    """The company behind an API address, for readers. Our own server is just that."""
+    host = (urlsplit(base).hostname or "").lower()
+    if host in ("localhost", "127.0.0.1"):
+        return "PieBook's own server"
+    return next((name for domain, name in PROVIDERS.items() if host == domain or host.endswith("." + domain)), host.removeprefix("api."))
+
+
 class Ai:
     def __init__(self, db):
         self.db = db
@@ -31,6 +46,7 @@ class Ai:
         # Optional second host, used only when the first is out of its free share or not answering.
         self.backup = tuple(os.environ.get(f"AI_BACKUP_{k}", "").strip() for k in ("BASE_URL", "MODEL", "API_KEY"))
         self.first_is_down = False
+        self.reported: set[tuple[str, str]] = set()
         # Web search needs a model with a built-in browser. Groq has one, with its own daily allowance.
         self.search_model = os.environ.get("AI_SEARCH_MODEL") or ("openai/gpt-oss-20b" if "groq.com" in self.base else "")
         self.search_tokens = 0
@@ -67,7 +83,7 @@ class Ai:
         if int(self.db.rpc("ai_tokens_this_month")) >= self.limit:
             raise AiUnavailable("Monthly AI token limit reached")
         body = {"max_tokens": max_tokens, "temperature": 0, "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
-        used = model or self.model
+        used, base = model or self.model, self.base
         backup_base, backup_model, backup_key = self.backup
         has_backup = bool(backup_base and backup_model)
         res = None
@@ -81,10 +97,10 @@ class Ai:
                 # Its daily share won't come back during this run, so don't wait for it again.
                 self.first_is_down = True
         if res is None:
-            used = backup_model
+            used, base = backup_model, backup_base
             # Not every host has a JSON setting for every model. The prompts ask for JSON, and _object() finds it.
             res = self._chat(backup_base.rstrip("/"), backup_key, {**body, "model": used})
-        self._record(purpose, used, res, len(system) + len(user))
+        self._record(purpose, used, res, len(system) + len(user), base)
         return _object(res)
 
     def _chat(self, base: str, key: str, body: dict) -> dict:
@@ -111,17 +127,28 @@ class Ai:
                              {"role": "user", "content": query}],
             },
         )
-        self.search_tokens += self._record(purpose, self.search_model, res, 6_000)
+        self.search_tokens += self._record(purpose, self.search_model, res, 6_000, self.base)
         tools = res["choices"][0]["message"].get("executed_tools") or []
         return [page["url"] for tool in tools for page in (tool.get("search_results") or {}).get("results") or [] if page.get("url")]
 
-    def _record(self, purpose: str, model: str, res: dict, characters: int) -> int:
+    def _record(self, purpose: str, model: str, res: dict, characters: int, base: str = "") -> int:
         """Keeps count, and returns the tokens used."""
         usage = res.get("usage") or {}
         # Hosts that omit usage are charged a rough estimate so the limit still works.
         read, written = usage.get("prompt_tokens") or characters // 3 + 1, usage.get("completion_tokens") or 3000
         self.db.insert("ai_usage", {"purpose": purpose, "model": model, "input_tokens": read, "output_tokens": written})
+        self._report(model, provider_of(base))
         return read + written
+
+    def _report(self, model: str, provider: str) -> None:
+        """Tells the AI's public page what it runs on, once per run for each model."""
+        if (model, provider) in self.reported:
+            return
+        self.reported.add((model, provider))
+        try:
+            self.db.rpc("report_ai_model", p_model=model[:120], p_provider=provider[:80])
+        except Exception as e:  # only a label on a page: never worth losing a story over
+            print("Could not report the AI model:", e)
 
 
 def _object(res: dict) -> dict:

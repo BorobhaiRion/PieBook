@@ -46,7 +46,7 @@ async function Body({ params }: { params: Promise<{ id: string }> }) {
   const more = (await listColumns({ limit: 4 })).filter((x) => x.id !== c.id).slice(0, 3);
   const json = JSON.stringify({
     "@context": "https://schema.org", "@type": "OpinionNewsArticle", headline: c.title, description: c.intro, datePublished: c.published_at,
-    mainEntityOfPage: `${SITE_URL}/columns/${c.id}`, author: { "@type": "Person", name: c.writer.name, url: `${SITE_URL}/columns/by/${c.writer.handle}` },
+    mainEntityOfPage: `${SITE_URL}/columns/${c.id}`, author: { "@type": "Person", name: c.writer.name, url: `${SITE_URL}/by/${c.writer.handle}` },
     publisher: { "@type": "Organization", name: "PieBook", url: SITE_URL }, isBasedOn: c.source_url,
   }).replace(/</g, "\\u003c"); // the column's text must not be able to close the script tag
 
@@ -58,7 +58,7 @@ async function Body({ params }: { params: Promise<{ id: string }> }) {
         <h1 className="mt-2 text-3xl leading-[1.1] font-bold sm:text-5xl sm:leading-[1.08]">{c.title}</h1>
         <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-b border-rule pb-5">
           <div className="text-sm">
-            <p>By <Link href={`/columns/by/${c.writer.handle}`} className="font-semibold hover:underline">{c.writer.name}</Link></p>
+            <p>By <Link href={`/by/${c.writer.handle}`} className="font-semibold hover:underline">{c.writer.name}</Link></p>
             <p className="text-muted"><time dateTime={c.published_at}>{longDate(c.published_at)}</time>, {readingTime(c.body!)} minute read</p>
           </div>
           <ShareButton id={`c${c.id}`} path={`/columns/${c.id}`} title={c.title} labelled />
@@ -70,7 +70,7 @@ async function Body({ params }: { params: Promise<{ id: string }> }) {
           <div>
             <h2 className="text-lg font-bold">About {c.writer.name}</h2>
             {c.writer.bio && <p className="mt-2 text-sm leading-relaxed">{c.writer.bio}</p>}
-            <p className="mt-2 text-sm"><Link href={`/columns/by/${c.writer.handle}`} className="link">All their columns</Link></p>
+            <p className="mt-2 text-sm"><Link href={`/by/${c.writer.handle}`} className="link">More by this writer</Link></p>
           </div>
           <div>
             <h2 className="text-lg font-bold">Where the numbers come from</h2>

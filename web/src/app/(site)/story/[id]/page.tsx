@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import ShareButton from "@/components/ShareButton";
 import FigureBlock from "@/components/FigureBlock";
 import { Opening } from "@/components/StoryLink";
+import AuthorName from "@/components/AuthorName";
 import { Kicker, SectionHeading, StoryCard, StoryVotes } from "@/components/StoryCard";
 import { getCurrentUser, isStaff } from "@/lib/auth";
 import { longDate, newsTime } from "@/lib/dates";
@@ -43,7 +44,7 @@ const CHECKS = {
 };
 
 const CREATIVE_CHECK =
-  "PieBook AI searched the web to answer the question. Each number had to come with the sentence it was read in, and that sentence had to be on the page. A moderator then approved the figure.";
+  "Our AI reporter searched the web to answer the question. Each number had to come with the sentence it was read in, and that sentence had to be on the page. A moderator then approved the figure.";
 
 export default function StoryPage({ params }: PageProps<"/story/[id]">) {
   return (
@@ -55,7 +56,10 @@ export default function StoryPage({ params }: PageProps<"/story/[id]">) {
 
 async function StoryBody({ params }: { params: Promise<{ id: string }> }) {
   const [story, user] = await Promise.all([load(params), getCurrentUser()]);
-  const related = (await listStories({ topic: story.topic, limit: 4 })).filter((s) => s.id !== story.id).slice(0, 3);
+  // The same section first, then other new stories, so the row is always full.
+  const others = (await listStories({ limit: 20 })).filter((s) => s.id !== story.id);
+  const related = [...others.filter((s) => s.topic === story.topic), ...others.filter((s) => s.topic !== story.topic)].slice(0, 3);
+  const sameTopic = related.every((s) => s.topic === story.topic);
   const votes = await loadVotes([story, ...related]);
 
   return (
@@ -67,7 +71,7 @@ async function StoryBody({ params }: { params: Promise<{ id: string }> }) {
         <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-b border-rule pb-5">
           <div className="text-sm">
             <p>
-              By <span className="font-semibold">{story.author_name}</span>
+              By <AuthorName story={story} className="font-semibold" />
               {story.by_ai && <span className="text-muted">, an automated reporter</span>}
             </p>
             <p className="text-muted">
@@ -129,7 +133,7 @@ async function StoryBody({ params }: { params: Promise<{ id: string }> }) {
 
       {related.length > 0 && (
         <section className="mt-16">
-          <SectionHeading title={`More in ${story.topic}`} href={`/topic/${topicByName(story.topic).slug}`} />
+          <SectionHeading title={sameTopic ? `More in ${story.topic}` : "Read next"} href={sameTopic ? `/topic/${topicByName(story.topic).slug}` : "/latest"} />
           <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
             {related.map((s) => <StoryCard key={s.id} story={s} votes={votes} />)}
           </div>
@@ -149,7 +153,7 @@ function StructuredData({ story }: { story: Story }) {
     datePublished: story.published_at,
     articleSection: story.topic,
     mainEntityOfPage: `${SITE_URL}/story/${story.id}`,
-    author: { "@type": story.by_ai ? "Organization" : "Person", name: story.author_name },
+    author: { "@type": story.by_ai ? "Organization" : "Person", name: story.author_name, ...(story.author_handle && { url: `${SITE_URL}/by/${story.author_handle}` }) },
     publisher: { "@type": "Organization", name: "PieBook", url: SITE_URL },
     isBasedOn: story.source_url,
   }).replace(/</g, "\\u003c"); // story text must not be able to close the script tag

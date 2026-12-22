@@ -10,14 +10,15 @@ export function pageNumber(value: string | string[] | undefined): number {
   return n > 0 ? Math.min(n, 500) : 1;
 }
 
-/** One page of stories. Ask for PAGE_SIZE + 1 so we know whether there are more. */
-export default async function StoryList({ stories, page, href, empty }: {
+/** One page of stories. Ask for one more than fits so we know whether there are more. */
+export default async function StoryList({ stories, page, href, empty, size = PAGE_SIZE }: {
   stories: Story[];
   page: number;
   href: (page: number) => string;
   empty: string;
+  size?: number;
 }) {
-  const shown = stories.slice(0, PAGE_SIZE);
+  const shown = stories.slice(0, size);
   const votes = await loadVotes(shown);
   return (
     <>
@@ -28,10 +29,10 @@ export default async function StoryList({ stories, page, href, empty }: {
       ) : (
         <p className="border-t border-rule pt-4 text-muted">{page > 1 ? "There are no more stories." : empty}</p>
       )}
-      {(page > 1 || stories.length > PAGE_SIZE) && (
+      {(page > 1 || stories.length > size) && (
         <nav aria-label="Pages" className="mt-10 flex items-center justify-between border-t border-rule pt-5">
           {page > 1 ? <Link href={href(page - 1)} className="btn-quiet">Newer stories</Link> : <span />}
-          {stories.length > PAGE_SIZE && <Link href={href(page + 1)} className="btn-quiet">Older stories</Link>}
+          {stories.length > size && <Link href={href(page + 1)} className="btn-quiet">Older stories</Link>}
         </nav>
       )}
     </>

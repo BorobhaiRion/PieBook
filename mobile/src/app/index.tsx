@@ -1,5 +1,5 @@
-import { Link } from "expo-router";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link, router } from "expo-router";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import { ActivityIndicator, FlatList, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Kicker from "@/components/Kicker";
 import Figure from "@/components/Figure";
@@ -8,16 +8,24 @@ import ShareCard from "@/components/ShareCard";
 import Skeleton, { CARD_BLOCKS } from "@/components/Skeleton";
 import { FEED_PAGE, getFeed, getTopNews, SECTIONS, setStoryOrder, useLoad, type Story, type TopNews } from "@/lib/api";
 import { tick } from "@/lib/motion";
-import { colors, serif, ui } from "@/lib/theme";
+import { colors, PAGE_WIDTH, serif, ui } from "@/lib/theme";
 
 export default function Home() {
   const [section, setSection] = useState("");
+  const tabs = useRef<ComponentRef<typeof ScrollView>>(null);
+  const places = useRef<Record<string, number>>({});
+  // Keeps the chosen section in view, with the one before it still showing.
+  const choose = (slug: string) => {
+    if (slug !== section) tick();
+    setSection(slug);
+    tabs.current?.scrollTo({ x: Math.max(0, (places.current[slug] ?? 0) - 90), animated: true });
+  };
   return (
     <View style={{ flex: 1 }}>
       <View style={styles.tabs}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 8 }}>
+        <ScrollView ref={tabs} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 8 }}>
           {SECTIONS.map(([slug, name]) => (
-            <Pressable key={slug} onPress={() => { if (slug !== section) tick(); setSection(slug); }} accessibilityRole="tab" accessibilityState={{ selected: section === slug }}
+            <Pressable key={slug} onPress={() => choose(slug)} onLayout={(e) => { places.current[slug] = e.nativeEvent.layout.x; }} accessibilityRole="tab" accessibilityState={{ selected: section === slug }}
               style={[styles.tab, section === slug && { borderBottomColor: colors.accent }]}>
               <Text style={styles.tabText}>{name}</Text>
             </Pressable>
@@ -98,10 +106,15 @@ function Card({ story: s, lead }: { story: Story; lead: boolean }) {
     <View style={lead ? styles.lead : styles.card}>
       <Kicker story={s} />
       <Link href={{ pathname: "/story/[id]", params: { id: s.id } }} style={lead ? styles.leadTitle : ui.h2}>{s.title}</Link>
-      {s.figure && <Figure storyId={s.id} title={s.title} />}
+      {s.figure && (
+        // The headline above is the link screen readers use; this only makes the figure tappable too.
+        <Pressable onPress={() => router.push({ pathname: "/story/[id]", params: { id: s.id } })} accessible={false} style={({ pressed }) => pressed && { opacity: 0.7 }}>
+          <Figure story={s} />
+        </Pressable>
+      )}
       <Text style={styles.summary} numberOfLines={3}>{s.summary}</Text>
       <View style={styles.meta}>
-        <Text style={ui.muted}>{new Date(s.published_at).toLocaleDateString()} · Score {s.score}</Text>
+        <Text style={ui.muted}>{s.author_name} · {new Date(s.published_at).toLocaleDateString()} · Score {s.score}</Text>
         <ShareCard story={s} />
       </View>
     </View>
@@ -127,7 +140,7 @@ const styles = StyleSheet.create({
   tabs: { borderBottomWidth: 1, borderBottomColor: colors.line },
   tab: { minHeight: 44, justifyContent: "center", paddingHorizontal: 10, borderBottomWidth: 3, borderBottomColor: "transparent" },
   tabText: { fontSize: 15, fontWeight: "500", color: colors.text },
-  list: { padding: 16, gap: 24, width: "100%", maxWidth: 720, alignSelf: "center" },
+  list: { padding: 16, gap: 24, width: "100%", maxWidth: PAGE_WIDTH, alignSelf: "center" },
   lead: { gap: 10 },
   card: { gap: 10, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 16 },
   leadTitle: { fontFamily: serif, fontSize: 28, lineHeight: 34, fontWeight: "700", color: colors.text },

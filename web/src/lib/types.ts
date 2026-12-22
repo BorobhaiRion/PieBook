@@ -20,6 +20,8 @@ export type Story = {
   source_url: string;
   source_name: string;
   author_name: string;
+  /** The address of the writer's page: /by/<handle>. Null until the database has pages. */
+  author_handle: string | null;
   published_at: string;
   score: number;
   topic: string;
@@ -38,6 +40,20 @@ export type Story = {
 };
 
 export type Writer = { handle: string; name: string; bio: string };
+
+/** Someone's public page, as one reader sees it. */
+export type WriterPage = Writer & {
+  followers: number;
+  following: boolean;
+  is_me: boolean;
+  is_ai: boolean;
+  is_reporter: boolean;
+  is_columnist: boolean;
+  stories: number;
+  columns: number;
+  /** What the AI runs on. An admin can hide either part. */
+  models: { model: string | null; provider: string | null }[];
+};
 
 /** A longer piece by an invited writer. Always built around one figure. */
 export type Column = {

@@ -2,13 +2,20 @@ import "server-only";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { Resvg } from "@resvg/resvg-js";
-import { parse, View, Warn } from "vega";
+import * as vega from "vega";
 import type { TopLevelSpec } from "vega-lite";
 import { chartTheme, fitHeight, legendColumns } from "./chart-theme";
 import { compactSvg } from "./figure-image";
-import { withoutMeasureTitle } from "./figure-text";
+import { readableSpec } from "./figure-text";
+import { textWidth } from "./text-width";
 import type { Figure } from "./types";
 import { compileChart } from "./vega-lite-server";
+
+const { parse, View, Warn } = vega;
+
+// The library's own hook for places without a screen. Its types leave it out.
+(vega as unknown as { textMetrics: { width: (item: { fontSize?: number }, text: unknown) => number } }).textMetrics.width =
+  (item, text) => textWidth(String(text ?? ""), item.fontSize ?? 11);
 
 const FONT_DIR = path.join(process.cwd(), "assets/fonts");
 const FILES = { medium: "LibreFranklin_500Medium.ttf", semibold: "LibreFranklin_600SemiBold.ttf", serif: "SourceSerif4_700Bold.ttf" };
@@ -32,7 +39,7 @@ async function drawSvg(figure: Figure, width: number, maxHeight: number): Promis
     height: Math.round(fitHeight(figure, maxHeight)),
     autosize: { type: "fit", contains: "padding" },
     background: "transparent",
-    ...withoutMeasureTitle(figure.chart_spec),
+    ...readableSpec(figure),
     data: { values: data },
   } as unknown as TopLevelSpec;
   const view = new View(parse(compileChart(spec, chartTheme("Libre Franklin", legendColumns(data, width)) as never)), { renderer: "none", logLevel: Warn });

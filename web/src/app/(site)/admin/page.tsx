@@ -5,6 +5,7 @@ import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { supabaseConfigured } from "@/lib/supabase/config";
 import { NotConfigured } from "@/components/NotConfigured";
+import AiPageForm, { type AiPage } from "./AiPageForm";
 import { reviewApplication, setColumnist, setRole } from "./actions";
 
 export const metadata: Metadata = { title: "Admin" };
@@ -24,7 +25,7 @@ async function Admin() {
   const me = await requireAdmin();
   const supabase = await createClient();
 
-  const [{ data: applications }, { data: users }, { data: writers }] = await Promise.all([
+  const [{ data: applications }, { data: users }, { data: writers }, { data: ai }] = await Promise.all([
     supabase
       .from("reporter_applications")
       .select("id, user_id, full_name, organization, portfolio_url, statement, created_at, profiles!reporter_applications_user_id_fkey ( display_name )")
@@ -36,6 +37,7 @@ async function Admin() {
       .order("created_at", { ascending: false })
       .limit(100),
     supabase.rpc("active_columnists"),
+    supabase.rpc("ai_page_settings"),
   ]);
   const columnists = new Set(writers as string[] | null);
 
@@ -102,6 +104,13 @@ async function Admin() {
           );
         })}
       </section>
+
+      {ai && (
+        <section className="flex flex-col gap-4">
+          <h2 className="text-2xl font-bold">The AI reporter&apos;s page</h2>
+          <AiPageForm page={ai as AiPage} />
+        </section>
+      )}
 
       <section className="flex flex-col gap-4">
         <h2 className="text-2xl font-bold">Users</h2>

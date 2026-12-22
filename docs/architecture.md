@@ -16,7 +16,7 @@
 
 | Folder | Job |
 |---|---|
-| `web/src/app/(site)` | Pages: front, latest, topic, forecasts, search, story, archive, columns, about, login, account, submit, write, moderate, admin |
+| `web/src/app/(site)` | Pages: front, latest, topic, forecasts, search, story, archive, columns, profiles (`by`), following, about, login, account, submit, write, moderate, admin |
 | `web/src/app/api`, `embed` | Public JSON and single figures, used by the mobile app |
 | `web/src/app/figure`, `card` | Figures drawn as pictures: for pages, and to share |
 | `web/src/lib` | Logic: `front.ts` layout, `figure.ts` data to figure, `verify.ts` source check, `stories.ts` and `columns.ts` reading, `draw.ts` figures as pictures |
@@ -78,6 +78,17 @@ Longer pieces by writers an admin invites at `/admin`. They follow the same path
 - **No AI.** The automatic check only looks for the figure's numbers in the source, which costs nothing.
 - Stopping a writer keeps the columns they have published.
 
+## Profiles and following
+
+`profiles.handle` and `profiles.bio` hold a writer's page address and text (`0012_profiles.sql`). Only people who publish get an address: approved reporters, invited column writers and the AI. A page opens to readers for reporters, active column writers, the AI, and anyone with something published, so an admin or moderator who has never published stays private.
+
+- **Changing it:** `save_my_page()` for writers, `save_ai_page()` for the AI, admins only.
+- **Names can't mislead.** The database refuses another writer's nickname, and any with "PieBook" in it unless an admin sets it. This also guards direct changes to `profiles`.
+- **The AI's model and provider** come from the worker, which calls `report_ai_model()` once a run for each model it used. So the page names what really ran, including the backup. Hidden parts are left out by the database, not just by the page.
+- **Follows are private.** Only totals are public. Following doesn't send anything; `/following` shows the newest work.
+
+**What it costs**, measured with the live stories: a profile reads 2 to 18 KB from the database, the front page 23 KB. With 6,000 stories and 41,000 follows, the new reads took 1 to 23 milliseconds on a laptop, and a follow takes 172 bytes. Pages show 12 stories at a time. Name links and the section menu are not preloaded, which saves about a third of the front page's requests.
+
 ## Visitor counts
 
 The reader's browser calls `count_view()` in the database directly, so counting uses none of Vercel's allowance. It sends the page's address and one word for where the visit came from. The database keeps one total per day, page and source. It ignores pages that don't exist, which keeps the table small. Anyone can call it, so treat the numbers as an estimate.
@@ -127,7 +138,7 @@ A straight line fitted to the past, with a 95% prediction band. It needs 6 or mo
 
 | Table | Holds |
 |---|---|
-| `profiles` | Display name, role, whether a reporter is verified |
+| `profiles` | Display name, page address, bio, role, whether a reporter is verified |
 | `stories` | Title, summary, topic, link, status, version, score, `checked_by` |
 | `figures` | Vega-Lite chart description and its data |
 | `sources` | Outlets by web address, and whether each is trusted |
@@ -136,7 +147,9 @@ A straight line fitted to the past, with a 95% prediction band. It needs 6 or mo
 | `story_sources` | The page and sentence behind each number of a creative story |
 | `reviews` | Every moderator decision, the feedback, and the version it was about |
 | `votes` | One per reader and story. Private; only the total is public |
-| `columnists`, `columns`, `follows` | Invited writers, their columns, and who follows them. Reached only through functions |
+| `columnists`, `columns` | Invited writers and their columns. Reached only through functions |
+| `follows` | Who follows whom. Private |
+| `ai_page`, `ai_models` | What the AI's page shows, and what it has run on |
 | `page_views` | Visitor totals per day, page and source |
 | `reporter_applications` | Requests to become a reporter |
 | `headlines` | Seven days of outlet headlines |

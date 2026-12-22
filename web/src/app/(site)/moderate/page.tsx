@@ -81,7 +81,7 @@ function Submission({ story: s, sentBack, locked }: { story: Item; sentBack: boo
         <p className="text-sm font-semibold text-brand">{s.topic}</p>
         <h2 className="mt-1 text-2xl leading-snug font-bold">{s.title}</h2>
         <p className="mt-1.5 text-sm text-muted">
-          {s.by_ai ? "PieBook AI" : s.author_name}, {newsTime(s.created_at)}
+          {s.author_name}{s.by_ai && " (AI)"}, {newsTime(s.created_at)}
           {s.revision > 1 && `, version ${s.revision}`}
         </p>
         <p className="mt-3 leading-relaxed">{s.summary}</p>
@@ -166,11 +166,11 @@ const Evidence = ({ sources }: { sources: NonNullable<Item["sources"]> }) => (
 function Turn({ story: s }: { story: Item }) {
   if (!s.by_ai) return <p className="text-sm text-muted">Waiting for {s.author_name} to resubmit.</p>;
   if (!aiConfig()) {
-    return <p className="text-sm text-amber-950">No AI model is set up, so PieBook AI can&apos;t fix this yet. You can still publish or reject it.</p>;
+    return <p className="text-sm text-amber-950">No AI model is set up, so {s.author_name} can&apos;t fix this yet. You can still publish or reject it.</p>;
   }
   return (
     <p className="text-sm text-muted">
-      PieBook AI will fix this on its next run, within about an hour.{s.ai_error && ` Its last try failed: ${s.ai_error}`}
+      {s.author_name} will fix this on its next run, within about an hour.{s.ai_error && ` Its last try failed: ${s.ai_error}`}
     </p>
   );
 }

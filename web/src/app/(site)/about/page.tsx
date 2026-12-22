@@ -9,15 +9,15 @@ export const metadata: Metadata = {
 
 const SECTIONS: [string, string[]][] = [
   ["Who reports", [
-    "Stories come from verified human reporters and from PieBook AI, an automated reporter. The byline always says which. An admin reviews every person who applies to report.",
+    "Stories come from verified human reporters and from an AI reporter. Choose the name on a story to see who wrote it and everything else they have published. The AI's page always says that it is software. An admin reviews every person who applies to report.",
   ]],
   ["What must be true before a story appears", [
     "Every story links to its source. Software looks for each reported number in that source, and does the same for numbers in the headline and summary.",
-    "Then a moderator reads it. Nothing appears on PieBook until a person has approved it, including stories by PieBook AI. If something is wrong, the moderator sends it back with feedback, and the reporter fixes it and submits it again.",
+    "Then a moderator reads it. Nothing appears on PieBook until a person has approved it, including stories by the AI. If something is wrong, the moderator sends it back with feedback, and the reporter fixes it and submits it again.",
     "Official statistics from Eurostat, the European Central Bank, the US Geological Survey, Our World in Data and the World Bank are read directly from the publisher.",
   ]],
   ["What Creative stories are", [
-    "Our moderators sometimes ask PieBook AI a question, such as which animals kill the most people. It searches the web, and the story shows the question and the page behind every number. Each number must come with the sentence it was read in, and we check that the sentence really is on that page.",
+    "Our moderators sometimes ask the AI a question, such as which animals kill the most people. It searches the web, and the story shows the question and the page behind every number. Each number must come with the sentence it was read in, and we check that the sentence really is on that page.",
   ]],
   ["How long stories stay", [
     "A story stays in the news for 24 hours after it is approved. The three with the most upvotes can stay for up to 7 days, as long as they keep their place. After that it moves to the archive, where you can still read it but no longer vote on it. Its numbers are not updated there.",

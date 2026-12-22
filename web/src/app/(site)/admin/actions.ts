@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
+import { isHandle } from "@/lib/writers";
 import { createClient } from "@/lib/supabase/server";
 
 const ROLES = ["reader", "reporter", "ai_reporter", "moderator", "admin"] as const;
@@ -43,4 +44,16 @@ export async function setColumnist(form: FormData) {
   const { error } = await supabase.rpc("set_columnist", { p_user: String(form.get("user_id") ?? ""), p_on: form.get("on") === "1" });
   if (error) throw new Error(error.message);
   revalidatePath("/admin");
+}
+
+export async function saveAiPage(_: { error?: string; message?: string }, form: FormData): Promise<{ error?: string; message?: string }> {
+  await requireAdmin();
+  const text = (k: string) => String(form.get(k) ?? "").trim();
+  if (!isHandle(text("handle"))) return { error: "The page address can use a to z, 0 to 9 and hyphens." };
+  const { error } = await (await createClient()).rpc("save_ai_page", {
+    p_name: text("name"), p_handle: text("handle"), p_bio: text("bio").slice(0, 400), p_show_model: form.has("show_model"), p_show_provider: form.has("show_provider"),
+  });
+  if (error) return { error: error.message };
+  revalidatePath("/", "layout");
+  return { message: "Saved." };
 }

@@ -14,7 +14,7 @@ const env = { ...process.env, NEXT_PUBLIC_SUPABASE_URL: be.url, NEXT_PUBLIC_SUPA
 const { rows: [{ id: ended }] } = await be.db.query(`insert into stories (author_id, source_url, title, summary, status, content_hash, published_at)
   select author_id, 'https://example.com/ended', 'Ended story about lighthouses', summary, 'published', 'ended', now() - interval '9 days' from stories where id = 1 returning id`);
 await be.db.query("insert into figures (story_id, kind, chart_spec, data) select $1, kind, chart_spec, data from figures where story_id = 1", [ended]);
-await be.db.query("insert into columnists (user_id, handle, bio) select author_id, 'test-writer', 'Writes about rain.' from stories where id = 1");
+await be.db.query("insert into columnists (user_id) select author_id from stories where id = 1");
 await be.db.query(`insert into columns (author_id, title, body, source_url, kind, chart_spec, data, status, published_at)
   select s.author_id, 'A column about umbrellas', repeat('Umbrellas say a lot about a city. ', 12) || E'\n\n## Why it matters\n\n<script>alert(1)</script>', 'https://example.com/umbrellas', f.kind, f.chart_spec, f.data, 'published', now()
     from stories s join figures f on f.story_id = s.id where s.id = 1`);
@@ -43,10 +43,10 @@ try {
     "/": "City rainfall", "/latest": "City rainfall", "/latest?page=9": "no more stories", "/topic/world": "City rainfall",
     "/topic/sport": "No Sport stories right now", "/topic/nope": "find that page", "/forecasts": "No forecasts", "/search?q=commute": "commute time",
     "/search?q=zzz": "Nothing found", "/story/1": "How this was checked", "/story/999": "find that page", "/about": "What a forecast means",
-    "/embed/1": "Figure: PieBook", "/feed.xml": "<rss", "/sitemap.xml": "/story/1", "/robots.txt": "Disallow: /admin",
+    "/embed/1": "Figure: PieBook", "/feed.xml": "<rss", "/sitemap.xml": "/by/piebook-ai", "/robots.txt": "Disallow: /admin",
     "/api/feed": "City rainfall", "/api/feed?topic=sport": "[]", "/api/feed?topic=nope": "Unknown topic", "/api/headlines": "null",
     "/archive": "lighthouses", "/archive?topic=sport": "Nothing here yet", [`/story/${ended}`]: "From the archive", "/search?q=lighthouse": "lighthouses", [`/api/stories/${ended}`]: "lighthouses",
-    "/columns": "umbrellas", "/columns/1": "Why it matters", "/columns/999": "find that page", "/columns/by/test-writer": "Writes about rain", "/columns/by/nobody": "find that page",
+    "/columns": "umbrellas", "/columns/1": "Why it matters", "/columns/999": "find that page", "/by/piebook-ai": "This is software, not a person", "/by/piebook-ai?show=columns": "umbrellas", "/columns/by/piebook-ai": "This is software", "/by/nobody": "find that page", "/following": "/login",
     "/write": "/login", "/write/1": "/login", "/moderate/columns": "/login", "/admin/readers": "/login", "/manifest.webmanifest": "PieBook",
     "/api/stories/2": "commute", "/api/stories/999": "not found", "/submit": "/login", "/admin": "/login", "/moderate": "/login", "/moderate/prompts": "/login", "/topic/creative": "No Creative stories right now", "/submit/1": "/login", "/account": "/login",
     "/account/password": "/login", "/auth/callback": "Sign in",

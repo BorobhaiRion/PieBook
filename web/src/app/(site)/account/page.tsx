@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { supabaseConfigured } from "@/lib/supabase/config";
 import { NotConfigured } from "@/components/NotConfigured";
 import { signOut } from "../login/actions";
-import { BioForm, DisplayNameForm, ReporterApplicationForm } from "./forms";
+import { DisplayNameForm, PageForm, ReporterApplicationForm } from "./forms";
 
 export const metadata: Metadata = { title: "Your account" };
 
@@ -53,6 +53,8 @@ async function Account({ searchParams }: Pick<PageProps<"/account">, "searchPara
 
   const { data, error } = canReport(user) ? await supabase.rpc("my_submissions") : { data: [], error: null };
   if (error) throw new Error(error.message);
+  // Null for people who don't publish. They only have a name.
+  const { data: page } = await supabase.rpc("my_page");
   // Null for everyone who isn't an invited writer, and until the database has columns at all.
   const { data: columnist } = await supabase.rpc("my_columnist");
   const columns = columnist ? (((await supabase.rpc("my_columns")).data ?? []) as Omit<Submission, "live">[]) : [];
@@ -73,10 +75,11 @@ async function Account({ searchParams }: Pick<PageProps<"/account">, "searchPara
           )}
         </p>
         <div className="mt-4">
-          <DisplayNameForm current={user.display_name} />
+          {page ? <PageForm page={page} /> : <DisplayNameForm current={user.display_name} />}
         </div>
         <p className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm">
           <Link href="/account/password" className="link">Change password</Link>
+          <Link href="/following" className="link">Following</Link>
           {isStaff(user) && <Link href="/moderate" className="link">Moderate stories</Link>}
           {user.role === "admin" && <Link href="/admin" className="link">Admin tools</Link>}
           {user.role === "admin" && <Link href="/admin/readers" className="link">Visitors</Link>}
@@ -123,9 +126,7 @@ async function Account({ searchParams }: Pick<PageProps<"/account">, "searchPara
           <h2 className="mb-3 text-2xl font-bold">Your columns</h2>
           <p className="mb-4 flex gap-5 text-sm">
             <Link href="/write" className="link">Write a column</Link>
-            <Link href={`/columns/by/${columnist.handle}`} className="link">Your public page</Link>
           </p>
-          <BioForm current={columnist.bio} />
           <ul className="mt-4 divide-y divide-rule">
             {columns.map((c) => (
               <li key={c.id} className="py-3 text-sm">

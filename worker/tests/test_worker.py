@@ -216,7 +216,11 @@ class Connection(unittest.TestCase):
     def test_backup_host_takes_over_when_the_first_is_used_up(self):
         class Db:
             used = []
-            def rpc(self, *_): return 0
+            reports = []
+            def rpc(self, fn, **args):
+                if fn == "report_ai_model":
+                    self.reports.append(args)
+                return 0
             def insert(self, _, row): self.used.append(row["model"])
 
         calls = []
@@ -238,6 +242,9 @@ class Connection(unittest.TestCase):
         second = ("https://second/v1/chat/completions", "@cf/big", False)
         self.assertEqual(calls, [("https://first/v1/chat/completions", "big", True), second, second], "the first is not asked again in the same run")
         self.assertEqual(Db.used, ["@cf/big"] * 2)
+        self.assertEqual(Db.reports, [{"p_model": "@cf/big", "p_provider": "second"}], "reported once a run")
+        self.assertEqual([ai_module.provider_of(u) for u in ("https://api.groq.com/openai/v1", "https://api.cloudflare.com/x", "http://127.0.0.1:1/v1", "https://api.new.example/v1", "https://notgroq.com")],
+                         ["Groq", "Cloudflare", "PieBook's own server", "new.example", "notgroq.com"])
 
         # A bad request is our mistake, so another host wouldn't help.
         ai.first_is_down = False

@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
-import { applyAsReporter, changePassword, updateBio, updateDisplayName, type FormState } from "./actions";
+import Link from "next/link";
+import { useActionState, useState } from "react";
+import { applyAsReporter, changePassword, savePage, updateDisplayName, type FormState } from "./actions";
 
 
 function Status({ state }: { state: FormState }) {
@@ -26,16 +27,33 @@ export function DisplayNameForm({ current }: { current: string }) {
   );
 }
 
-export function BioForm({ current }: { current: string }) {
-  const [state, action, pending] = useActionState<FormState, FormData>(updateBio, {});
+/** The public page of someone who publishes: nickname, address and a few words. */
+export function PageForm({ page }: { page: { name: string; handle: string; bio: string; public: boolean } }) {
+  const [state, action, pending] = useActionState<FormState, FormData>(savePage, {});
+  // Controlled, so a refused name isn't lost.
+  const [v, setV] = useState({ name: page.name, handle: page.handle, bio: page.bio });
+  const bind = (name: keyof typeof v) => ({ name, value: v[name], className: "field", onChange: (e: { target: { value: string } }) => setV((p) => ({ ...p, [name]: e.target.value })) });
   return (
-    <form action={action} className="flex flex-col gap-2">
+    <form action={action} className="flex flex-col gap-3">
+      <h2 className="text-lg font-bold">Your public page</h2>
       <label className="flex flex-col gap-1 text-sm">
-        About you, shown with your columns
-        <textarea name="bio" defaultValue={current} maxLength={400} rows={3} className="field" />
+        Nickname, shown on everything you publish
+        <input {...bind("name")} required minLength={2} maxLength={60} />
+      </label>
+      <label className="flex flex-col gap-1 text-sm">
+        Page address
+        <span className="flex items-center gap-1"><span className="text-muted">/by/</span><input {...bind("handle")} required minLength={2} maxLength={48} pattern="[a-z0-9]+(-[a-z0-9]+)*" title="Small letters, numbers and single hyphens" /></span>
+        {v.handle !== page.handle && <span className="text-xs text-muted">Links to your old address will stop working.</span>}
+      </label>
+      <label className="flex flex-col gap-1 text-sm">
+        About you
+        <textarea {...bind("bio")} maxLength={400} rows={3} />
       </label>
       <Status state={state} />
-      <button disabled={pending} className="btn self-start">Save</button>
+      <div className="flex items-center gap-5">
+        <button disabled={pending} className="btn">Save</button>
+        {page.public ? <Link href={`/by/${page.handle}`} className="link text-sm">See your page</Link> : <span className="text-sm text-muted">Readers can see it once you have published.</span>}
+      </div>
     </form>
   );
 }

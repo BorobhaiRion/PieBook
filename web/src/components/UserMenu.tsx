@@ -12,6 +12,7 @@ export default async function UserMenu() {
     <div className="flex items-center gap-3 text-sm font-medium whitespace-nowrap sm:gap-4">
       {isStaff(user) && <Link href="/moderate" className="hidden hover:underline sm:block">Moderate</Link>}
       {user.role === "admin" && <Link href="/admin" className="hidden hover:underline sm:block">Admin</Link>}
+      <Link href="/following" className="hidden hover:underline sm:block">Following</Link>
       <Link href="/account" className="max-w-40 truncate hover:underline">
         <span className="sm:hidden">Account</span>
         <span className="hidden sm:inline">{user.display_name}</span>

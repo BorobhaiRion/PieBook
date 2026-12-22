@@ -1,9 +1,12 @@
-import { WEB_URL } from "@/lib/api";
+import { useWindowDimensions } from "react-native";
+import { figureHeight, WEB_URL, type Story } from "@/lib/api";
+import { PAGE_WIDTH } from "@/lib/theme";
 
-export const FIGURE_HEIGHT = 285;
-
-export default function Figure({ storyId, title }: { storyId: number; title: string }) {
+export default function Figure({ story }: { story: Story }) {
+  const { width } = useWindowDimensions();
+  if (!story.figure) return null;
   return (
-    <iframe src={`${WEB_URL}/embed/${storyId}`} title={`Figure: ${title}`} style={{ border: 0, width: "100%", height: FIGURE_HEIGHT, pointerEvents: "none" }} />
+    <iframe src={`${WEB_URL}/embed/${story.id}`} title={`Figure: ${story.title}`}
+      style={{ border: 0, width: "100%", height: figureHeight(story.figure, Math.min(width, PAGE_WIDTH) - 32), pointerEvents: "none" }} />
   );
 }

@@ -7,16 +7,16 @@ import type { Column } from "@/lib/types";
 
 export function ColumnCard({ column: c }: { column: Column }) {
   return (
-    <article className="flex min-w-0 flex-col gap-3 border border-neutral-400 bg-white p-4 sm:p-5">
+    <article className="card">
       <div>
-        <p className="text-sm font-semibold text-brand"><Link href={`/columns/by/${c.writer.handle}`} className="hover:underline">{c.writer.name}</Link></p>
+        <p className="text-sm font-semibold text-brand"><Link prefetch={false} href={`/by/${c.writer.handle}`} className="relative z-10 hover:underline">{c.writer.name}</Link></p>
         <h3 className="mt-1 leading-snug">
-          <StoryLink href={`/columns/${c.id}`} id={`c${c.id}`} title={c.title} className="font-serif text-xl font-semibold text-pretty hover:underline hover:decoration-1 hover:underline-offset-4" />
+          <StoryLink href={`/columns/${c.id}`} id={`c${c.id}`} title={c.title} className="card-link font-serif text-xl font-semibold text-pretty decoration-1 underline-offset-4" />
         </h3>
       </div>
-      <FigureBlock story={asStory(c)} id={`c${c.id}`} frame="card" />
-      <p className="line-clamp-3 text-sm leading-relaxed text-neutral-700">{c.intro}</p>
-      <p className="mt-auto text-xs text-muted"><time dateTime={c.published_at}>{longDate(c.published_at)}</time></p>
+      <div className="min-w-0"><FigureBlock story={asStory(c)} id={`c${c.id}`} frame="card" /></div>
+      <p className="line-clamp-3 self-start text-sm leading-relaxed text-neutral-700">{c.intro}</p>
+      <p className="self-end text-xs text-muted"><time dateTime={c.published_at}>{longDate(c.published_at)}</time></p>
     </article>
   );
 }

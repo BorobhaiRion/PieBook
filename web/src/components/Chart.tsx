@@ -2,7 +2,7 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { chartTheme, fitHeight, legendColumns } from "@/lib/chart-theme";
-import { withoutMeasureTitle } from "@/lib/figure-text";
+import { readableSpec } from "@/lib/figure-text";
 import type { Figure } from "@/lib/types";
 
 type Props = {
@@ -40,7 +40,7 @@ export default function Chart({ figure, height: maxHeight = 240, exact, label, o
             height,
             autosize: { type: "fit", contains: "padding" },
             background: "transparent",
-            ...withoutMeasureTitle(figure.chart_spec),
+            ...readableSpec(figure),
             data: { values: figure.data },
           } as never,
           { actions: false, renderer: "svg", config: chartTheme(getComputedStyle(el).fontFamily, legendColumns(figure.data, el.clientWidth)) as never },

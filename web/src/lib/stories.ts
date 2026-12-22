@@ -6,15 +6,15 @@ import { createClient } from "./supabase/server";
 import { supabaseConfigured } from "./supabase/config";
 import type { Figure, Story } from "./types";
 
-const STORY_SELECT = `
+const storySelect = (handle: string) => `
   id, title, summary, source_url, published_at, score, topic, checked_by, prompt,
   sources ( name ),
   story_sources ( url, label ),
-  profiles!stories_author_id_fkey ( display_name, role ),
+  profiles!stories_author_id_fkey ( display_name, role ${handle} ),
   figures ( id, kind, chart_spec, data, is_prediction )
 `;
 
-type Row = {
+export type Row = {
   id: number;
   title: string;
   summary: string;
@@ -26,7 +26,7 @@ type Row = {
   prompt: string | null;
   sources: { name: string } | null;
   story_sources: Story["sources"];
-  profiles: { display_name: string; role: string } | null;
+  profiles: { display_name: string; role: string; handle?: string | null } | null;
   figures: Figure[];
   live?: boolean;
 };
@@ -44,13 +44,14 @@ function sourceName(r: Row): string {
   return sites.length > 3 ? `${sites.slice(0, 2).join(", ")} and ${sites.length - 2} more` : sites.join(", ");
 }
 
-const toStory = (r: Row): Story => ({
+export const toStory = (r: Row): Story => ({
   id: r.id,
   title: r.title,
   summary: r.summary,
   source_url: r.source_url,
   source_name: sourceName(r),
   author_name: r.profiles?.display_name ?? "Unknown",
+  author_handle: r.profiles?.handle ?? null,
   by_ai: r.profiles?.role === "ai_reporter",
   published_at: r.published_at,
   score: r.score,
@@ -62,8 +63,14 @@ const toStory = (r: Row): Story => ({
   live: r.live ?? true,
 });
 
-/** The website can be newer than the database for a while: 0011 has not been run yet. */
+/** The website can be newer than the database for a while: the newest migration has not been run yet. */
 export const missing = (error: { code?: string } | null) => error?.code === "PGRST202";
+
+/** Asks for writers' page addresses, or does without them on a database that has none yet. */
+async function withHandles<T extends { error: { code?: string } | null }>(read: (select: string) => PromiseLike<T>): Promise<T> {
+  const result = await read(storySelect(", handle"));
+  return result.error?.code === "42703" ? read(storySelect("")) : result;
+}
 
 export type ListOptions = {
   topic?: string;
@@ -85,13 +92,15 @@ export async function listStories({ topic, forecasts, sort = "new", limit = 20, 
       .slice(offset, offset + limit);
   }
   await connection();
-  let query = createPublicClient().from("stories").select(STORY_SELECT).eq("status", "published");
-  if (topic) query = query.eq("topic", topic);
-  if (forecasts) query = query.eq("is_forecast", true);
-  if (sort === "top") {
-    query = query.gt("score", 0).order("score", { ascending: false });
-  }
-  const { data, error } = await query.order("published_at", { ascending: false }).range(offset, offset + limit - 1);
+  const { data, error } = await withHandles((select) => {
+    let query = createPublicClient().from("stories").select(select).eq("status", "published");
+    if (topic) query = query.eq("topic", topic);
+    if (forecasts) query = query.eq("is_forecast", true);
+    if (sort === "top") {
+      query = query.gt("score", 0).order("score", { ascending: false });
+    }
+    return query.order("published_at", { ascending: false }).range(offset, offset + limit - 1);
+  });
   if (error) throw new Error(`Failed to load stories: ${error.message}`);
   return (data as unknown as Row[]).map(toStory);
 }
@@ -111,7 +120,7 @@ export async function searchStories(text: string, limit = 20, offset = 0): Promi
   if (error) throw new Error(`Search failed: ${error.message}`);
   const ids = (hits as { id: number }[]).map((h) => h.id);
   if (!ids.length) return [];
-  const { data, error: loadError } = await db.from("stories").select(STORY_SELECT).in("id", ids);
+  const { data, error: loadError } = await db.from("stories").select(storySelect("")).in("id", ids);
   if (loadError) throw new Error(`Search failed: ${loadError.message}`);
   return (data as unknown as Row[]).map(toStory).sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
 }
@@ -146,7 +155,7 @@ export const getStory = cache(async (id: number): Promise<Story | null> => {
   if (!missing(any.error)) throw new Error(`Failed to load story: ${any.error.message}`);
   const { data, error } = await db
     .from("stories")
-    .select(STORY_SELECT)
+    .select(storySelect(""))
     .eq("id", id)
     .eq("status", "published")
     .maybeSingle();

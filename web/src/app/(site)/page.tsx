@@ -23,7 +23,7 @@ export default function Home() {
 async function Front() {
   const [stories, top] = await Promise.all([listStories({ limit: 50 }), listStories({ sort: "top", limit: 5 })]);
   const votes = await loadVotes(stories);
-  const { lead, second, latest, sections, more } = arrangeFront(stories);
+  const { lead, beside, second, latest, sections, more } = arrangeFront(stories);
   const popular = stories[0]?.is_sample ? [] : top;
   const rail = latest.length > 0 || popular.length > 0;
 
@@ -37,7 +37,14 @@ async function Front() {
 
       {lead ? (
         <div className={`grid gap-10 ${rail ? "lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_22rem]" : ""}`}>
-          <LeadStory story={lead} votes={votes} />
+          <div className="flex min-w-0 flex-col gap-10">
+            <LeadStory story={lead} votes={votes} />
+            {beside.length > 0 && (
+              <div className="grid gap-8 md:grid-cols-2">
+                {beside.map((s) => <StoryCard key={s.id} story={s} votes={votes} />)}
+              </div>
+            )}
+          </div>
           {rail && (
             <aside className="flex flex-col gap-8 lg:border-l lg:border-rule lg:pl-8">
               {latest.length > 0 && (

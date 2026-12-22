@@ -3,10 +3,11 @@ import { test } from "node:test";
 import { newsTime } from "../src/lib/dates.ts";
 import { legendColumns } from "../src/lib/chart-theme.ts";
 import { buildFigure, chartOf, parseRows, reportedNumbers, relevantText, toForm, unsupportedClaims } from "../src/lib/figure.ts";
-import { figureMeasure, figureTable, withoutMeasureTitle } from "../src/lib/figure-text.ts";
+import { figureMeasure, figureTable, readableSpec, withoutMeasureTitle } from "../src/lib/figure-text.ts";
 import { arrangeFront } from "../src/lib/front.ts";
 import { columnBlocks, readingTime } from "../src/lib/column-text.ts";
 import { compactSvg, figureImages, parseFrame } from "../src/lib/figure-image.ts";
+import { textWidth } from "../src/lib/text-width.ts";
 import { isReaderPage, visitSource } from "../src/lib/visit.ts";
 import type { Story } from "../src/lib/types.ts";
 
@@ -17,7 +18,7 @@ test("the lead is the best-voted recent story, and no story appears twice", () =
   const stories = [story(1, 0), story(2, 5, 3), story(3, 200, 99), ...Array.from({ length: 20 }, (_, i) => story(10 + i, 20 + i, 0, i % 2 ? "Health" : "Sport")), story(40, 190, 0, "Economy")];
   const f = arrangeFront(stories);
   assert.equal(f.lead?.id, 2, "id 3 has more votes but is old");
-  const ids = [f.lead!, ...f.second, ...f.latest, ...f.sections.flatMap((s) => s.items), ...f.more].map((s) => s.id);
+  const ids = [f.lead!, ...f.beside, ...f.second, ...f.latest, ...f.sections.flatMap((s) => s.items), ...f.more].map((s) => s.id);
   assert.equal(new Set(ids).size, ids.length);
   assert.deepEqual([f.sections.length, f.more.map((s) => s.id)], [2, [40, 3]], "thin topics share the last row");
   assert.equal(arrangeFront([story(1, 0), story(2, 1)]).lead?.id, 1, "newest wins without votes");
@@ -41,6 +42,23 @@ test("a figure's measure and table", () => {
   const before = JSON.stringify(f.chart_spec);
   assert.match(JSON.stringify(withoutMeasureTitle(f.chart_spec)), /"axis":\{"title":null\}/);
   assert.equal(JSON.stringify(f.chart_spec), before, "the stored figure is not changed");
+});
+
+test("figures drop axis titles that repeat their labels, and write dates out", () => {
+  const drawn = (rows: string, x: string, chart: "bar" | "line" | "column" = "bar") => {
+    const f = { id: 1, ...buildFigure(chart, parseRows(rows, chart), x, "Amount (USD)") };
+    return (readableSpec(f).encoding as Record<string, { title: string | null; axis?: { labelExpr?: string; title?: null } }>)[chart === "bar" ? "y" : "x"];
+  };
+  assert.deepEqual([drawn("Spain, 1\nItaly, 2", "Country").axis!.title, drawn("Spain, 1\nItaly, 2", "Country").title], [null, "Country"], "off the axis, still in the hover box");
+  assert.equal(drawn("Early 1990s, 1\n2025, 2", "Year").axis!.title, null);
+  assert.equal(drawn("18–24, 1\n25–34, 2", "Age group").axis, undefined, "bare numbers keep theirs");
+  assert.equal(drawn("2021, 1\n2022, 2", "Year", "line").axis!.title, null);
+  assert.match(drawn("2024-11, 1\n2024-12, 2", "Month", "line").axis!.labelExpr!, /%b %Y/);
+  assert.match(drawn("2024-11-05, 1\n2024-12-06, 2", "Day", "column").axis!.labelExpr!, /%-d %b/);
+  const marks = (years: number) => (readableSpec({ ...buildFigure("line", Array.from({ length: years }, (_, i) => ({ x: String(1970 + i), y: i })), "Year", "Degrees") }).mark as { point: unknown }).point;
+  assert.deepEqual([marks(10), marks(50)], [true, { opacity: 0, size: 250 }], "no dots on long lines");
+  assert.ok(Math.abs(textWidth("Nueva Palestina, Mexico", 12) - 135) < 8 && textWidth("é", 10) === textWidth("e", 10));
+  assert.equal(drawn("2024-Q1, 1\n2024-Q2, 2", "Quarter", "column").axis!.labelExpr, undefined);
 });
 
 test("numbers in the headline need support", () => {
@@ -130,7 +148,7 @@ test("a column's plain text becomes paragraphs, subheadings and lists", () => {
 });
 
 test("only known picture sizes are drawn, and addresses change with the story", () => {
-  assert.deepEqual(parseFrame("card-0.svg"), { width: 360, height: 200 });
+  assert.deepEqual(parseFrame("card-0.svg"), { width: 320, height: 190 });
   for (const f of ["card-3.svg", "huge-0.svg", "toString-0.svg", "card-0.png", "../card-0.svg"]) assert.equal(parseFrame(f), null, f);
   const figure = { id: 1, ...buildFigure("bar", parseRows("A, 1\nB, 2", "bar"), "Name", "Amount") };
   const [first] = figureImages("12", figure, "card", "2026-12-20T09:00:00Z");

@@ -26,13 +26,12 @@ export async function updateDisplayName(_: FormState, form: FormData): Promise<F
   return { message: "Saved." };
 }
 
-export async function updateBio(_: FormState, form: FormData): Promise<FormState> {
+export async function savePage(_: FormState, form: FormData): Promise<FormState> {
   if (!(await getCurrentUser())) return { error: "Please sign in again." };
-  const bio = text(form, "bio");
-  if (bio.length > 400) return { error: "Use at most 400 characters." };
-  const { error } = await (await createClient()).rpc("set_columnist_bio", { p_bio: bio });
+  // The database checks the name, the address and that neither belongs to someone else.
+  const { error } = await (await createClient()).rpc("save_my_page", { p_name: text(form, "name"), p_handle: text(form, "handle"), p_bio: text(form, "bio") });
   if (error) return { error: error.message };
-  revalidatePath("/columns", "layout");
+  revalidatePath("/", "layout");
   return { message: "Saved." };
 }
 

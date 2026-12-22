@@ -65,16 +65,17 @@ Limits read on 22 December 2026.
 When a push brings a new file in `supabase/migrations`, run it once in Supabase → SQL Editor. Copy just that file, for example:
 
 ```powershell
-Get-Content supabase/migrations/0011_archive_columns_readers.sql -Raw -Encoding UTF8 | Set-Clipboard
+Get-Content supabase/migrations/0012_profiles.sql -Raw -Encoding UTF8 | Set-Clipboard
 ```
 
-`0011` can be run before or after the push. Until it has run, the new parts stay empty and everything else works.
+`0011` and `0012` can each be run before or after the push that brings them. Until one has run, its parts stay empty and everything else works. Run them in order.
 
 ## After launch
 
 - **Moderation:** open `/moderate` daily. No story goes live without it. Columns have their own tab.
 - **Column writers:** they sign up as normal, then you press Invite at `/admin`. Start with a few people you trust.
 - **Visitors:** `/admin/readers`.
+- **The AI's page:** name it, and choose what it shows, at `/admin`.
 - **Corrections:** open the story while signed in as a moderator. "Take down and ask for changes" sends it back to its writer; "Take down for good" rejects it.
 - **Trusted sources:** the list is the `sources` table. Moderators are warned when a source isn't trusted, and its pages are never fetched for the automatic check.
 - **Worker health:** the `pipeline_runs` table records every run, with errors in `stats`. `ai_usage` records AI tokens.

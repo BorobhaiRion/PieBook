@@ -2,7 +2,7 @@ import { connection } from "next/server";
 import Link from "next/link";
 import { Suspense } from "react";
 import CountView from "@/components/CountView";
-import { Logo } from "@/components/Logo";
+import { Logo, Mark } from "@/components/Logo";
 import SectionNav, { SectionLinks } from "@/components/SectionNav";
 import UserMenu from "@/components/UserMenu";
 import { TOPICS } from "@/lib/topics";
@@ -33,10 +33,14 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
         </div>
       </header>
       <nav aria-label="Sections" className="sticky top-0 z-40 border-y border-t-ink border-b-rule bg-white">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6">
-          <Suspense fallback={<SectionLinks />}>
-            <SectionNav />
-          </Suspense>
+        <div className="mx-auto flex max-w-7xl items-center px-4 sm:px-6">
+          {/* Slides in once the big logo has scrolled away. */}
+          <Link href="/" aria-label="PieBook front page" className="nav-home"><Mark className="size-6" /></Link>
+          <div className="min-w-0 flex-1">
+            <Suspense fallback={<SectionLinks />}>
+              <SectionNav />
+            </Suspense>
+          </div>
         </div>
       </nav>
 

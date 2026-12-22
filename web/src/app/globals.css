@@ -9,6 +9,8 @@
   --color-forecast: #92400e;
   --font-sans: var(--font-franklin), system-ui, sans-serif;
   --font-serif: var(--font-source-serif), Georgia, serif;
+  /* Captions, bylines and times: 13 pixels, not 12. */
+  --text-xs: 0.8125rem;
 }
 
 @layer base {
@@ -18,6 +20,7 @@
   summary::after { content: "+"; margin-left: auto; padding-inline: 0.5rem; font-size: 1.25rem; line-height: 1; color: var(--color-muted); }
   details[open] > summary::after { content: "\2212"; }
   h1, h2, h3 { font-family: var(--font-serif); text-wrap: balance; }
+  h1 { letter-spacing: -0.01em; }
   :focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
 }
 
@@ -28,7 +31,12 @@
   .link { @apply font-medium text-brand underline-offset-4 hover:underline; }
   /* A black rule over each block, the way newspapers separate sections. */
   .panel { @apply border-t-2 border-ink pt-4; }
-  .prose-news { @apply font-serif text-lg leading-relaxed; }
+  .prose-news { @apply font-serif text-lg leading-relaxed text-pretty sm:text-xl sm:leading-relaxed; }
+  /* A story in a grid. Cards in a row share four lines (headline, figure, summary, byline), so their figures line up. */
+  .card { @apply relative row-span-4 grid min-w-0 grid-rows-subgrid gap-y-3 border border-neutral-400 bg-white p-4 transition-colors hover:border-ink sm:p-5; }
+  /* The headline's link covers the whole card. Other links and buttons sit above it. */
+  .card-link::after { content: ""; position: absolute; inset: 0; }
+  .card:hover .card-link, .group:hover .card-link { text-decoration-line: underline; }
 }
 
 /* The chart library's tooltip, in the site's type. */
@@ -47,6 +55,27 @@
 @keyframes uncover { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
 @keyframes uncover-up { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0); } }
 
+/* The section bar. Browsers without scroll-linked animation simply keep the plain bar. */
+.nav-home { display: none; }
+@property --fade-left { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --fade-right { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@supports (animation-timeline: scroll()) {
+  /* Hidden to begin with, because a page too short to scroll never starts the animation. */
+  .nav-home { display: flex; align-items: center; flex-shrink: 0; width: 0; height: 2.75rem; overflow: hidden; opacity: 0; visibility: hidden; animation: nav-home linear both; animation-timeline: scroll(root); animation-range: 3.5rem 7rem; }
+  /* Fades the side that has more sections to swipe to. */
+  .nav-scroll {
+    mask-image: linear-gradient(to right, transparent, #000 var(--fade-left), #000 calc(100% - var(--fade-right)), transparent);
+    animation: nav-fades linear both; animation-timeline: scroll(self inline);
+  }
+}
+@keyframes nav-home { to { width: 2.5rem; opacity: 1; visibility: visible; } }
+@keyframes nav-fades {
+  0% { --fade-left: 0px; --fade-right: 3.5rem; }
+  12% { --fade-left: 3.5rem; }
+  88% { --fade-right: 3.5rem; }
+  100% { --fade-left: 3.5rem; --fade-right: 0px; }
+}
+
 .vote-pop { animation: pop 0.3s ease-out; }
 @keyframes pop { 50% { transform: scale(1.35); } }
 
@@ -59,5 +88,7 @@ dialog[open] { animation: rise 0.2s ease-out; }
 
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after, ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: 0s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+  /* These follow the reader's own scrolling, and don't move by themselves. */
+  .nav-home, .nav-scroll { animation-duration: auto !important; }
 }
 @media print { [data-reveal] > * { clip-path: none !important; } }

@@ -39,6 +39,8 @@ r = await call(anon, "POST", "/rest/v1/rpc/archived_stories", { p_limit: 1 });
 check(r.status === 200, "the archive works", `${r.note} (has 0011_archive_columns_readers.sql been run?)`);
 r = await call(anon, "POST", "/rest/v1/rpc/published_columns", { p_limit: 1 });
 check(r.status === 200, "visitors can read columns", r.note);
+r = await call(anon, "POST", "/rest/v1/rpc/writer_addresses", {});
+check(r.status === 200, "writers have pages", `${r.note} (has 0012_profiles.sql been run?)`);
 
 // What strangers must not do
 for (const [what, method, where, body] of [
@@ -48,6 +50,7 @@ for (const [what, method, where, body] of [
   ["write stories", "POST", "/rest/v1/stories", {}], ["add trusted sources", "POST", "/rest/v1/sources", {}], ["make themselves admin", "PATCH", "/rest/v1/profiles?id=eq.00000000-0000-0000-0000-000000000000", { role: "admin" }],
   ["open the moderation queue", "POST", "/rest/v1/rpc/review_queue", {}], ["change roles", "POST", "/rest/v1/rpc/set_user_role", { target: "00000000-0000-0000-0000-000000000000", new_role: "admin" }],
   ["submit as the AI", "POST", "/rest/v1/rpc/submit_ai_story", { p_url: "x", p_title: "x", p_summary: "x", p_excerpt: "x", p_kind: "comparison", p_spec: {}, p_data: [] }],
+  ["see who follows whom", "GET", "/rest/v1/follows?select=user_id"], ["rename the AI", "POST", "/rest/v1/rpc/save_ai_page", { p_name: "x", p_handle: "x", p_bio: "", p_show_model: true, p_show_provider: true }],
   ["read visitor counts", "POST", "/rest/v1/rpc/reader_stats", {}], ["read visitor totals", "GET", "/rest/v1/page_views?select=views"],
   ["send in a column", "POST", "/rest/v1/rpc/submit_column", { p_title: "x", p_body: "x", p_url: "x", p_kind: "comparison", p_spec: {}, p_data: [] }], ["invite writers", "POST", "/rest/v1/rpc/set_columnist", { p_user: "00000000-0000-0000-0000-000000000000", p_on: true }],
   ["read the AI's to-do list", "POST", "/rest/v1/rpc/ai_revision_queue", {}],

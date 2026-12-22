@@ -23,6 +23,7 @@ export type Story = {
   source_url: string;
   source_name: string;
   author_name: string;
+  author_handle: string | null;
   published_at: string;
   score: number;
   topic: string;
@@ -30,7 +31,7 @@ export type Story = {
   checked_by: "official-data" | "ai" | "editor" | null;
   prompt: string | null;
   sources: { url: string; label: string }[];
-  figure: { kind: "time_series" | "direct_numbers" | "forecast" | "comparison"; is_prediction: boolean } | null;
+  figure: { kind: "time_series" | "direct_numbers" | "forecast" | "comparison"; is_prediction: boolean; chart_spec: { encoding?: { y?: { type?: string; field?: string } } }; data: Record<string, unknown>[] } | null;
   /** False once a story is in the archive, where voting has closed. */
   live: boolean;
   is_sample?: boolean;
@@ -63,6 +64,15 @@ let order: number[] = [];
 export const setStoryOrder = (ids: number[]) => { order = ids; };
 /** The list around a story, or just the story when it was opened from a link. */
 export const storiesAround = (id: number) => (order.includes(id) ? order : [id]);
+
+/** How tall a story's figure is at this width, with its heading and source (web/src/lib/figure-image.ts and chart-theme.ts). */
+export function figureHeight(figure: NonNullable<Story["figure"]>, width: number) {
+  const [drawn, tallest] = width < 480 ? [320, 190] : [600, 240];
+  const y = figure.chart_spec.encoding?.y;
+  const rows = y?.type === "nominal" && y.field ? new Set(figure.data.map((d) => d[y.field!])).size : Infinity;
+  const chart = Math.min(220, (Math.min(tallest, 70 + 40 * rows) * width) / drawn);
+  return Math.ceil(chart) + 72; // room for a long measure or source
+}
 
 /** Loads data, and reloads on demand (pull to refresh, retry). */
 export function useLoad<T>(load: () => Promise<T>) {

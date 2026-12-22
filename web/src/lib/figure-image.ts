@@ -7,7 +7,8 @@ import type { Figure } from "./types";
  * small tablets, and everything larger. [width, tallest height]
  */
 export const FRAMES = {
-  card: [[360, 200], [600, 240], [400, 210]],
+  // Drawn at the width cards really have, so the labels stay at 12 pixels.
+  card: [[320, 190], [600, 240], [360, 200]],
   lead: [[360, 260], [600, 320], [820, 340]],
   full: [[360, 300], [640, 380], [880, 400]],
   wide: [[360, 260], [600, 260], [560, 260]],
@@ -15,7 +16,7 @@ export const FRAMES = {
 export type Frame = keyof typeof FRAMES;
 
 /** Raise this when the look of figures changes, so nobody keeps an old drawing. */
-const LOOK = 1;
+const LOOK = 2;
 
 /** "card-0.svg" and so on. Null for anything the site doesn't use, so nobody can order odd sizes. */
 export function parseFrame(file: string): { width: number; height: number } | null {
