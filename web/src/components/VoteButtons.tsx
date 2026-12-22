@@ -62,7 +62,7 @@ export default function VoteButtons({ storyId, score, myVote, canVote, invite }:
       onClick={() => click(value)}
       className={`flex size-10 items-center justify-center hover:bg-wash ${vote === value ? "text-brand" : "text-neutral-500"}`}
     >
-      <Arrow down={value === -1} />
+      <span key={String(vote === value)} className={vote === value && vote !== myVote ? "vote-pop" : ""}><Arrow down={value === -1} /></span>
     </button>
   );
 

@@ -71,6 +71,16 @@ Rows with type "Projected" are PieBook's own estimates; ignore their values.
 If anything is unsupported or unclear, it does not pass.
 Reply with only a JSON object: {"passed": true or false, "reasons": "one or two short sentences"}`;
 
+/** For columns: looks for the figure's numbers in the source, without using any AI allowance. */
+export async function checkColumnNumbers(url: string, figure: BuiltFigure): Promise<string> {
+  const text = await fetchSourceText(url);
+  if (!text) return "The source page could not be read automatically. Compare the figure with it yourself.";
+  const missing = missingNumbers(reportedNumbers(figure.data), text);
+  return missing.length
+    ? `Not found word for word in the source: ${missing.slice(0, 10).join(", ")}.`
+    : "Every number in the figure appears in the source. The text was not checked.";
+}
+
 export type Verdict = { verifier: string; passed: boolean; reasons: string };
 
 /** Compares a story with its source, to help the moderator who decides. */

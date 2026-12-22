@@ -8,6 +8,7 @@ const LINKS = [
   { href: "/latest", label: "Latest" },
   ...TOPICS.map((t) => ({ href: `/topic/${t.slug}`, label: t.short })),
   { href: "/forecasts", label: "Forecasts" },
+  { href: "/columns", label: "Columns" },
 ];
 
 /** Marks the section being read. Split out so the plain links can show before the address is known. */

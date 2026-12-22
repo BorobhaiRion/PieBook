@@ -1,6 +1,7 @@
 import Link from "next/link";
 import FigureBlock from "./FigureBlock";
 import ShareButton from "./ShareButton";
+import StoryLink from "./StoryLink";
 import VoteButtons from "./VoteButtons";
 import { newsTime } from "@/lib/dates";
 import { topicByName } from "@/lib/topics";
@@ -24,8 +25,8 @@ export function StoryVotes({ story, votes, invite }: { story: Story; votes: Vote
       storyId={story.id}
       score={story.score}
       myVote={votes.mine.get(story.id) ?? 0}
-      canVote={votes.signedIn && !story.is_sample}
-      invite={invite && !story.is_sample}
+      canVote={votes.signedIn && story.live && !story.is_sample}
+      invite={invite && story.live && !story.is_sample}
     />
   );
 }
@@ -34,14 +35,13 @@ export function StoryVotes({ story, votes, invite }: { story: Story; votes: Vote
 const Actions = ({ story, votes }: { story: Story; votes: Votes }) => (
   <div className="flex items-center gap-1">
     <StoryVotes story={story} votes={votes} />
-    {story.figure && <ShareButton id={story.id} title={story.title} />}
+    {story.figure && <ShareButton id={String(story.id)} path={`/story/${story.id}`} title={story.title} />}
   </div>
 );
 
 const Headline = ({ story, className }: { story: Story; className: string }) => (
-  <Link href={`/story/${story.id}`} className={`font-serif font-semibold text-pretty hover:underline hover:decoration-1 hover:underline-offset-4 ${className}`}>
-    {story.title}
-  </Link>
+  <StoryLink href={`/story/${story.id}`} id={String(story.id)} title={story.title}
+    className={`font-serif font-semibold text-pretty hover:underline hover:decoration-1 hover:underline-offset-4 ${className}`} />
 );
 
 const Meta = ({ story }: { story: Story }) => (
@@ -55,7 +55,7 @@ export function LeadStory({ story, votes }: { story: Story; votes: Votes }) {
       <Kicker story={story} />
       <h2 className="mt-1.5 leading-[1.1]"><Headline story={story} className="text-3xl sm:text-4xl xl:text-[2.75rem] xl:leading-[1.08]" /></h2>
       <p className="mt-3 max-w-[65ch] text-base leading-relaxed text-neutral-700 sm:text-lg">{story.summary}</p>
-      <div className="mt-6"><FigureBlock story={story} height={340} /></div>
+      <div className="mt-6"><FigureBlock story={story} frame="lead" /></div>
       <div className="mt-4 flex items-center justify-between gap-4"><Meta story={story} /><Actions story={story} votes={votes} /></div>
     </article>
   );
@@ -69,7 +69,7 @@ export function StoryCard({ story, votes }: { story: Story; votes: Votes }) {
         <Kicker story={story} />
         <h3 className="mt-1 leading-snug"><Headline story={story} className="text-xl" /></h3>
       </div>
-      <FigureBlock story={story} height={200} />
+      <FigureBlock story={story} frame="card" />
       <p className="line-clamp-3 text-sm leading-relaxed text-neutral-700">{story.summary}</p>
       <div className="mt-auto flex items-center justify-between gap-4"><Meta story={story} /><Actions story={story} votes={votes} /></div>
     </article>

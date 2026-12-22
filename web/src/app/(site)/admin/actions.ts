@@ -36,3 +36,11 @@ export async function setRole(form: FormData) {
   if (error) throw new Error(error.message);
   revalidatePath("/admin");
 }
+
+export async function setColumnist(form: FormData) {
+  await requireAdmin();
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_columnist", { p_user: String(form.get("user_id") ?? ""), p_on: form.get("on") === "1" });
+  if (error) throw new Error(error.message);
+  revalidatePath("/admin");
+}

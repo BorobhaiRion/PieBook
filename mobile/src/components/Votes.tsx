@@ -2,6 +2,7 @@ import { Link } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { getMyVote, setMyVote, supabase, useSession, type Story } from "@/lib/api";
+import { thud } from "@/lib/motion";
 import { colors, ui } from "@/lib/theme";
 
 export default function Votes({ story }: { story: Story }) {
@@ -17,6 +18,7 @@ export default function Votes({ story }: { story: Story }) {
     getMyVote(story.id).then((v) => { setSaved(v); setVote(v); }).catch(() => setError(true));
   }, [userId, story.id]);
 
+  if (!story.live) return <Text style={ui.muted}>Score {story.score}. Voting has closed.</Text>;
   if (!supabase || story.is_sample) return <Text style={ui.muted}>Score {story.score}</Text>;
   if (!userId) {
     return (
@@ -32,6 +34,7 @@ export default function Votes({ story }: { story: Story }) {
     const next = previous === value ? 0 : value;
     setVote(next);
     setError(false);
+    thud();
     try {
       await setMyVote(userId!, story.id, next);
     } catch {

@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import ShareButton from "@/components/ShareButton";
 import FigureBlock from "@/components/FigureBlock";
+import { Opening } from "@/components/StoryLink";
 import { Kicker, SectionHeading, StoryCard, StoryVotes } from "@/components/StoryCard";
 import { getCurrentUser, isStaff } from "@/lib/auth";
 import { longDate, newsTime } from "@/lib/dates";
@@ -46,7 +47,7 @@ const CREATIVE_CHECK =
 
 export default function StoryPage({ params }: PageProps<"/story/[id]">) {
   return (
-    <Suspense fallback={<p role="status" className="text-muted">Loading story…</p>}>
+    <Suspense fallback={<Opening label="Loading story" />}>
       <StoryBody params={params} />
     </Suspense>
   );
@@ -75,11 +76,18 @@ async function StoryBody({ params }: { params: Promise<{ id: string }> }) {
           </div>
           <div className="flex items-center gap-3">
             <StoryVotes story={story} votes={votes} invite />
-            {story.figure && <ShareButton id={story.id} title={story.title} labelled />}
+            {story.figure && <ShareButton id={String(story.id)} path={`/story/${story.id}`} title={story.title} labelled />}
           </div>
         </div>
 
-        <div className="mt-7"><FigureBlock story={story} height={400} full /></div>
+        {!story.live && (
+          <p className="mt-6 border-l-4 border-neutral-400 bg-wash px-4 py-3 text-sm">
+            <span className="font-semibold">From the archive.</span> The numbers were right on {longDate(story.published_at)} and may have changed since. Voting has closed.{" "}
+            <Link href={`/topic/${topicByName(story.topic).slug}`} className="link">Newest {topicByName(story.topic).name} stories</Link>
+          </p>
+        )}
+
+        <div className="mt-7"><FigureBlock story={story} frame="full" /></div>
         <p className="prose-news mt-8 max-w-[65ch]">{story.summary}</p>
         {story.prompt && (
           <p className="mt-6 max-w-[65ch] border-l-4 border-brand bg-wash px-4 py-3">

@@ -2,7 +2,7 @@
 
 **International news, told in figures.** Every PieBook story is a chart built from a named source, checked, and approved by a moderator. Verified people and an automated reporter write; readers vote.
 
-> Status: **built and tested on a local computer, not launched yet.** See the [launch guide](docs/launch.md).
+> Status: **live at [pie-book.vercel.app](https://pie-book.vercel.app)** on free plans. See the [launch guide](docs/launch.md) for running it.
 
 | Read | For |
 |---|---|
@@ -24,10 +24,16 @@
 - **Live sport from open data:** cricket matches over by over, and league leaders compared with every season since 2015–16.
 - **Every section gets its turn:** the emptiest ones go first each day.
 - **Official numbers** from Eurostat, the European Central Bank, the US Geological Survey, Our World in Data and the World Bank. They need no key and no AI.
-- **Fresh by design:** a story stays up for 24 hours after approval. The three most upvoted can stay for up to 7 days.
+- **Fresh by design:** a story stays in the news for 24 hours after approval. The three most upvoted can stay for up to 7 days.
+- **Archive:** ended stories stay readable at the same address, so shared links and search results keep working. Search covers them too. Voting on them is closed.
+- **Columns:** writers an admin invites send in one longer piece a week, always built around a figure with a source. A moderator approves each one, and readers can follow writers.
+- **Visitor counts** at `/admin/readers`: daily totals and where visits come from. No cookies, nothing about any person.
+- **Light pages:** figures are drawn once on the server and kept by the hosting network. The chart library loads only when a reader points at or taps a story's figure.
+- **Motion:** figures uncover as you scroll and grow from their card into the story. All of it stops for readers who ask their device for less motion.
 - **Moderation:** nothing goes live until a moderator approves it. They can send a story back with feedback; the AI or the reporter fixes and resubmits it.
 - **Creative stories:** a moderator asks a question, the AI researches it on the web, and the figure waits for approval with a source for every number. At most two in any five days.
-- **Mobile app** for iOS and Android with the same sections, figures and voting.
+- **Mobile app** for iOS and Android with the same sections, figures and voting. Swipe for the next story. Columns are only on the website for now.
+- **Installable:** phones can add the website to the home screen.
 
 ## Roles
 
@@ -38,7 +44,9 @@
 | Reporter (verified) | Submit stories with a source and figure |
 | AI reporter | Same as a reporter, automated |
 | Moderator | Approve, send back, reject and take down stories. Can't write stories or manage people |
-| Admin | Everything a moderator can, plus submit stories, approve reporters and change roles |
+| Admin | Everything a moderator can, plus submit stories, approve reporters, change roles, invite column writers and see visitor counts |
+
+Writing columns is an invitation, not a role: anyone above can have it as well.
 
 Everyone starts as a reader. The database enforces roles, so calling the API directly can't get around them.
 
@@ -76,6 +84,7 @@ AI is **off until you set it up**, and then works with any open-source model ser
 | `AI_MODEL` | The model's name at that host |
 | `AI_API_KEY` | Your key, if the host needs one |
 | `AI_SEARCH_MODEL` | Optional. The model that searches the web for creative stories. On Groq it is `openai/gpt-oss-20b` unless you choose another. Other hosts need one with a `browser_search` tool |
+| `AI_BACKUP_BASE_URL`, `AI_BACKUP_MODEL`, `AI_BACKUP_API_KEY` | Optional. A second host, asked only when the first is out of its free share or not answering |
 | `AI_MONTHLY_TOKEN_LIMIT` | AI stops for the month after this many tokens. Default 1,000,000 |
 
 ### Recommended free start
@@ -97,7 +106,13 @@ AI_MONTHLY_TOKEN_LIMIT=3000000
 - **Live:** add them in Vercel, and in GitHub as described in the [launch guide](docs/launch.md).
 - **Free limits:** [Groq lists](https://console.groq.com/docs/rate-limits) 10 requests and 8,000 tokens a minute, and 100 requests and 200,000 tokens a day. PieBook needs up to about 140,000 tokens a day. It waits when the host says to slow down, so a full run takes 20 to 40 minutes.
 - **Upgrading** is a change of settings. The same model costs $0.33 per million tokens in and $0.71 out, or about $1 a month at PieBook's current pace.
-- **Backup:** Cloudflare Workers AI offers the same model, free for 10,000 "neurons" a day.
+- **Backup:** Cloudflare Workers AI offers the same model, free for [10,000 "neurons" a day](https://developers.cloudflare.com/workers-ai/platform/pricing/), roughly 40 stories. On the Workers **Free** plan it stops when that is used up and never bills. Searching the web for creative stories still needs Groq. Tested with a stand-in, not yet with a real Cloudflare account:
+
+  ```
+  AI_BACKUP_BASE_URL=https://api.cloudflare.com/client/v4/accounts/YOUR_ACCOUNT_ID/ai/v1
+  AI_BACKUP_MODEL=@cf/openai/gpt-oss-120b
+  AI_BACKUP_API_KEY=a token that may only use Workers AI
+  ```
 
 Without AI, the worker still sends official figures to the moderators and refreshes headlines. It can't write news stories or fix the ones moderators send back. Pick a model that is good at JSON output.
 
@@ -127,8 +142,10 @@ GitHub Actions runs all of these, plus the mobile type check, on every push to `
 - [x] **M10** Share cards
 - [x] **M11** Daily news cycle, more kinds of figure, creative stories
 - [x] **M12** Fresh figures compared with their history, balanced sections
-- [ ] **Launch** See the [launch guide](docs/launch.md)
-- [ ] Ideas: several AI reporters, comments, email digest, dark mode, more languages
+- [x] **M13** Archive, columns, visitor counts, lighter pages, motion, backup AI
+- [ ] Next: weekly email (needs a domain), columns in the app
+- [ ] Before earning money: Vercel Pro, and new terms for the Guardian and the news feeds
+- [ ] Ideas: several AI reporters, comments, dark mode, more languages
 
 ## License
 

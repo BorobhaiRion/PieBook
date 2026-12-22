@@ -10,6 +10,15 @@ const PORT = 3111, SITE = `http://localhost:${PORT}`;
 const be = await startBackend({ seed: true });
 const env = { ...process.env, NEXT_PUBLIC_SUPABASE_URL: be.url, NEXT_PUBLIC_SUPABASE_ANON_KEY: be.anonKey, SUPABASE_SERVICE_ROLE_KEY: be.serviceKey, NEXT_PUBLIC_SITE_URL: SITE };
 
+// A story that has ended, and a column.
+const { rows: [{ id: ended }] } = await be.db.query(`insert into stories (author_id, source_url, title, summary, status, content_hash, published_at)
+  select author_id, 'https://example.com/ended', 'Ended story about lighthouses', summary, 'published', 'ended', now() - interval '9 days' from stories where id = 1 returning id`);
+await be.db.query("insert into figures (story_id, kind, chart_spec, data) select $1, kind, chart_spec, data from figures where story_id = 1", [ended]);
+await be.db.query("insert into columnists (user_id, handle, bio) select author_id, 'test-writer', 'Writes about rain.' from stories where id = 1");
+await be.db.query(`insert into columns (author_id, title, body, source_url, kind, chart_spec, data, status, published_at)
+  select s.author_id, 'A column about umbrellas', repeat('Umbrellas say a lot about a city. ', 12) || E'\n\n## Why it matters\n\n<script>alert(1)</script>', 'https://example.com/umbrellas', f.kind, f.chart_spec, f.data, 'published', now()
+    from stories s join figures f on f.story_id = s.id where s.id = 1`);
+
 let failed = false, server;
 const check = (ok, what) => { console.log(ok ? "ok  " : "FAIL", what); failed ||= !ok; };
 
@@ -36,6 +45,9 @@ try {
     "/search?q=zzz": "Nothing found", "/story/1": "How this was checked", "/story/999": "find that page", "/about": "What a forecast means",
     "/embed/1": "Figure: PieBook", "/feed.xml": "<rss", "/sitemap.xml": "/story/1", "/robots.txt": "Disallow: /admin",
     "/api/feed": "City rainfall", "/api/feed?topic=sport": "[]", "/api/feed?topic=nope": "Unknown topic", "/api/headlines": "null",
+    "/archive": "lighthouses", "/archive?topic=sport": "Nothing here yet", [`/story/${ended}`]: "From the archive", "/search?q=lighthouse": "lighthouses", [`/api/stories/${ended}`]: "lighthouses",
+    "/columns": "umbrellas", "/columns/1": "Why it matters", "/columns/999": "find that page", "/columns/by/test-writer": "Writes about rain", "/columns/by/nobody": "find that page",
+    "/write": "/login", "/write/1": "/login", "/moderate/columns": "/login", "/admin/readers": "/login", "/manifest.webmanifest": "PieBook",
     "/api/stories/2": "commute", "/api/stories/999": "not found", "/submit": "/login", "/admin": "/login", "/moderate": "/login", "/moderate/prompts": "/login", "/topic/creative": "No Creative stories right now", "/submit/1": "/login", "/account": "/login",
     "/account/password": "/login", "/auth/callback": "Sign in",
   };
@@ -48,6 +60,15 @@ try {
     check(png.toString("latin1", 1, 4) === "PNG" && png.readUInt32BE(16) === width && png.readUInt32BE(20) === height, `share card ${file}`);
   }
   check((await (await fetch(`${SITE}/story/1`, { headers: { "user-agent": "facebookexternalhit/1.1" } })).text()).includes(`property="og:image" content="${SITE}/card/1/wide.png"`), "links show the card on social sites");
+  for (const key of ["1", ended, "c1"]) {
+    const r = await fetch(`${SITE}/figure/${key}/card-0.svg?v=1`), svg = await r.text();
+    check(r.headers.get("content-type").startsWith("image/svg+xml") && svg.startsWith("<svg") && !svg.includes("<text") && svg.length < 150_000 && /s-maxage=86400/.test(r.headers.get("cache-control")), `drawn figure ${key} (${Math.round(svg.length / 1024)} KB)`);
+  }
+  check((await fetch(`${SITE}/figure/1/huge-0.svg`)).status === 404 && (await fetch(`${SITE}/figure/999/card-0.svg`)).status === 404, "unknown figures are refused");
+  const front = await (await fetch(SITE)).text();
+  check(!front.includes("lighthouses") && front.includes("umbrellas"), "the front page has the column but not the ended story");
+  check(!(await (await fetch(`${SITE}/columns/1`)).text()).includes("<script>alert(1)"), "a column can't run code");
+  check((await fetch(`${SITE}/card/c1/wide.png`)).ok, "columns have share cards");
   check((await fetch(`${SITE}/card/999/wide.png`)).status === 404 && (await fetch(`${SITE}/card/1/huge.png`)).status === 404, "unknown cards are refused");
   await be.db.query("update stories set title = 'Changed after the build' where id = 1");
   check((await (await fetch(SITE)).text()).includes("Changed after the build"), "new content appears without a rebuild");

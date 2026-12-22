@@ -1,11 +1,12 @@
 import Link from "next/link";
 
-type Tab = "waiting" | "fixing" | "prompts";
+type Tab = "waiting" | "fixing" | "columns" | "prompts";
 
-export default function ModerationTabs({ here, waiting, fixing }: { here: Tab; waiting?: number | string; fixing?: number | string }) {
+export default function ModerationTabs({ here, waiting, fixing, columns }: { here: Tab; waiting?: number | string; fixing?: number | string; columns?: number }) {
   const tabs: { tab: Tab; href: string; label: string }[] = [
     { tab: "waiting", href: "/moderate", label: waiting === undefined ? "Waiting for review" : `Waiting for review (${waiting})` },
     { tab: "fixing", href: "/moderate?tab=sent-back", label: fixing === undefined ? "Being fixed" : `Being fixed (${fixing})` },
+    { tab: "columns", href: "/moderate/columns", label: columns === undefined ? "Columns" : `Columns (${columns})` },
     { tab: "prompts", href: "/moderate/prompts", label: "Creative prompts" },
   ];
   return (

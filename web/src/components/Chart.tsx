@@ -1,16 +1,26 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { chartTheme, fitHeight, legendColumns } from "@/lib/chart-theme";
 import { withoutMeasureTitle } from "@/lib/figure-text";
 import type { Figure } from "@/lib/types";
 
-/** Draws a figure's Vega-Lite spec once it is close to the screen. */
-export default function Chart({ figure, height: maxHeight = 240, label }: { figure: Figure; height?: number; label: string }) {
+type Props = {
+  figure: Figure;
+  height?: number;
+  /** Use the height as given, even when the figure needs less. */
+  exact?: boolean;
+  label: string;
+  onDrawn?: () => void;
+};
+
+/** Draws a figure in the browser, with values on hover. Loads the chart library, so most places use ChartImage. */
+export default function Chart({ figure, height: maxHeight = 240, exact, label, onDrawn }: Props) {
   const ref = useRef<HTMLDivElement>(null);
-  const height = fitHeight(figure, maxHeight);
+  const height = exact ? maxHeight : fitHeight(figure, maxHeight);
   const [error, setError] = useState(false);
   const [drawn, setDrawn] = useState(false);
+  const done = useEffectEvent(() => { setDrawn(true); onDrawn?.(); });
 
   useEffect(() => {
     const el = ref.current;
@@ -37,7 +47,7 @@ export default function Chart({ figure, height: maxHeight = 240, label }: { figu
         );
         if (cancelled) return result.view.finalize();
         view = result.view;
-        setDrawn(true);
+        done();
       } catch {
         if (!cancelled) setError(true);
       }

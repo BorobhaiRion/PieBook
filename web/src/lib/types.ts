@@ -31,6 +31,24 @@ export type Story = {
   prompt: string | null;
   sources: { url: string; label: string }[];
   figure: Figure | null;
+  /** False once a story has ended: it can be read in the archive, but not voted on. */
+  live: boolean;
   /** True for built-in demo content that is not real news. */
   is_sample?: boolean;
+};
+
+export type Writer = { handle: string; name: string; bio: string };
+
+/** A longer piece by an invited writer. Always built around one figure. */
+export type Column = {
+  id: number;
+  title: string;
+  /** The opening words, for lists and link previews. */
+  intro: string;
+  /** Left out in lists. */
+  body: string | null;
+  source_url: string;
+  published_at: string;
+  figure: Figure;
+  writer: Writer;
 };

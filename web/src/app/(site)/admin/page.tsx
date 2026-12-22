@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { supabaseConfigured } from "@/lib/supabase/config";
 import { NotConfigured } from "@/components/NotConfigured";
-import { reviewApplication, setRole } from "./actions";
+import { reviewApplication, setColumnist, setRole } from "./actions";
 
 export const metadata: Metadata = { title: "Admin" };
 
@@ -23,7 +24,7 @@ async function Admin() {
   const me = await requireAdmin();
   const supabase = await createClient();
 
-  const [{ data: applications }, { data: users }] = await Promise.all([
+  const [{ data: applications }, { data: users }, { data: writers }] = await Promise.all([
     supabase
       .from("reporter_applications")
       .select("id, user_id, full_name, organization, portfolio_url, statement, created_at, profiles!reporter_applications_user_id_fkey ( display_name )")
@@ -34,11 +35,16 @@ async function Admin() {
       .select("id, display_name, role, reporter_verified, created_at")
       .order("created_at", { ascending: false })
       .limit(100),
+    supabase.rpc("active_columnists"),
   ]);
+  const columnists = new Set(writers as string[] | null);
 
   return (
     <div className="flex flex-col gap-8">
-      <h1 className="mb-6 text-4xl font-bold">Admin</h1>
+      <div className="flex flex-wrap items-baseline justify-between gap-4">
+        <h1 className="text-4xl font-bold">Admin</h1>
+        <Link href="/admin/readers" className="link">Visitors</Link>
+      </div>
 
       <section className="flex flex-col gap-4">
         <h2 className="text-2xl font-bold">
@@ -101,6 +107,7 @@ async function Admin() {
         <h2 className="text-2xl font-bold">Users</h2>
         <p className="-mt-2 max-w-prose text-sm text-muted">
           Moderators approve stories and send them back with feedback. They can&apos;t write stories, change roles or see reporter applications.
+          Inviting someone to write lets them send in one column a week, whatever their role. A moderator approves each one.
         </p>
         <div className={`${card} overflow-x-auto p-0`}>
           <table className="w-full text-sm">
@@ -109,6 +116,7 @@ async function Admin() {
                 <th className="px-4 py-2">Name</th>
                 <th className="px-4 py-2">Joined</th>
                 <th className="px-4 py-2">Role</th>
+                <th className="px-4 py-2">Columns</th>
               </tr>
             </thead>
             <tbody>
@@ -137,6 +145,15 @@ async function Admin() {
                         <button className="rounded border border-neutral-400 px-2 py-1 hover:bg-wash">
                           Set
                         </button>
+                      </form>
+                    )}
+                  </td>
+                  <td className="px-4 py-2">
+                    {u.role !== "ai_reporter" && (
+                      <form action={setColumnist}>
+                        <input type="hidden" name="user_id" value={u.id} />
+                        <button name="on" value={columnists.has(u.id) ? "0" : "1"} aria-label={`${columnists.has(u.id) ? "Stop columns by" : "Invite to write columns:"} ${u.display_name}`}
+                          className="rounded border border-neutral-400 px-2 py-1 hover:bg-wash">{columnists.has(u.id) ? "Stop" : "Invite"}</button>
                       </form>
                     )}
                   </td>

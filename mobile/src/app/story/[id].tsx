@@ -1,11 +1,14 @@
 import { useLocalSearchParams } from "expo-router";
-import { useCallback } from "react";
-import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useCallback, useState } from "react";
+import { FlatList, Linking, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Kicker from "@/components/Kicker";
 import Figure from "@/components/Figure";
+import FadeIn from "@/components/FadeIn";
 import ShareCard from "@/components/ShareCard";
+import Skeleton, { CARD_BLOCKS } from "@/components/Skeleton";
 import Votes from "@/components/Votes";
-import { getStory, useLoad } from "@/lib/api";
+import { getStory, storiesAround, useLoad } from "@/lib/api";
+import { tick } from "@/lib/motion";
 import { colors, serif, ui } from "@/lib/theme";
 
 const CHECKS = {
@@ -14,8 +17,37 @@ const CHECKS = {
   editor: "A moderator compared the figure with its source and approved it.",
 };
 
+/** One story, with its neighbours in the list a swipe away. */
 export default function StoryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { width } = useWindowDimensions();
+  // Fixed while the screen is open, so a refresh of the list can't move the story being read.
+  const [ids] = useState(() => storiesAround(Number(id)));
+  if (ids.length === 1) return <StoryPage id={id} />;
+  return (
+    <FlatList
+      // Turning the phone changes the page width, which needs a fresh start position.
+      key={width}
+      horizontal
+      pagingEnabled
+      showsHorizontalScrollIndicator={false}
+      data={ids}
+      keyExtractor={String}
+      getItemLayout={(_, index) => ({ length: width, offset: width * index, index })}
+      initialScrollIndex={ids.indexOf(Number(id))}
+      // Only the story on screen and the ones beside it are loaded.
+      initialNumToRender={1}
+      maxToRenderPerBatch={1}
+      windowSize={3}
+      onMomentumScrollEnd={tick}
+      renderItem={({ item, index }) => (
+        <View style={{ width }}><StoryPage id={String(item)} hint={index < ids.length - 1} /></View>
+      )}
+    />
+  );
+}
+
+function StoryPage({ id, hint }: { id: string; hint?: boolean }) {
   const { data: s, error, reload } = useLoad(useCallback(() => getStory(id), [id]));
 
   if (!s) {
@@ -27,19 +59,21 @@ export default function StoryScreen() {
             <Pressable onPress={reload} accessibilityRole="button" style={styles.tap}><Text style={ui.link}>Try again</Text></Pressable>
           </>
         ) : (
-          <ActivityIndicator color={colors.accent} />
+          <Skeleton blocks={[...CARD_BLOCKS]} />
         )}
       </View>
     );
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.page}>
+    <ScrollView>
+    <FadeIn><View style={styles.page}>
       <Kicker story={s} />
       <Text style={styles.title} accessibilityRole="header">{s.title}</Text>
       <Text style={ui.muted}>
         {s.author_name}{s.by_ai && ", an automated reporter"} · {new Date(s.published_at).toLocaleDateString()} · {s.source_name}
       </Text>
+      {!s.live && <Text style={ui.muted}>From the archive. The numbers were right on that day and may have changed since.</Text>}
       {s.figure && (
         <View style={{ gap: 8 }}>
           <Figure storyId={s.id} title={s.title} />
@@ -70,6 +104,8 @@ export default function StoryScreen() {
           <Text style={ui.link}>{source.label ? `Source for ${source.label}` : `Read the original at ${s.source_name}`}</Text>
         </Pressable>
       ))}
+      {hint && <Text style={ui.muted}>Swipe left for the next story</Text>}
+    </View></FadeIn>
     </ScrollView>
   );
 }

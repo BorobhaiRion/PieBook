@@ -5,6 +5,9 @@ import { legendColumns } from "../src/lib/chart-theme.ts";
 import { buildFigure, chartOf, parseRows, reportedNumbers, relevantText, toForm, unsupportedClaims } from "../src/lib/figure.ts";
 import { figureMeasure, figureTable, withoutMeasureTitle } from "../src/lib/figure-text.ts";
 import { arrangeFront } from "../src/lib/front.ts";
+import { columnBlocks, readingTime } from "../src/lib/column-text.ts";
+import { compactSvg, figureImages, parseFrame } from "../src/lib/figure-image.ts";
+import { isReaderPage, visitSource } from "../src/lib/visit.ts";
 import type { Story } from "../src/lib/types.ts";
 
 const story = (id: number, hoursAgo: number, score = 0, topic = "World") =>
@@ -108,4 +111,31 @@ test("legends use fewer columns when names are long", () => {
   assert.equal(legendColumns(data(["2025", "2026"]), 400), 4);
   assert.equal(legendColumns(data(["Europe & Central Asia", "Latin America & Caribbean"]), 320), 1);
   assert.equal(legendColumns(data(["Europe & Central Asia", "Latin America & Caribbean"]), 407), 2);
+});
+
+test("visits are sorted by where they came from", () => {
+  const from = (r: string) => visitSource(r, "pie-book.vercel.app");
+  assert.deepEqual(["", "https://www.google.com/", "https://t.co/abc", "https://l.facebook.com/x", "https://pie-book.vercel.app/latest", "https://blog.example/", "android-app://com.google.android.googlequicksearchbox/", "nonsense"].map(from),
+    ["direct", "search", "social", "social", "inside", "other", "search", "other"]);
+  assert.equal(from("https://notgoogle.example/"), "other");
+  assert.deepEqual(["/", "/story/1", "/admin", "/account/password", "/writers"].map(isReaderPage), [true, true, false, false, true]);
+});
+
+test("a column's plain text becomes paragraphs, subheadings and lists", () => {
+  assert.deepEqual(columnBlocks("One\nstill one\r\n\r\n## Two\n- a\n- b\nThree <b>[x](http://evil.example)</b>"), [
+    { type: "paragraph", lines: ["One", "still one"] }, { type: "heading", lines: ["Two"] }, { type: "list", lines: ["a", "b"] },
+    { type: "paragraph", lines: ["Three <b>[x](http://evil.example)</b>"] },
+  ]);
+  assert.equal(readingTime("word ".repeat(700)), 3);
+});
+
+test("only known picture sizes are drawn, and addresses change with the story", () => {
+  assert.deepEqual(parseFrame("card-0.svg"), { width: 360, height: 200 });
+  for (const f of ["card-3.svg", "huge-0.svg", "toString-0.svg", "card-0.png", "../card-0.svg"]) assert.equal(parseFrame(f), null, f);
+  const figure = { id: 1, ...buildFigure("bar", parseRows("A, 1\nB, 2", "bar"), "Name", "Amount") };
+  const [first] = figureImages("12", figure, "card", "2026-12-20T09:00:00Z");
+  assert.match(first.src, /^\/figure\/12\/card-0\.svg\?v=/);
+  assert.ok(first.height <= 200);
+  assert.notEqual(first.src, figureImages("12", figure, "card", "2026-12-21T09:00:00Z")[0].src);
+  assert.equal(compactSvg('<g>\n  <path d="M 1.23456 -0.001 L 20 3.5"/>\n</g>'), '<g><path d="M 1.23 0 L 20 3.5"/></g>');
 });

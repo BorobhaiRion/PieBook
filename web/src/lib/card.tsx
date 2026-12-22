@@ -1,54 +1,14 @@
 import "server-only";
-import { readFile } from "node:fs/promises";
-import path from "node:path";
-import { Resvg } from "@resvg/resvg-js";
 import { ImageResponse } from "next/og";
-import { parse, View, Warn } from "vega";
-import type { TopLevelSpec } from "vega-lite";
-import { chartTheme, fitHeight, legendColumns } from "./chart-theme";
 import { longDate } from "./dates";
-import { figureMeasure, withoutMeasureTitle } from "./figure-text";
+import { drawPng, loadFonts } from "./draw";
+import { figureMeasure } from "./figure-text";
 import { SITE_URL } from "./site";
-import type { Figure, Story } from "./types";
-import { compileChart } from "./vega-lite-server";
+import type { Story } from "./types";
 
 /** wide: link previews on X and Facebook. post: the tallest picture Instagram shows in its feed. */
 export const CARD_SIZES = { wide: { width: 1200, height: 630 }, post: { width: 1080, height: 1350 } } as const;
 export type CardFormat = keyof typeof CARD_SIZES;
-
-const FONT_DIR = path.join(process.cwd(), "assets/fonts");
-const FILES = { medium: "LibreFranklin_500Medium.ttf", semibold: "LibreFranklin_600SemiBold.ttf", serif: "SourceSerif4_700Bold.ttf" };
-let fonts: Promise<Record<keyof typeof FILES, Buffer>> | undefined;
-const loadFonts = () =>
-  (fonts ??= Promise.all(Object.entries(FILES).map(async ([k, f]) => [k, await readFile(path.join(FONT_DIR, f))])).then(Object.fromEntries));
-
-/** A still picture has no tooltips, so a pie's labels carry their numbers. */
-const withPieNumbers = (figure: Figure): Figure["data"] =>
-  (figure.chart_spec.mark as { type?: string } | undefined)?.type === "arc" && figure.data.every((d) => "x" in d && "y" in d)
-    ? figure.data.map((d) => ({ ...d, x: `${d.x}: ${Number(d.y).toLocaleString("en-GB")}` }))
-    : figure.data;
-
-/** Draws the chart as a PNG, at the size it will have on the card. */
-async function drawChart(figure: Figure, width: number, maxHeight: number, scale: number) {
-  const height = Math.round(fitHeight(figure, maxHeight / scale));
-  const spec = {
-    $schema: "https://vega.github.io/schema/vega-lite/v6.json",
-    width: Math.round(width / scale),
-    height,
-    autosize: { type: "fit", contains: "padding" },
-    background: "transparent",
-    ...withoutMeasureTitle(figure.chart_spec),
-    data: { values: withPieNumbers(figure) },
-  } as unknown as TopLevelSpec;
-  const view = new View(parse(compileChart(spec, chartTheme("Libre Franklin", legendColumns(withPieNumbers(figure), width / scale)) as never)), { renderer: "none", logLevel: Warn });
-  const svg = await view.toSVG();
-  view.finalize();
-  const png = new Resvg(svg, {
-    fitTo: { mode: "width", value: width },
-    font: { loadSystemFonts: false, defaultFontFamily: "Libre Franklin", fontFiles: [FILES.medium, FILES.semibold].map((f) => path.join(FONT_DIR, f)) },
-  }).render();
-  return { src: `data:image/png;base64,${png.asPng().toString("base64")}`, width: png.width, height: png.height };
-}
 
 const Logo = ({ size }: { size: number }) => (
   <div style={{ display: "flex", alignItems: "center", gap: size * 0.25, fontFamily: "Serif", fontSize: size }}>
@@ -74,7 +34,7 @@ export async function renderCard(story: Story, format: CardFormat): Promise<Imag
   // On the tall card the figure takes whatever room the headline leaves.
   const lines = Math.ceil((story.title.length * titleSize * 0.52) / chartWidth);
   const chartHeight = wide ? 420 : Math.max(480, 930 - lines * titleSize * 1.12);
-  const [files, chart] = await Promise.all([loadFonts(), drawChart(figure, chartWidth, chartHeight, wide ? 1.5 : 2)]);
+  const [files, chart] = await Promise.all([loadFonts(), drawPng(figure, chartWidth, chartHeight, wide ? 1.5 : 2)]);
   const small = wide ? 21 : 29;
 
   const heading = (

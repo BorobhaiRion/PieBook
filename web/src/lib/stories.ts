@@ -28,9 +28,10 @@ type Row = {
   story_sources: Story["sources"];
   profiles: { display_name: string; role: string } | null;
   figures: Figure[];
+  live?: boolean;
 };
 
-const site = (url: string) => {
+export const siteName = (url: string) => {
   const { hostname, pathname } = new URL(url);
   // "github.com" says nothing about who made the data.
   return hostname === "github.com" ? `${pathname.split("/")[1]} on GitHub` : hostname.replace(/^www\./, "");
@@ -38,8 +39,8 @@ const site = (url: string) => {
 
 /** Creative stories mix several pages, so they name each site. */
 function sourceName(r: Row): string {
-  if (!r.story_sources.length) return r.sources?.name ?? site(r.source_url);
-  const sites = [...new Set(r.story_sources.map((s) => site(s.url)))];
+  if (!r.story_sources.length) return r.sources?.name ?? siteName(r.source_url);
+  const sites = [...new Set(r.story_sources.map((s) => siteName(s.url)))];
   return sites.length > 3 ? `${sites.slice(0, 2).join(", ")} and ${sites.length - 2} more` : sites.join(", ");
 }
 
@@ -58,7 +59,11 @@ const toStory = (r: Row): Story => ({
   prompt: r.prompt,
   sources: r.story_sources,
   figure: r.figures[0] ?? null,
+  live: r.live ?? true,
 });
+
+/** The website can be newer than the database for a while: 0011 has not been run yet. */
+export const missing = (error: { code?: string } | null) => error?.code === "PGRST202";
 
 export type ListOptions = {
   topic?: string;
@@ -99,6 +104,9 @@ export async function searchStories(text: string, limit = 20, offset = 0): Promi
   }
   await connection();
   const db = createPublicClient();
+  const all = await db.rpc("search_all_stories", { p_query: text, p_limit: limit, p_offset: offset });
+  if (!all.error) return (all.data as Row[]).map(toStory);
+  if (!missing(all.error)) throw new Error(`Search failed: ${all.error.message}`);
   const { data: hits, error } = await db.rpc("search_stories", { p_query: text, p_limit: limit, p_offset: offset });
   if (error) throw new Error(`Search failed: ${error.message}`);
   const ids = (hits as { id: number }[]).map((h) => h.id);
@@ -108,11 +116,35 @@ export async function searchStories(text: string, limit = 20, offset = 0): Promi
   return (data as unknown as Row[]).map(toStory).sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
 }
 
+/** Stories that have ended, newest first. */
+export async function listArchive({ topic, limit = 20, offset = 0 }: Pick<ListOptions, "topic" | "limit" | "offset"> = {}): Promise<Story[]> {
+  if (!supabaseConfigured) return [];
+  await connection();
+  const { data, error } = await createPublicClient().rpc("archived_stories", { p_topic: topic ?? null, p_limit: limit, p_offset: offset });
+  if (missing(error)) return [];
+  if (error) throw new Error(`Failed to load the archive: ${error.message}`);
+  return (data as Row[]).map(toStory);
+}
+
+/** Every published story's number and date, for the sitemap. */
+export async function storyAddresses(): Promise<{ id: number; published_at: string }[]> {
+  if (!supabaseConfigured) return [];
+  await connection();
+  const { data, error } = await createPublicClient().rpc("story_addresses");
+  if (missing(error)) return listStories({ limit: 1000 });
+  if (error) throw new Error(`Failed to load stories: ${error.message}`);
+  return data;
+}
+
 /** cache(): the page and its metadata ask for the same story, but it is read once. */
 export const getStory = cache(async (id: number): Promise<Story | null> => {
   if (!supabaseConfigured) return sampleStories.find((s) => s.id === id) ?? null;
   await connection();
-  const { data, error } = await createPublicClient()
+  const db = createPublicClient();
+  const any = await db.rpc("published_story", { p_story: id });
+  if (!any.error) return any.data ? toStory(any.data as Row) : null;
+  if (!missing(any.error)) throw new Error(`Failed to load story: ${any.error.message}`);
+  const { data, error } = await db
     .from("stories")
     .select(STORY_SELECT)
     .eq("id", id)

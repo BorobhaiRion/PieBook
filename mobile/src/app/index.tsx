@@ -1,10 +1,13 @@
 import { Link } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, FlatList, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Kicker from "@/components/Kicker";
 import Figure from "@/components/Figure";
+import FadeIn from "@/components/FadeIn";
 import ShareCard from "@/components/ShareCard";
-import { FEED_PAGE, getFeed, getTopNews, SECTIONS, useLoad, type Story, type TopNews } from "@/lib/api";
+import Skeleton, { CARD_BLOCKS } from "@/components/Skeleton";
+import { FEED_PAGE, getFeed, getTopNews, SECTIONS, setStoryOrder, useLoad, type Story, type TopNews } from "@/lib/api";
+import { tick } from "@/lib/motion";
 import { colors, serif, ui } from "@/lib/theme";
 
 export default function Home() {
@@ -14,7 +17,7 @@ export default function Home() {
       <View style={styles.tabs}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 8 }}>
           {SECTIONS.map(([slug, name]) => (
-            <Pressable key={slug} onPress={() => setSection(slug)} accessibilityRole="tab" accessibilityState={{ selected: section === slug }}
+            <Pressable key={slug} onPress={() => { if (slug !== section) tick(); setSection(slug); }} accessibilityRole="tab" accessibilityState={{ selected: section === slug }}
               style={[styles.tab, section === slug && { borderBottomColor: colors.accent }]}>
               <Text style={styles.tabText}>{name}</Text>
             </Pressable>
@@ -40,9 +43,12 @@ function Feed({ section }: { section: string }) {
   useEffect(() => { setOlder([]); setMore("idle"); }, [data]);
 
   const first = data?.stories ?? [];
-  // New stories shift the pages, so the same one can come back twice.
-  const seen = new Set<number>();
-  const stories = [...first, ...older].filter((s) => !seen.has(s.id) && seen.add(s.id));
+  const stories = useMemo(() => {
+    // New stories shift the pages, so the same one can come back twice.
+    const seen = new Set<number>();
+    return [...(data?.stories ?? []), ...older].filter((s) => !seen.has(s.id) && seen.add(s.id));
+  }, [data, older]);
+  useEffect(() => setStoryOrder(stories.map((s) => s.id)), [stories]);
 
   async function loadMore() {
     if (more !== "idle" || loading || first.length < FEED_PAGE) return;
@@ -61,7 +67,7 @@ function Feed({ section }: { section: string }) {
       data={stories}
       keyExtractor={(s) => String(s.id)}
       contentContainerStyle={styles.list}
-      refreshing={loading}
+      refreshing={loading && !!data}
       onRefresh={reload}
       onEndReached={loadMore}
       onEndReachedThreshold={1}
@@ -75,13 +81,13 @@ function Feed({ section }: { section: string }) {
           <Pressable onPress={reload} accessibilityRole="button" style={styles.tap}><Text style={ui.link}>Try again</Text></Pressable>
         </View>
       ) : undefined}
-      ListEmptyComponent={loading || error ? undefined : <Text style={ui.muted}>No stories here yet.</Text>}
+      ListEmptyComponent={error ? undefined : loading ? <View style={{ gap: 32 }}>{[0, 1].map((i) => <Skeleton key={i} blocks={[...CARD_BLOCKS]} />)}</View> : <Text style={ui.muted}>No stories here yet.</Text>}
       ListFooterComponent={more === "loading" ? <ActivityIndicator color={colors.accent} /> : undefined}
       renderItem={({ item, index }) => (
-        <>
+        <FadeIn>
           <Card story={item} lead={index === 0} />
           {index === 0 && <Headlines news={data?.news ?? null} />}
-        </>
+        </FadeIn>
       )}
     />
   );

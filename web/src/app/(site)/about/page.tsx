@@ -20,7 +20,13 @@ const SECTIONS: [string, string[]][] = [
     "Our moderators sometimes ask PieBook AI a question, such as which animals kill the most people. It searches the web, and the story shows the question and the page behind every number. Each number must come with the sentence it was read in, and we check that the sentence really is on that page.",
   ]],
   ["How long stories stay", [
-    "A story stays on PieBook for 24 hours after it is approved. The three with the most upvotes can stay for up to 7 days, as long as they keep their place.",
+    "A story stays in the news for 24 hours after it is approved. The three with the most upvotes can stay for up to 7 days, as long as they keep their place. After that it moves to the archive, where you can still read it but no longer vote on it. Its numbers are not updated there.",
+  ]],
+  ["What columns are", [
+    "Columns are longer pieces by writers we have invited. Each one is built around a figure with a named source, and a moderator reads it before it appears. The views in a column are its writer's own.",
+  ]],
+  ["What we know about visitors", [
+    "We count how often each page is opened, and roughly where visits come from, such as a search engine or a social network. We keep only daily totals. Counting uses no cookies, and we store nothing that could identify you.",
   ]],
   ["What a forecast means", [
     "Our forecasts extend a past trend in a straight line. The shaded band shows where values would fall 95 times out of 100 if that trend continued. They cannot foresee sudden events, so treat them as estimates and not as facts.",

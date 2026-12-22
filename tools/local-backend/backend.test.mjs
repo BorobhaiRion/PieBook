@@ -318,3 +318,112 @@ test("worker tables are server-only", async () => {
   assert.equal((await rpc("ai_tokens_this_month", {}, users.reader.token)).status, 403);
   assert.equal((await call("GET", "/rest/v1/pipeline_runs?select=id")).status, 403);
 });
+
+test("ended stories can be read in the archive, but not voted on or taken-down ones", async () => {
+  const add = async (name, hours, status = "published") => {
+    const { rows: [{ id }] } = await be.db.query(
+      `insert into stories (author_id, source_id, source_url, title, summary, status, content_hash, published_at, topic)
+       values ($1, match_source('https://who.int/'), 'https://who.int/arc-' || $2::text, 'Archive walrus ' || $2::text, 'A summary that is long enough.', $4::story_status, $2, now() - $3 * interval '1 hour', 'Health') returning id`, [users.rep.id, name, hours, status]);
+    await be.db.query("insert into figures (story_id, kind, chart_spec, data) values ($1, 'comparison', $2, $3)", [id, JSON.stringify(SPEC), JSON.stringify([{ a: "x", b: 5 }])]);
+    return id;
+  };
+  const ended = await add("ended", 200), now = await add("now", 1), down = await add("down", 200, "rejected"), waiting = await add("waiting", 200, "pending_review");
+  const read = async (id) => (await rpc("published_story", { p_story: id })).body;
+  assert.equal(await publicStory(ended), undefined, "not in the ordinary lists");
+  const shown = await read(ended);
+  assert.deepEqual([shown.live, shown.title, shown.figures[0].data, shown.profiles.display_name, shown.sources.name], [false, "Archive walrus ended", [{ a: "x", b: 5 }], "rep", "World Health Organization"]);
+  assert.ok(!("source_excerpt" in shown) && !("review_note" in shown) && !("author_id" in shown), "no private fields");
+  assert.equal((await read(now)).live, true);
+  for (const id of [down, waiting, 99999]) assert.equal(await read(id), null);
+
+  const list = async (args = {}) => (await rpc("archived_stories", { p_topic: "Health", ...args })).body.map((s) => s.id);
+  assert.deepEqual(await list(), [ended]);
+  assert.deepEqual(await list({ p_offset: 1 }), []);
+  assert.deepEqual(await list({ p_topic: "Sport" }), []);
+  const found = (await rpc("search_all_stories", { p_query: "walrus" })).body;
+  assert.deepEqual(found.map((s) => [s.id, s.live]), [[now, true], [ended, false]]);
+  const addresses = (await rpc("story_addresses", {})).body.map((s) => s.id);
+  assert.ok(addresses.includes(ended) && !addresses.includes(down));
+  assert.equal((await call("POST", "/rest/v1/votes", { user_id: users.reader.id, story_id: ended, value: 1 }, users.reader.token)).status, 403);
+  const { rows: [open] } = await be.db.query(`select has_function_privilege('anon', 'story_json(stories, boolean)', 'execute') or has_function_privilege('authenticated', 'column_json(columns, boolean)', 'execute') as helpers`);
+  assert.equal(open.helpers, false, "the helpers are private");
+});
+
+test("columns: invited writers only, one a week, and a moderator approves", async () => {
+  const body = "Rice prices tell a longer story than one month can. ".repeat(8);
+  const col = (o = {}) => ({ p_title: "What rice prices really tell us", p_body: `${body}\n\n## A closer look\n\n${body}`, p_url: "https://www.fao.org/prices", p_kind: "comparison", p_spec: SPEC, p_data: [{ a: "x", b: 5 }], ...o });
+  const t = users.rep.token;
+  assert.equal((await rpc("submit_column", col(), t)).status, 403, "not invited yet");
+  for (const who of ["rep", "mod", "reader"]) assert.equal((await rpc("set_columnist", { p_user: users.rep.id, p_on: true }, users[who].token)).status, 403, who);
+  assert.equal((await rpc("set_columnist", { p_user: users.rep.id, p_on: true }, users.admin.token)).status, 204);
+  assert.deepEqual((await rpc("my_columnist", {}, t)).body, { handle: "rep", bio: "" });
+  assert.deepEqual((await rpc("active_columnists", {}, users.admin.token)).body, [users.rep.id]);
+  assert.deepEqual((await rpc("active_columnists", {}, users.reader.token)).body, []);
+  assert.equal((await rpc("set_columnist_bio", { p_bio: " Writes about food. " }, t)).status, 204);
+  assert.equal((await rpc("set_columnist_bio", { p_bio: "Me too" }, users.reader.token)).status, 403);
+
+  assert.equal((await rpc("submit_column", col({ p_body: "Too short." }), t)).status, 400);
+  assert.equal((await rpc("submit_column", col({ p_url: "https://evil.example\\@un.org/a" }), t)).status, 400);
+  assert.equal((await rpc("submit_column", col({ p_spec: { ...SPEC, data: { url: "https://evil.example" } } }), t)).status, 400);
+  const { body: id } = await rpc("submit_column", col(), t);
+  assert.match((await rpc("submit_column", col(), t)).body.message, /one column a week/);
+  const read = async () => (await rpc("published_column", { p_column: id })).body;
+  assert.equal(await read(), null, "hidden until approved");
+  assert.equal((await rpc("record_column_check", { p_column: id, p_note: "x" }, users.admin.token)).status, 403);
+  assert.equal((await rpc("record_column_check", { p_column: id, p_note: "All numbers found." }, be.serviceKey)).status, 204);
+
+  const decide = (p_decision, p_feedback, who = "mod", p_revision = null) => rpc("review_column", { p_column: id, p_decision, p_feedback: p_feedback ?? null, p_revision }, users[who].token);
+  for (const who of ["rep", "reader"]) {
+    assert.equal((await rpc("column_queue", {}, users[who].token)).status, 403, who);
+    assert.equal((await decide("publish", null, who)).status, 403, who);
+  }
+  const [item] = (await rpc("column_queue", {}, users.mod.token)).body;
+  assert.deepEqual([item.id, item.check_note, item.is_own], [id, "All numbers found.", false]);
+  assert.equal((await decide("changes", "short")).status, 400);
+  assert.equal((await decide("changes", "Please name the countries.")).status, 204);
+  assert.equal((await rpc("my_column", { p_column: id }, t)).body.feedback, "Please name the countries.");
+  assert.equal((await rpc("my_column", { p_column: id }, users.reader.token)).body, null);
+  assert.equal((await rpc("submit_column", { ...col({ p_title: "What rice prices tell Asia" }), p_column: id }, t)).body, id, "fixing is not a new column");
+  assert.equal((await decide("publish", null, "mod", 1)).status, 400, "an old version");
+  assert.equal((await decide("publish", null, "mod", 2)).status, 204);
+
+  const shown = await read();
+  assert.deepEqual([shown.title, shown.writer], ["What rice prices tell Asia", { handle: "rep", name: "rep", bio: "Writes about food." }]);
+  assert.ok(!("feedback" in shown) && !("check_note" in shown));
+  const [listed] = (await rpc("published_columns", {})).body;
+  assert.ok(listed.body === null && listed.intro.length <= 260 && !listed.intro.includes("##"));
+
+  assert.notEqual((await rpc("follow_writer", { p_handle: "rep", p_on: true })).status, 204, "guests can't follow");
+  assert.equal((await rpc("follow_writer", { p_handle: "rep", p_on: true }, users.reader.token)).status, 204);
+  assert.equal((await rpc("follow_writer", { p_handle: "rep", p_on: true }, t)).status, 400, "not yourself");
+  const w = (await rpc("writer", { p_handle: "rep" }, users.reader.token)).body;
+  assert.deepEqual([w.followers, w.following, w.is_me], [1, true, false]);
+  assert.equal((await rpc("writer", { p_handle: "rep" })).body.following, false);
+  assert.equal((await rpc("published_columns", { p_following: true }, users.reader.token)).body.length, 1);
+  assert.equal((await rpc("published_columns", { p_following: true }, users.mod.token)).body.length, 0);
+
+  assert.equal((await rpc("set_columnist", { p_user: users.rep.id, p_on: false }, users.admin.token)).status, 204);
+  assert.equal((await rpc("submit_column", col(), t)).status, 403, "stopped");
+  assert.ok(await read(), "but the published column stays");
+  assert.equal((await decide("reject", "The source withdrew its numbers.")).status, 204);
+  assert.equal(await read(), null, "taken down");
+  for (const table of ["columns", "columnists", "follows", "page_views"]) assert.equal((await call("GET", `/rest/v1/${table}?select=*`, null, users.admin.token)).status, 403, table);
+});
+
+test("visitor counts: totals only, real pages only, for admins only", async () => {
+  await be.db.query("delete from page_views");
+  const see = (p_path, p_source = "direct") => rpc("count_view", { p_path, p_source });
+  const story = (await rpc("story_addresses", {})).body[0].id;
+  for (const p of ["/", "/", `/story/${story}`, "/story/99999", "/story/12abc", "/wp-login.php", "/random"]) assert.equal((await see(p)).status, 204, p);
+  await see("/", "inside");
+  await see("/", "<script>");
+  const { rows } = await be.db.query("select page, source, views from page_views order by page, source");
+  assert.deepEqual(rows, [
+    { page: "/", source: "direct", views: 2 }, { page: "/", source: "inside", views: 1 }, { page: `/story/${story}`, source: "direct", views: 1 }, { page: "other", source: "direct", views: 2 },
+  ]);
+  for (const who of ["mod", "rep", "reader"]) assert.equal((await rpc("reader_stats", {}, users[who].token)).status, 403, who);
+  const { body } = await rpc("reader_stats", { p_days: 7 }, users.admin.token);
+  assert.equal(body.days.length, 7);
+  assert.deepEqual([body.days[6].views, body.days[6].visits, body.pages[0].page, body.sources[0]], [6, 5, "/", { source: "direct", visits: 5 }]);
+  assert.ok(body.pages.find((p) => p.page.startsWith("/story/")).title);
+});

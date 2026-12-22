@@ -33,3 +33,31 @@
 
 /* The chart library's tooltip, in the site's type. */
 #vg-tooltip-element.vg-tooltip { font-family: inherit; font-size: 13px; border-radius: 2px; border-color: var(--color-rule); box-shadow: 0 2px 8px rgb(0 0 0 / 0.12); }
+
+/* ---- Motion. Short, and never needed to understand the page. The last block turns it off. */
+.skeleton { background: linear-gradient(100deg, #f1f1f0 35%, #fafaf9 50%, #f1f1f0 65%) 0 0 / 250% 100%; animation: shimmer 1.6s linear infinite; }
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: -50% 0; } }
+
+/* Figures uncover along their axis, so lines draw and bars grow. */
+/* The picture is covered, not its box: browsers count a covered box as out of sight. */
+[data-reveal="waiting"] > * { clip-path: inset(0 100% 0 0); }
+[data-reveal="waiting"][data-up] > * { clip-path: inset(100% 0 0 0); }
+[data-reveal="run"] > *, .figure-draw { animation: uncover 0.9s cubic-bezier(0.3, 0, 0.2, 1) backwards; }
+[data-reveal="run"][data-up] > * { animation-name: uncover-up; }
+@keyframes uncover { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes uncover-up { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0); } }
+
+.vote-pop { animation: pop 0.3s ease-out; }
+@keyframes pop { 50% { transform: scale(1.35); } }
+
+/* Moving between pages: the chosen figure grows into its story. */
+::view-transition { pointer-events: none; }
+::view-transition-group(.morph) { animation-duration: 0.35s; animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1); }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+
+dialog[open] { animation: rise 0.2s ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after, ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: 0s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+}
+@media print { [data-reveal] > * { clip-path: none !important; } }

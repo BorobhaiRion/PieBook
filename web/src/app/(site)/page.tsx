@@ -1,6 +1,9 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { LeadStory, SectionHeading, StoryCard, StoryLine } from "@/components/StoryCard";
 import TopNews from "@/components/TopNews";
+import { ColumnCard } from "@/components/ColumnCard";
+import { listColumns } from "@/lib/columns";
 import { arrangeFront } from "@/lib/front";
 import { listStories } from "@/lib/stories";
 import { topicByName } from "@/lib/topics";
@@ -53,7 +56,7 @@ async function Front() {
           )}
         </div>
       ) : (
-        <p className="border-t-2 border-ink pt-4 text-muted">No stories are up right now. New ones arrive every day.</p>
+        <p className="border-t-2 border-ink pt-4 text-muted">No stories are up right now. New ones arrive every day. Until then, read <Link href="/archive" className="link">the archive</Link>.</p>
       )}
 
       {second.length > 0 && (
@@ -64,6 +67,8 @@ async function Front() {
           </div>
         </section>
       )}
+
+      <Suspense><Columns /></Suspense>
 
       <Suspense><TopNews /></Suspense>
 
@@ -88,10 +93,25 @@ async function Front() {
   );
 }
 
+/** Longer pieces by invited writers. Hidden until there is one. */
+async function Columns() {
+  // The front page still works when columns can't be read.
+  const columns = await listColumns({ limit: 3 }).catch(() => []);
+  if (!columns.length) return null;
+  return (
+    <section>
+      <SectionHeading title="Columns" href="/columns" />
+      <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+        {columns.map((c) => <ColumnCard key={c.id} column={c} />)}
+      </div>
+    </section>
+  );
+}
+
 const FrontSkeleton = () => (
   <div role="status" aria-label="Loading stories" className="grid gap-4">
-    <div className="h-10 max-w-2xl bg-wash" />
-    <div className="h-6 max-w-xl bg-wash" />
-    <div className="h-96 bg-wash" />
+    <div className="skeleton h-10 max-w-2xl" />
+    <div className="skeleton h-6 max-w-xl" />
+    <div className="skeleton h-96" />
   </div>
 );

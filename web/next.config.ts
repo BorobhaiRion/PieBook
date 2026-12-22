@@ -4,9 +4,9 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
-  // Share cards are drawn on the server (src/lib/card.tsx).
+  // Figures and share cards are drawn on the server (src/lib/draw.ts).
   serverExternalPackages: ["vega", "vega-lite", "@resvg/resvg-js"],
-  outputFileTracingIncludes: { "/card/[id]/[file]": ["./assets/fonts/*"] },
+  outputFileTracingIncludes: { "/card/[id]/[file]": ["./assets/fonts/*"], "/figure/[id]/[file]": ["./assets/fonts/*"] },
   async headers() {
     const base = [
       { key: "X-Content-Type-Options", value: "nosniff" },

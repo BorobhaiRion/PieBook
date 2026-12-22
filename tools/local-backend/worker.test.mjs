@@ -40,7 +40,7 @@ print(json.dumps([pipeline.run_headlines(db), pipeline.run_stories(db, Ai(db)), 
 
 const runWorker = (env = {}) => new Promise((resolve, reject) => {
   const p = spawn("python", ["-c", DRIVER], { cwd: workerDir, env: { ...process.env, PYTHONIOENCODING: "utf-8",
-    SUPABASE_URL: be.url, SUPABASE_SERVICE_ROLE_KEY: be.serviceKey, AI_BASE_URL: "", AI_MODEL: "", AI_SEARCH_MODEL: "", ...env } });
+    SUPABASE_URL: be.url, SUPABASE_SERVICE_ROLE_KEY: be.serviceKey, AI_BASE_URL: "", AI_MODEL: "", AI_SEARCH_MODEL: "", AI_BACKUP_BASE_URL: "", AI_BACKUP_MODEL: "", ...env } });
   let out = "", err = "";
   p.stdout.on("data", (d) => (out += d)); p.stderr.on("data", (d) => (err += d));
   p.on("exit", (c) => (c ? reject(new Error(err)) : resolve(JSON.parse(out))));

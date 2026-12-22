@@ -9,7 +9,7 @@ const FORMATS = {
 type Format = keyof typeof FORMATS;
 
 /** Opens a pop-up with the figure as a picture, ready to post. */
-export default function ShareButton({ id, title, labelled }: { id: number; title: string; labelled?: boolean }) {
+export default function ShareButton({ id, path, title, labelled }: { id: string; path: string; title: string; labelled?: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
   // The card is only drawn once somebody wants it.
   const [open, setOpen] = useState(false);
@@ -35,18 +35,19 @@ export default function ShareButton({ id, title, labelled }: { id: number; title
         onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
         className="m-auto max-h-[94dvh] w-[min(94vw,54rem)] overflow-y-auto bg-white p-0 text-ink backdrop:bg-black/60"
       >
-        {open && <SharePanel id={id} title={title} onClose={() => dialog.current?.close()} />}
+        {open && <SharePanel id={id} path={path} title={title} onClose={() => dialog.current?.close()} />}
       </dialog>
     </>
   );
 }
 
-function SharePanel({ id, title, onClose }: { id: number; title: string; onClose: () => void }) {
+/** `id` names the picture: a story's number, or "c" and a column's. */
+function SharePanel({ id, path, title, onClose }: { id: string; path: string; title: string; onClose: () => void }) {
   const [format, setFormat] = useState<Format>("post");
   const [files, setFiles] = useState<Partial<Record<Format, File>>>({});
   const [failed, setFailed] = useState(false);
   const [note, setNote] = useState("");
-  const link = `${location.origin}/story/${id}`;
+  const link = `${location.origin}${path}`;
   const image = `/card/${id}/${format}.png`;
   const file = files[format];
   // Phones can hand the picture straight to Instagram and other apps.

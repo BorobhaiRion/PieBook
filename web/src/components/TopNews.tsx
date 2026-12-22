@@ -1,5 +1,6 @@
 import { connection } from "next/server";
-import Chart from "./Chart";
+import ChartImage from "./ChartImage";
+import Reveal from "./Reveal";
 import { getTopNews } from "@/lib/headlines";
 
 export default async function TopNews() {
@@ -14,7 +15,9 @@ export default async function TopNews() {
       <div className="mt-5 grid gap-8 lg:grid-cols-[5fr_7fr] lg:gap-12">
         <figure className="min-w-0">
           <p className="mb-2 text-sm font-semibold">Headlines by topic, last two days</p>
-          <Chart figure={news.figure} height={260} label="Headlines by topic, last two days" />
+          <Reveal>
+            <ChartImage id="news" figure={news.figure} frame="wide" version={news.headlines[0].published_at} label={`headlines by topic, last two days. ${news.figure.data.map((d) => `${d.x}: ${d.y}`).join(", ")}`} />
+          </Reveal>
           <figcaption className="mt-2 text-xs text-muted">
             {news.total} headlines from {news.outlets} outlets, sorted automatically by keyword. Figure: PieBook
           </figcaption>

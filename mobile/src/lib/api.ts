@@ -31,6 +31,8 @@ export type Story = {
   prompt: string | null;
   sources: { url: string; label: string }[];
   figure: { kind: "time_series" | "direct_numbers" | "forecast" | "comparison"; is_prediction: boolean } | null;
+  /** False once a story is in the archive, where voting has closed. */
+  live: boolean;
   is_sample?: boolean;
 };
 export type TopNews = {
@@ -40,7 +42,7 @@ export type TopNews = {
 
 async function get<T>(path: string): Promise<T> {
   const res = await fetch(`${WEB_URL}/api/${path}`);
-  if (!res.ok) throw new Error(res.status === 404 ? "This story has ended or isn't available." : "PieBook couldn't load. Try again.");
+  if (!res.ok) throw new Error(res.status === 404 ? "This story isn't available any more." : "PieBook couldn't load. Try again.");
   return res.json();
 }
 
@@ -55,6 +57,12 @@ export const getFeed = (section = "", page = 1) =>
   get<Story[]>(`feed?page=${page}${section && `&topic=${section}`}`);
 export const getStory = (id: string) => get<Story>(`stories/${encodeURIComponent(id)}`);
 export const getTopNews = () => get<TopNews>("headlines");
+
+// The stories in the list the reader came from, so a swipe can open the next one.
+let order: number[] = [];
+export const setStoryOrder = (ids: number[]) => { order = ids; };
+/** The list around a story, or just the story when it was opened from a link. */
+export const storiesAround = (id: number) => (order.includes(id) ? order : [id]);
 
 /** Loads data, and reloads on demand (pull to refresh, retry). */
 export function useLoad<T>(load: () => Promise<T>) {

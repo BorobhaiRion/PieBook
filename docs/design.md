@@ -58,12 +58,19 @@ Left out on purpose: maps (they need outside files, which stories may not load),
 ### Rules
 
 - **The headline says what happened** ("World inflation rises to 3.2% in 2025"). The line above the figure says what is measured and its unit. The source goes underneath.
-- **One theme** in `web/src/components/Chart.tsx` styles every figure. Reporters choose a type, never colours.
+- **One theme** in `web/src/lib/chart-theme.ts` styles every figure. Reporters choose a type, never colours.
 - **Series colours** have a fixed order chosen to stay distinct for colour-blind readers. Don't reorder them.
 - **One measure, one colour.** Use several colours only to tell groups apart.
 - **Lines may start above zero; bars always start at zero.**
 - **Forecasts** are dashed, orange and shaded, with a label and a note. They must never pass for reported facts.
 - **Everyone can read them:** each figure has a text label for screen readers, and story pages offer the data as a table.
+
+## Motion
+
+- **It explains, or it goes.** Figures uncover along their axis, so lines draw and bars grow. A figure grows from its card into its story, so readers see it is the same one.
+- **Short:** under a second, and never in the way of reading. What is on the first screen shows at once.
+- **Always optional.** Everything stops when a device asks for less motion.
+- **In the app:** a small vibration for votes and new pages, grey blocks while loading, and a swipe to the next story.
 
 ## Share cards
 

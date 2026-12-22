@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { supabaseConfigured } from "@/lib/supabase/config";
 import { NotConfigured } from "@/components/NotConfigured";
 import { signOut } from "../login/actions";
-import { DisplayNameForm, ReporterApplicationForm } from "./forms";
+import { BioForm, DisplayNameForm, ReporterApplicationForm } from "./forms";
 
 export const metadata: Metadata = { title: "Your account" };
 
@@ -25,6 +25,8 @@ const STATUS_LABEL = {
   published: "Published",
   rejected: "Not published",
 } as const;
+
+type Submission = { id: number; title: string; status: keyof typeof STATUS_LABEL; feedback: string | null; live: boolean };
 
 export default function AccountPage({ searchParams }: PageProps<"/account">) {
   if (!supabaseConfigured) return <NotConfigured what="Accounts" />;
@@ -51,7 +53,10 @@ async function Account({ searchParams }: Pick<PageProps<"/account">, "searchPara
 
   const { data, error } = canReport(user) ? await supabase.rpc("my_submissions") : { data: [], error: null };
   if (error) throw new Error(error.message);
-  const stories = data as { id: number; title: string; status: keyof typeof STATUS_LABEL; feedback: string | null; live: boolean }[];
+  // Null for everyone who isn't an invited writer, and until the database has columns at all.
+  const { data: columnist } = await supabase.rpc("my_columnist");
+  const columns = columnist ? (((await supabase.rpc("my_columns")).data ?? []) as Omit<Submission, "live">[]) : [];
+  const stories = data as Submission[];
 
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-6">
@@ -70,10 +75,11 @@ async function Account({ searchParams }: Pick<PageProps<"/account">, "searchPara
         <div className="mt-4">
           <DisplayNameForm current={user.display_name} />
         </div>
-        <p className="mt-5 flex gap-5 text-sm">
+        <p className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm">
           <Link href="/account/password" className="link">Change password</Link>
           {isStaff(user) && <Link href="/moderate" className="link">Moderate stories</Link>}
           {user.role === "admin" && <Link href="/admin" className="link">Admin tools</Link>}
+          {user.role === "admin" && <Link href="/admin/readers" className="link">Visitors</Link>}
         </p>
         <form action={signOut} className="mt-3 text-sm sm:hidden"><button className="link">Sign out</button></form>
       </section>
@@ -95,17 +101,40 @@ async function Account({ searchParams }: Pick<PageProps<"/account">, "searchPara
             {stories.map((s) => (
               <li key={s.id} className="py-3 text-sm">
                 <div className="flex items-baseline justify-between gap-4">
-                  {s.live ? (
+                  {s.status === "published" ? (
                     <Link href={`/story/${s.id}`} className="font-medium hover:underline">{s.title}</Link>
                   ) : (
                     <span className="font-medium">{s.title}</span>
                   )}
-                  <span className={`shrink-0 ${s.status === "changes_requested" ? "font-semibold text-brand" : "text-muted"}`}>{s.status === "published" && !s.live ? "Ended" : STATUS_LABEL[s.status]}</span>
+                  <span className={`shrink-0 ${s.status === "changes_requested" ? "font-semibold text-brand" : "text-muted"}`}>{s.status === "published" && !s.live ? "In the archive" : STATUS_LABEL[s.status]}</span>
                 </div>
                 {s.feedback && s.status !== "pending_review" && <p className="mt-1.5 max-w-prose whitespace-pre-wrap">Moderator: {s.feedback}</p>}
                 {s.status === "changes_requested" && (
                   <Link href={`/submit/${s.id}`} className="btn mt-3">Fix and resubmit</Link>
                 )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {columnist && (
+        <section className="panel">
+          <h2 className="mb-3 text-2xl font-bold">Your columns</h2>
+          <p className="mb-4 flex gap-5 text-sm">
+            <Link href="/write" className="link">Write a column</Link>
+            <Link href={`/columns/by/${columnist.handle}`} className="link">Your public page</Link>
+          </p>
+          <BioForm current={columnist.bio} />
+          <ul className="mt-4 divide-y divide-rule">
+            {columns.map((c) => (
+              <li key={c.id} className="py-3 text-sm">
+                <div className="flex items-baseline justify-between gap-4">
+                  {c.status === "published" ? <Link href={`/columns/${c.id}`} className="font-medium hover:underline">{c.title}</Link> : <span className="font-medium">{c.title}</span>}
+                  <span className={`shrink-0 ${c.status === "changes_requested" ? "font-semibold text-brand" : "text-muted"}`}>{STATUS_LABEL[c.status]}</span>
+                </div>
+                {c.feedback && c.status !== "pending_review" && <p className="mt-1.5 max-w-prose whitespace-pre-wrap">Moderator: {c.feedback}</p>}
+                {c.status === "changes_requested" && <Link href={`/write/${c.id}`} className="btn mt-3">Fix and resubmit</Link>}
               </li>
             ))}
           </ul>

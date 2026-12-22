@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import Link from "next/link";
 import { Suspense } from "react";
+import CountView from "@/components/CountView";
 import { Logo } from "@/components/Logo";
 import SectionNav, { SectionLinks } from "@/components/SectionNav";
 import UserMenu from "@/components/UserMenu";
@@ -41,6 +42,8 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
 
       <main id="main" className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:py-8">{children}</main>
 
+      <Suspense><CountView /></Suspense>
+
       <footer className="mt-12 bg-ink text-white">
         <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[2fr_2fr_1fr]">
           <div>
@@ -58,7 +61,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
           </nav>
           <nav aria-label="About PieBook">
             <ul className="text-sm">
-              {[["/about", "How we check figures"], ["/latest", "Latest stories"], ["/search", "Search"], ["/account", "Become a reporter"], ["/feed.xml", "RSS feed"]].map(([href, label]) => (
+              {[["/about", "How we check figures"], ["/latest", "Latest stories"], ["/archive", "Archive"], ["/columns", "Columns"], ["/search", "Search"], ["/account", "Become a reporter"], ["/feed.xml", "RSS feed"]].map(([href, label]) => (
                 <li key={href}><a href={href} className="flex min-h-9 items-center hover:underline">{label}</a></li>
               ))}
             </ul>

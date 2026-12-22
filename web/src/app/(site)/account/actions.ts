@@ -26,6 +26,16 @@ export async function updateDisplayName(_: FormState, form: FormData): Promise<F
   return { message: "Saved." };
 }
 
+export async function updateBio(_: FormState, form: FormData): Promise<FormState> {
+  if (!(await getCurrentUser())) return { error: "Please sign in again." };
+  const bio = text(form, "bio");
+  if (bio.length > 400) return { error: "Use at most 400 characters." };
+  const { error } = await (await createClient()).rpc("set_columnist_bio", { p_bio: bio });
+  if (error) return { error: error.message };
+  revalidatePath("/columns", "layout");
+  return { message: "Saved." };
+}
+
 export async function applyAsReporter(_: FormState, form: FormData): Promise<FormState> {
   const user = await getCurrentUser();
   if (!user) return { error: "Please sign in again." };

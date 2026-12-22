@@ -17,6 +17,15 @@ export function aiConfig() {
   };
 }
 
+type Host = { url: string; model: string; key?: string };
+
+/** Optional second host, for when the first is out of its free share. */
+function backupHost(): Host | null {
+  const { AI_BACKUP_BASE_URL, AI_BACKUP_MODEL, AI_BACKUP_API_KEY } = process.env;
+  if (!AI_BACKUP_BASE_URL || !AI_BACKUP_MODEL) return null;
+  return { url: `${AI_BACKUP_BASE_URL.replace(/\/+$/, "")}/chat/completions`, model: AI_BACKUP_MODEL, key: AI_BACKUP_API_KEY };
+}
+
 /** Sends one prompt and returns the parsed JSON object. Throws on any problem. */
 export async function askJson(purpose: string, system: string, user: string): Promise<unknown> {
   const cfg = aiConfig();
@@ -27,37 +36,45 @@ export async function askJson(purpose: string, system: string, user: string): Pr
   if (error) throw new Error(`Could not read AI usage: ${error.message}`);
   if (Number(used) >= cfg.monthlyTokens) throw new Error("Monthly AI token limit reached");
 
-  const send = () => fetch(cfg.url, {
+  const send = (host: Host, jsonSetting = true) => fetch(host.url, {
     method: "POST",
     headers: {
       "content-type": "application/json",
-      ...(cfg.key && { authorization: `Bearer ${cfg.key}` }),
+      ...(host.key && { authorization: `Bearer ${host.key}` }),
     },
     body: JSON.stringify({
-      model: cfg.model,
+      model: host.model,
       max_tokens: 2000,
       temperature: 0,
-      response_format: { type: "json_object" },
+      ...(jsonSetting && { response_format: { type: "json_object" } }),
       messages: [
         { role: "system", content: system },
         { role: "user", content: user },
       ],
     }),
-    signal: AbortSignal.timeout(45_000),
+    signal: AbortSignal.timeout(backup ? 25_000 : 45_000),
   });
-  let res = await send();
+  const backup = backupHost();
+  let asked: Host = cfg;
+  let res = await send(cfg).catch((e) => { if (!backup) throw e; return null; });
   // Free plans limit tokens per minute. Wait once if it is short; otherwise the moderator checks by hand.
-  const wait = Number(res.headers.get("retry-after"));
-  if (res.status === 429 && wait > 0 && wait <= 20) {
+  const wait = Number(res?.headers.get("retry-after"));
+  if (res?.status === 429 && !backup && wait > 0 && wait <= 20) {
     await new Promise((r) => setTimeout(r, wait * 1000 + 500));
-    res = await send();
+    res = await send(cfg);
   }
+  // Out of its free share, or not answering: ask the second host. Not every host has a JSON setting.
+  if (backup && (!res || res.status === 429 || res.status >= 500 || res.status === 401 || res.status === 403)) {
+    asked = backup;
+    res = await send(backup, false);
+  }
+  if (!res) throw new Error("AI host did not answer");
   if (!res.ok) throw new Error(`AI host answered ${res.status}`);
   const body = await res.json();
 
   await db.from("ai_usage").insert({
     purpose,
-    model: cfg.model,
+    model: asked.model,
     // Hosts that omit usage are charged a rough estimate so the limit still works.
     input_tokens: body.usage?.prompt_tokens ?? Math.ceil((system.length + user.length) / 3),
     output_tokens: body.usage?.completion_tokens ?? 2000,

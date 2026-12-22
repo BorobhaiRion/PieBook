@@ -2,7 +2,7 @@ import { Platform, StyleSheet } from "react-native";
 
 export const colors = {
   // Same as the website (web/src/app/globals.css).
-  bg: "#ffffff", line: "#dcdcdc", text: "#121212", muted: "#5f5f5f", wash: "#f5f5f4",
+  bg: "#ffffff", line: "#dcdcdc", text: "#121212", muted: "#5f5f5f", wash: "#f5f5f4", block: "#e9e9e7",
   accent: "#c2410c", error: "#b91c1c", warn: "#92400e",
 };
 /** The headline face: each system's own newspaper-style serif. */

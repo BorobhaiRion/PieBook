@@ -1,0 +1,55 @@
+import "server-only";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { Resvg } from "@resvg/resvg-js";
+import { parse, View, Warn } from "vega";
+import type { TopLevelSpec } from "vega-lite";
+import { chartTheme, fitHeight, legendColumns } from "./chart-theme";
+import { compactSvg } from "./figure-image";
+import { withoutMeasureTitle } from "./figure-text";
+import type { Figure } from "./types";
+import { compileChart } from "./vega-lite-server";
+
+const FONT_DIR = path.join(process.cwd(), "assets/fonts");
+const FILES = { medium: "LibreFranklin_500Medium.ttf", semibold: "LibreFranklin_600SemiBold.ttf", serif: "SourceSerif4_700Bold.ttf" };
+let fonts: Promise<Record<keyof typeof FILES, Buffer>> | undefined;
+export const loadFonts = () =>
+  (fonts ??= Promise.all(Object.entries(FILES).map(async ([k, f]) => [k, await readFile(path.join(FONT_DIR, f))])).then(Object.fromEntries));
+
+const CHART_FONT = { loadSystemFonts: false, defaultFontFamily: "Libre Franklin", fontFiles: [FILES.medium, FILES.semibold].map((f) => path.join(FONT_DIR, f)) };
+
+/** A still picture has no tooltips, so a pie's labels carry their numbers. */
+const withPieNumbers = (figure: Figure): Figure["data"] =>
+  (figure.chart_spec.mark as { type?: string } | undefined)?.type === "arc" && figure.data.every((d) => "x" in d && "y" in d)
+    ? figure.data.map((d) => ({ ...d, x: `${d.x}: ${Number(d.y).toLocaleString("en-GB")}` }))
+    : figure.data;
+
+async function drawSvg(figure: Figure, width: number, maxHeight: number): Promise<string> {
+  const data = withPieNumbers(figure);
+  const spec = {
+    $schema: "https://vega.github.io/schema/vega-lite/v6.json",
+    width: Math.round(width),
+    height: Math.round(fitHeight(figure, maxHeight)),
+    autosize: { type: "fit", contains: "padding" },
+    background: "transparent",
+    ...withoutMeasureTitle(figure.chart_spec),
+    data: { values: data },
+  } as unknown as TopLevelSpec;
+  const view = new View(parse(compileChart(spec, chartTheme("Libre Franklin", legendColumns(data, width)) as never)), { renderer: "none", logLevel: Warn });
+  try {
+    return await view.toSVG();
+  } finally {
+    view.finalize();
+  }
+}
+
+/** For share cards: a PNG, at the size it will have on the card. */
+export async function drawPng(figure: Figure, width: number, maxHeight: number, scale: number) {
+  const png = new Resvg(await drawSvg(figure, width / scale, maxHeight / scale), { fitTo: { mode: "width", value: width }, font: CHART_FONT }).render();
+  return { src: `data:image/png;base64,${png.asPng().toString("base64")}`, width: png.width, height: png.height };
+}
+
+/** For pages. Letters become shapes, because a picture can't use the page's typeface. */
+export async function drawForPage(figure: Figure, width: number, maxHeight: number): Promise<string> {
+  return compactSvg(new Resvg(await drawSvg(figure, width, maxHeight), { font: CHART_FONT }).toString());
+}

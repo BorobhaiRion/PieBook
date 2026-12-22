@@ -1,0 +1,45 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { requireUser } from "@/lib/auth";
+import { buildFigure, CHARTS, parseRows, type ChartType } from "@/lib/figure";
+import { isPlainLink } from "@/lib/link";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
+import { checkColumnNumbers } from "@/lib/verify";
+
+export type WriteState = { error?: string; sent?: boolean };
+
+/** Sends a column to the moderators. The database checks the invitation and the weekly limit. */
+export async function submitColumn(_: WriteState, form: FormData): Promise<WriteState> {
+  await requireUser("/write");
+  const text = (k: string) => String(form.get(k) ?? "").trim();
+  const title = text("title"), body = text("body").replace(/\r\n/g, "\n"), url = text("url"), chart = text("chart") as ChartType | "auto";
+  if (title.length < 8 || title.length > 200) return { error: "The title should be 8 to 200 characters." };
+  if (body.length < 300 || body.length > 12000) return { error: `The column should be 300 to 12,000 characters. It has ${body.length.toLocaleString("en-GB")}.` };
+  if (!isPlainLink(url)) return { error: "Enter the full link to the source of your figure." };
+  if (chart !== "auto" && !CHARTS.includes(chart)) return { error: "Choose a figure type." };
+
+  let figure;
+  try {
+    figure = buildFigure(chart, parseRows(text("rows"), chart), text("x_title"), text("y_title"));
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Check your data." };
+  }
+
+  const fixing = text("column_id") ? Number(text("column_id")) : null;
+  if (fixing !== null && !Number.isSafeInteger(fixing)) return { error: "This column can't be found." };
+  const { data: id, error } = await (await createClient()).rpc("submit_column", {
+    p_title: title, p_body: body, p_url: url, p_kind: figure.kind, p_spec: figure.chart_spec, p_data: figure.data,
+    p_prediction: figure.is_prediction, p_column: fixing,
+  });
+  if (error) return { error: error.message };
+  await createAdminClient()?.rpc("record_column_check", { p_column: id, p_note: await checkColumnNumbers(url, figure) });
+
+  revalidatePath("/moderate/columns");
+  revalidatePath("/account");
+  // The edit page stops existing once the column is back with the moderators.
+  if (fixing) redirect("/account");
+  return { sent: true };
+}

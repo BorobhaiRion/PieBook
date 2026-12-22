@@ -35,6 +35,11 @@ check(r.status === 200, "search works", r.note);
 r = await call(anon, "GET", "/rest/v1/headlines?select=id&limit=1");
 check(r.status === 200, "visitors can read headlines", r.note);
 
+r = await call(anon, "POST", "/rest/v1/rpc/archived_stories", { p_limit: 1 });
+check(r.status === 200, "the archive works", `${r.note} (has 0011_archive_columns_readers.sql been run?)`);
+r = await call(anon, "POST", "/rest/v1/rpc/published_columns", { p_limit: 1 });
+check(r.status === 200, "visitors can read columns", r.note);
+
 // What strangers must not do
 for (const [what, method, where, body] of [
   ["read moderators' notes", "GET", "/rest/v1/stories?select=review_note"], ["read source excerpts", "GET", "/rest/v1/stories?select=source_excerpt"],
@@ -43,6 +48,8 @@ for (const [what, method, where, body] of [
   ["write stories", "POST", "/rest/v1/stories", {}], ["add trusted sources", "POST", "/rest/v1/sources", {}], ["make themselves admin", "PATCH", "/rest/v1/profiles?id=eq.00000000-0000-0000-0000-000000000000", { role: "admin" }],
   ["open the moderation queue", "POST", "/rest/v1/rpc/review_queue", {}], ["change roles", "POST", "/rest/v1/rpc/set_user_role", { target: "00000000-0000-0000-0000-000000000000", new_role: "admin" }],
   ["submit as the AI", "POST", "/rest/v1/rpc/submit_ai_story", { p_url: "x", p_title: "x", p_summary: "x", p_excerpt: "x", p_kind: "comparison", p_spec: {}, p_data: [] }],
+  ["read visitor counts", "POST", "/rest/v1/rpc/reader_stats", {}], ["read visitor totals", "GET", "/rest/v1/page_views?select=views"],
+  ["send in a column", "POST", "/rest/v1/rpc/submit_column", { p_title: "x", p_body: "x", p_url: "x", p_kind: "comparison", p_spec: {}, p_data: [] }], ["invite writers", "POST", "/rest/v1/rpc/set_columnist", { p_user: "00000000-0000-0000-0000-000000000000", p_on: true }],
   ["read the AI's to-do list", "POST", "/rest/v1/rpc/ai_revision_queue", {}],
 ]) { r = await call(anon, method, where, body); check(refused(r), `strangers can't ${what}`, r.note); }
 

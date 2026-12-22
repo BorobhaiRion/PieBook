@@ -213,6 +213,38 @@ class Connection(unittest.TestCase):
         with self.assertRaisesRegex(AiUnavailable, "can't be reached"):
             Ai(None)._patiently("https://x")
 
+    def test_backup_host_takes_over_when_the_first_is_used_up(self):
+        class Db:
+            used = []
+            def rpc(self, *_): return 0
+            def insert(self, _, row): self.used.append(row["model"])
+
+        calls = []
+
+        def hosts(url, **kwargs):
+            calls.append((url, kwargs["body"]["model"], "response_format" in kwargs["body"]))
+            if "first" in url:
+                raise ai_module.HttpError(429, "daily limit", "3000")
+            return {"choices": [{"message": {"content": 'Here: {"ok": true}'}}]}
+
+        ai_module.request_json = hosts
+        ai = Ai(Db())
+        ai.base, ai.model, ai.backup = "https://first/v1", "big", ("", "", "")
+        with self.assertRaises(AiUnavailable):
+            ai.ask_json("t", "s", "u")
+        ai.backup = ("https://second/v1/", "@cf/big", "k")
+        calls.clear()
+        self.assertEqual([ai.ask_json("t", "s", "u"), ai.ask_json("t", "s", "u")], [{"ok": True}] * 2)
+        second = ("https://second/v1/chat/completions", "@cf/big", False)
+        self.assertEqual(calls, [("https://first/v1/chat/completions", "big", True), second, second], "the first is not asked again in the same run")
+        self.assertEqual(Db.used, ["@cf/big"] * 2)
+
+        # A bad request is our mistake, so another host wouldn't help.
+        ai.first_is_down = False
+        ai_module.request_json = lambda *_, **__: (_ for _ in ()).throw(ai_module.HttpError(400, "bad"))
+        with self.assertRaises(ai_module.HttpError):
+            ai.ask_json("t", "s", "u")
+
 
 class Feeds(unittest.TestCase):
     NOW = datetime(2026, 1, 2, tzinfo=timezone.utc)

@@ -1,0 +1,38 @@
+import { fitHeight } from "./chart-theme.ts";
+import type { Figure } from "./types";
+
+/**
+ * Figures are drawn once on the server as small pictures, and the hosting network keeps them.
+ * Each place on the site has three widths, so the words in a figure stay readable: phones,
+ * small tablets, and everything larger. [width, tallest height]
+ */
+export const FRAMES = {
+  card: [[360, 200], [600, 240], [400, 210]],
+  lead: [[360, 260], [600, 320], [820, 340]],
+  full: [[360, 300], [640, 380], [880, 400]],
+  wide: [[360, 260], [600, 260], [560, 260]],
+} as const;
+export type Frame = keyof typeof FRAMES;
+
+/** Raise this when the look of figures changes, so nobody keeps an old drawing. */
+const LOOK = 1;
+
+/** "card-0.svg" and so on. Null for anything the site doesn't use, so nobody can order odd sizes. */
+export function parseFrame(file: string): { width: number; height: number } | null {
+  const [, frame, step] = file.match(/^([a-z]+)-([0-2])\.svg$/) ?? [];
+  if (!frame || !Object.hasOwn(FRAMES, frame)) return null;
+  const [width, height] = FRAMES[frame as Frame][Number(step)];
+  return { width, height };
+}
+
+/** The addresses and exact sizes of a figure's drawings. `id` is a story's number, or "c" and a column's. */
+export function figureImages(id: string, figure: Figure, frame: Frame, version: string) {
+  const v = `${LOOK}-${Math.floor((Date.parse(version) || 0) / 1000).toString(36)}`;
+  return FRAMES[frame].map(([width, tallest], i) => ({
+    src: `/figure/${id}/${frame}-${i}.svg?v=${v}`, width, height: Math.round(fitHeight(figure, tallest)),
+  }));
+}
+
+/** Cuts a drawing's size: hundredths of a pixel are enough, and tags need no spaces between them. */
+export const compactSvg = (svg: string) =>
+  svg.replace(/-?\d+\.\d{2,}/g, (n) => String(Math.round(Number(n) * 100) / 100)).replace(/>\s+</g, "><");

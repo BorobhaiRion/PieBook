@@ -28,6 +28,9 @@ class Ai:
         self.base = os.environ.get("AI_BASE_URL", "").rstrip("/")
         self.model = os.environ.get("AI_MODEL", "")
         self.key = os.environ.get("AI_API_KEY", "")
+        # Optional second host, used only when the first is out of its free share or not answering.
+        self.backup = tuple(os.environ.get(f"AI_BACKUP_{k}", "").strip() for k in ("BASE_URL", "MODEL", "API_KEY"))
+        self.first_is_down = False
         # Web search needs a model with a built-in browser. Groq has one, with its own daily allowance.
         self.search_model = os.environ.get("AI_SEARCH_MODEL") or ("openai/gpt-oss-20b" if "groq.com" in self.base else "")
         self.search_tokens = 0
@@ -63,21 +66,29 @@ class Ai:
             raise AiUnavailable("AI_BASE_URL and AI_MODEL are not set")
         if int(self.db.rpc("ai_tokens_this_month")) >= self.limit:
             raise AiUnavailable("Monthly AI token limit reached")
-        res = self._patiently(
-            f"{self.base}/chat/completions",
-            method="POST",
-            timeout=90,
-            headers={"Authorization": f"Bearer {self.key}"} if self.key else {},
-            body={
-                "model": model or self.model,
-                "max_tokens": max_tokens,
-                "temperature": 0,
-                "response_format": {"type": "json_object"},
-                "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
-            },
-        )
-        self._record(purpose, model or self.model, res, len(system) + len(user))
+        body = {"max_tokens": max_tokens, "temperature": 0, "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
+        used = model or self.model
+        backup_base, backup_model, backup_key = self.backup
+        has_backup = bool(backup_base and backup_model)
+        res = None
+        if not (self.first_is_down and has_backup):
+            try:
+                res = self._chat(self.base, self.key, {**body, "model": used, "response_format": {"type": "json_object"}})
+            except (AiUnavailable, HttpError) as e:
+                broken = isinstance(e, AiUnavailable) or e.status >= 500 or e.status in (401, 403)
+                if not (has_backup and broken):
+                    raise
+                # Its daily share won't come back during this run, so don't wait for it again.
+                self.first_is_down = True
+        if res is None:
+            used = backup_model
+            # Not every host has a JSON setting for every model. The prompts ask for JSON, and _object() finds it.
+            res = self._chat(backup_base.rstrip("/"), backup_key, {**body, "model": used})
+        self._record(purpose, used, res, len(system) + len(user))
         return _object(res)
+
+    def _chat(self, base: str, key: str, body: dict) -> dict:
+        return self._patiently(f"{base}/chat/completions", method="POST", timeout=90, headers={"Authorization": f"Bearer {key}"} if key else {}, body=body)
 
     def search(self, purpose: str, query: str) -> list[str]:
         """Addresses of pages about something. The model tends to go on and open pages, which costs up to

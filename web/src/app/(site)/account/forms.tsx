@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { applyAsReporter, changePassword, updateDisplayName, type FormState } from "./actions";
+import { applyAsReporter, changePassword, updateBio, updateDisplayName, type FormState } from "./actions";
 
 
 function Status({ state }: { state: FormState }) {
@@ -22,6 +22,20 @@ export function DisplayNameForm({ current }: { current: string }) {
       <button disabled={pending} className="btn self-start">
         Save
       </button>
+    </form>
+  );
+}
+
+export function BioForm({ current }: { current: string }) {
+  const [state, action, pending] = useActionState<FormState, FormData>(updateBio, {});
+  return (
+    <form action={action} className="flex flex-col gap-2">
+      <label className="flex flex-col gap-1 text-sm">
+        About you, shown with your columns
+        <textarea name="bio" defaultValue={current} maxLength={400} rows={3} className="field" />
+      </label>
+      <Status state={state} />
+      <button disabled={pending} className="btn self-start">Save</button>
     </form>
   );
 }

@@ -16,9 +16,10 @@
 
 | Folder | Job |
 |---|---|
-| `web/src/app/(site)` | Pages: front, latest, topic, forecasts, search, story, about, login, account, submit, moderate, admin |
+| `web/src/app/(site)` | Pages: front, latest, topic, forecasts, search, story, archive, columns, about, login, account, submit, write, moderate, admin |
 | `web/src/app/api`, `embed` | Public JSON and single figures, used by the mobile app |
-| `web/src/lib` | Logic: `front.ts` layout, `figure.ts` data to figure, `verify.ts` source check, `stories.ts` reading |
+| `web/src/app/figure`, `card` | Figures drawn as pictures: for pages, and to share |
+| `web/src/lib` | Logic: `front.ts` layout, `figure.ts` data to figure, `verify.ts` source check, `stories.ts` and `columns.ts` reading, `draw.ts` figures as pictures |
 | `worker/piebook` | `feeds` headlines, `official`, `worldbank` and `stats` official data, `analyze` AI steps, including fixing sent-back stories, `pipeline` order of work |
 | `supabase/migrations` | Tables, security rules and the functions that publish. **The rules live here** |
 | `mobile/src` | The app's screens. Figures are the website's `/embed` pages, so they always match |
@@ -62,6 +63,24 @@
 - Every decision is kept in `reviews` with a copy of that version.
 
 `checked_by` records how the numbers were checked (`official-data`, `ai`, or `editor` when only the moderator did), and the story page shows it.
+
+## Archive
+
+A story leaves the lists after its time is up (`0009_story_lifetime.sql`), but its address keeps working. Ordinary reads still show live stories only. `published_story()`, `archived_stories()` and `search_all_stories()` in `0011_archive_columns_readers.sql` are the only way to ended ones, and they return just what readers may see. Stories that were taken down are not in the archive. Votes on ended stories are refused by the database.
+
+## Columns
+
+Longer pieces by writers an admin invites at `/admin`. They follow the same path as stories: `submit_column()`, a moderator at `/moderate/columns`, feedback, resubmission. The differences:
+
+- **One a week for each writer**, enforced by the database.
+- **They don't end** after 24 hours.
+- **Plain text only.** `##` makes a subheading and a hyphen a list. HTML and links appear as typed, so a column can't hide where a link goes.
+- **No AI.** The automatic check only looks for the figure's numbers in the source, which costs nothing.
+- Stopping a writer keeps the columns they have published.
+
+## Visitor counts
+
+The reader's browser calls `count_view()` in the database directly, so counting uses none of Vercel's allowance. It sends the page's address and one word for where the visit came from. The database keeps one total per day, page and source. It ignores pages that don't exist, which keeps the table small. Anyone can call it, so treat the numbers as an estimate.
 
 ## Creative stories
 
@@ -117,6 +136,8 @@ A straight line fitted to the past, with a 95% prediction band. It needs 6 or mo
 | `story_sources` | The page and sentence behind each number of a creative story |
 | `reviews` | Every moderator decision, the feedback, and the version it was about |
 | `votes` | One per reader and story. Private; only the total is public |
+| `columnists`, `columns`, `follows` | Invited writers, their columns, and who follows them. Reached only through functions |
+| `page_views` | Visitor totals per day, page and source |
 | `reporter_applications` | Requests to become a reporter |
 | `headlines` | Seven days of outlet headlines |
 | `pipeline_runs`, `ai_usage` | Worker history and AI tokens. Server only |
@@ -141,7 +162,8 @@ Topics are listed in three places that must match: `0004_news_site.sql` (which e
 
 ## Speed
 
-- Figures are drawn when they are about to scroll into view.
+- Figures are drawn once on the server as small SVG pictures (`/figure/<id>/<size>.svg`), and the hosting network keeps each for a day. In a test with the live stories they were 8 to 41 KB each; the chart library is about 290 KB and now loads only when a reader explores a story's figure. Addresses change when a story is published again.
+- A taken-down story's figure can stay reachable at its picture address for up to a day, like its share card.
 - Headlines are cached for a minute, and `/api` responses for a minute on the hosting network.
 - AI requests stay small enough for free plans: articles are cut to 12,000 characters, and long source pages to the parts around the figure's numbers. When the host says to slow down, the worker waits.
 - Pages read stories live, so new and removed stories show at once. If traffic outgrows the free database tier, cache `listStories()` first.
@@ -166,6 +188,8 @@ Read-only JSON, open to any site.
 | `/api/headlines` | Topic counts and each outlet's latest headline |
 | `/card/12/post.png`, `/card/12/wide.png` | A figure as a picture to share |
 | `/embed/12` | One figure as a page, for an iframe |
+| `/figure/12/card-0.svg` | One figure as a drawing, in the sizes the site uses |
+| `/card/c3/post.png`, `/figure/c3/card-0.svg` | The same for a column |
 | `/feed.xml` | RSS with the 30 newest stories |
 
 ## Known limits

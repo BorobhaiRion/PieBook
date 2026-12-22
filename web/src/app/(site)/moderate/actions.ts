@@ -17,11 +17,12 @@ export async function reviewStory(_: ReviewState, form: FormData): Promise<Revie
   await requireStaff();
   const id = Number(form.get("id"));
   const decision = String(form.get("decision"));
-  if (!Number.isSafeInteger(id) || !Object.hasOwn(DONE, decision)) return { error: "Choose what to do with this story." };
+  if (!Number.isSafeInteger(id) || !Object.hasOwn(DONE, decision)) return { error: "Choose what to do with it." };
 
   const supabase = await createClient();
-  const { error } = await supabase.rpc("review_story", {
-    p_story: id,
+  const column = form.get("kind") === "column";
+  const { error } = await supabase.rpc(column ? "review_column" : "review_story", {
+    ...(column ? { p_column: id } : { p_story: id }),
     p_decision: decision,
     p_feedback: String(form.get("feedback") ?? ""),
     p_revision: Number(form.get("revision")) || null,

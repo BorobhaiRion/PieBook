@@ -6,7 +6,8 @@ import { reviewStory, type ReviewState } from "./actions";
 const LABEL = { publish: "Approve and publish", changes: "Send back with feedback", reject: "Reject" };
 type Decision = keyof typeof LABEL;
 
-export default function ReviewForm({ id, revision, decisions, labels }: {
+export default function ReviewForm({ kind = "story", id, revision, decisions, labels }: {
+  kind?: "story" | "column";
   id: number;
   revision?: number;
   decisions: Decision[];
@@ -19,6 +20,7 @@ export default function ReviewForm({ id, revision, decisions, labels }: {
 
   return (
     <form action={action} className="flex flex-col gap-3">
+      <input type="hidden" name="kind" value={kind} />
       <input type="hidden" name="id" value={id} />
       {revision && <input type="hidden" name="revision" value={revision} />}
       <label className="flex flex-col gap-1 text-sm font-medium">

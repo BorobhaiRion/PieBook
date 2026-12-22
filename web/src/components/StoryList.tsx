@@ -38,7 +38,16 @@ export default async function StoryList({ stories, page, href, empty }: {
   );
 }
 
-export const ListLoading = () => <p role="status" className="text-muted">Loading stories…</p>;
+/** Grey blocks in the shape of the cards that are coming. */
+export const ListLoading = () => (
+  <div role="status" aria-label="Loading stories" className="grid gap-x-8 gap-y-10 md:grid-cols-2 lg:grid-cols-3">
+    {[0, 1, 2, 3, 4, 5].map((i) => (
+      <div key={i} className="flex flex-col gap-3 border border-rule p-4 sm:p-5">
+        <div className="skeleton h-4 w-20" /><div className="skeleton h-12" /><div className="skeleton h-48" /><div className="skeleton h-14" />
+      </div>
+    ))}
+  </div>
+);
 
 export const PageTitle = ({ title, intro }: { title: string; intro?: string }) => (
   <header className="mb-8">

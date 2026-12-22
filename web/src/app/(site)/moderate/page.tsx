@@ -53,16 +53,17 @@ async function Portal({ searchParams }: Pick<PageProps<"/moderate">, "searchPara
   const user = await requireStaff();
   const sentBack = (await searchParams).tab === "sent-back";
   const supabase = await createClient();
-  const [waiting, fixing] = await Promise.all(
-    ["pending_review", "changes_requested"].map((p_status) => supabase.rpc("review_queue", { p_status })),
-  );
+  const [waiting, fixing, columns] = await Promise.all([
+    ...["pending_review", "changes_requested"].map((p_status) => supabase.rpc("review_queue", { p_status })),
+    supabase.rpc("column_queue"),
+  ]);
   if (waiting.error ?? fixing.error) throw new Error((waiting.error ?? fixing.error)!.message);
   const items = (sentBack ? fixing.data : waiting.data) as Item[];
   const count = (n: number) => (n === 50 ? "50+" : n);
 
   return (
     <>
-      <ModerationTabs here={sentBack ? "fixing" : "waiting"} waiting={count(waiting.data.length)} fixing={count(fixing.data.length)} />
+      <ModerationTabs here={sentBack ? "fixing" : "waiting"} waiting={count(waiting.data.length)} fixing={count(fixing.data.length)} columns={columns.data?.length} />
       {!items.length && (
         <p className="text-muted">{sentBack ? "No stories are being fixed." : "All caught up. New stories appear here before readers can see them."}</p>
       )}

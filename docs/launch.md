@@ -54,15 +54,27 @@ Limits read on 22 December 2026.
    where id = (select id from auth.users where email = 'you@example.com');
    ```
 5. **Choose moderators:** they sign up as normal, then you set their role to Moderator at `/admin`. Until you have one, you approve stories yourself.
-6. **Worker:** in GitHub → Settings → Secrets and variables → Actions, add the secrets `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`, optionally `GUARDIAN_API_KEY` and `AI_API_KEY`, and the variables `WORKER_ENABLED` = `true`, `AI_BASE_URL` and `AI_MODEL`. It runs every hour, which is free for public repos. A private repo includes about 2,000 minutes a month; the worker uses about 1,200 of them. GitHub pauses schedules in public repos after 60 days without activity.
+6. **Worker:** in GitHub → Settings → Secrets and variables → Actions, add the secrets `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`, optionally `GUARDIAN_API_KEY` and `AI_API_KEY`, and the variables `WORKER_ENABLED` = `true`, `AI_BASE_URL` and `AI_MODEL`. For a backup AI host, add the secret `AI_BACKUP_API_KEY` and the variables `AI_BACKUP_BASE_URL` and `AI_BACKUP_MODEL`, here and in Vercel. It runs every hour, which is free for public repos. A private repo includes about 2,000 minutes a month; the worker uses about 1,200 of them. GitHub pauses schedules in public repos after 60 days without activity.
 7. **License:** paste the official text into [`LICENSE`](../LICENSE).
 8. **News terms:** read [Sources](sources.md), then each outlet's RSS and API terms. Several limit commercial use, which matters once PieBook earns money.
 9. **App stores:** building and publishing needs an Expo account, plus paid Apple and Google developer accounts. Replace the placeholder icons in `mobile/assets` and settle the app ID `com.piebook.app`, which can't change after release.
 10. **Legal pages:** write a privacy policy and terms before you accept real accounts. PieBook stores emails, display names, votes and reporter applications.
 
+## Updating
+
+When a push brings a new file in `supabase/migrations`, run it once in Supabase → SQL Editor. Copy just that file, for example:
+
+```powershell
+Get-Content supabase/migrations/0011_archive_columns_readers.sql -Raw -Encoding UTF8 | Set-Clipboard
+```
+
+`0011` can be run before or after the push. Until it has run, the new parts stay empty and everything else works.
+
 ## After launch
 
-- **Moderation:** open `/moderate` daily. No story goes live without it.
+- **Moderation:** open `/moderate` daily. No story goes live without it. Columns have their own tab.
+- **Column writers:** they sign up as normal, then you press Invite at `/admin`. Start with a few people you trust.
+- **Visitors:** `/admin/readers`.
 - **Corrections:** open the story while signed in as a moderator. "Take down and ask for changes" sends it back to its writer; "Take down for good" rejects it.
 - **Trusted sources:** the list is the `sources` table. Moderators are warned when a source isn't trusted, and its pages are never fetched for the automatic check.
 - **Worker health:** the `pipeline_runs` table records every run, with errors in `stats`. `ai_usage` records AI tokens.

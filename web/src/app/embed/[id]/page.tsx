@@ -15,5 +15,5 @@ async function Embedded({ params }: { params: Promise<{ id: string }> }) {
   const id = Number((await params).id);
   const story = Number.isSafeInteger(id) && id > 0 ? await getStory(id) : null;
   if (!story?.figure) notFound();
-  return <FigureBlock story={story} height={220} />;
+  return <FigureBlock story={story} frame="card" className="max-h-[220px] object-contain object-left" />;
 }
