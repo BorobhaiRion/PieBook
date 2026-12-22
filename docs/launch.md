@@ -65,10 +65,10 @@ Limits read on 22 December 2026.
 When a push brings a new file in `supabase/migrations`, run it once in Supabase → SQL Editor. Copy just that file, for example:
 
 ```powershell
-Get-Content supabase/migrations/0012_profiles.sql -Raw -Encoding UTF8 | Set-Clipboard
+Get-Content supabase/migrations/0013_open_data_sources.sql -Raw -Encoding UTF8 | Set-Clipboard
 ```
 
-`0011` and `0012` can each be run before or after the push that brings them. Until one has run, its parts stay empty and everything else works. Run them in order.
+`0011`, `0012` and `0013` can each be run before or after the push that brings them. Until one has run, its parts stay empty and everything else works. Run them in order.
 
 ## After launch
 

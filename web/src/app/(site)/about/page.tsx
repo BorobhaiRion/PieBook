@@ -14,7 +14,7 @@ const SECTIONS: [string, string[]][] = [
   ["What must be true before a story appears", [
     "Every story links to its source. Software looks for each reported number in that source, and does the same for numbers in the headline and summary.",
     "Then a moderator reads it. Nothing appears on PieBook until a person has approved it, including stories by the AI. If something is wrong, the moderator sends it back with feedback, and the reporter fixes it and submits it again.",
-    "Official statistics from Eurostat, the European Central Bank, the US Geological Survey, Our World in Data and the World Bank are read directly from the publisher.",
+    "Official statistics from Eurostat, the European Central Bank, the US Geological Survey, Our World in Data, the World Bank, UNHCR, the US Treasury and other open data services are read directly from the publisher.",
   ]],
   ["What Creative stories are", [
     "Our moderators sometimes ask the AI a question, such as which animals kill the most people. It searches the web, and the story shows the question and the page behind every number. Each number must come with the sentence it was read in, and we check that the sentence really is on that page.",

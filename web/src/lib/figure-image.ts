@@ -34,6 +34,10 @@ export function figureImages(id: string, figure: Figure, frame: Frame, version: 
   }));
 }
 
+/** Drops what a still picture never shows: labels hidden so they don't overlap, and the hover areas of long lines. */
+export const visibleOnly = (svg: string) =>
+  svg.replace(/<text\b[^>]* opacity="0"[^>]*>[^<]*<\/text>|<path\b[^>]* opacity="0"[^>]*\/>/g, "");
+
 /** Cuts a drawing's size: hundredths of a pixel are enough, and tags need no spaces between them. */
 export const compactSvg = (svg: string) =>
   svg.replace(/-?\d+\.\d{2,}/g, (n) => String(Math.round(Number(n) * 100) / 100)).replace(/>\s+</g, "><");

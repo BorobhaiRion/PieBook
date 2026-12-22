@@ -5,7 +5,7 @@ import { Resvg } from "@resvg/resvg-js";
 import * as vega from "vega";
 import type { TopLevelSpec } from "vega-lite";
 import { chartTheme, fitHeight, legendColumns } from "./chart-theme";
-import { compactSvg } from "./figure-image";
+import { compactSvg, visibleOnly } from "./figure-image";
 import { readableSpec } from "./figure-text";
 import { textWidth } from "./text-width";
 import type { Figure } from "./types";
@@ -44,7 +44,7 @@ async function drawSvg(figure: Figure, width: number, maxHeight: number): Promis
   } as unknown as TopLevelSpec;
   const view = new View(parse(compileChart(spec, chartTheme("Libre Franklin", legendColumns(data, width)) as never)), { renderer: "none", logLevel: Warn });
   try {
-    return await view.toSVG();
+    return visibleOnly(await view.toSVG());
   } finally {
     view.finalize();
   }

@@ -8,7 +8,7 @@ import io
 from datetime import date, timedelta
 from typing import Callable, NamedTuple
 
-from . import sport, worldbank
+from . import opendata, sport, worldbank
 from .figure import build_figure
 from .http import request, request_json
 from .stats import check_fresh, heat_story, parts_story, race_story, ranking_story, same_month_story, seasons_story, spoken, the, trend_story
@@ -325,6 +325,12 @@ STORIES = [
     Official("Eurostat", "Economy", eu_trend(INFLATION, "EU inflation", "Inflation (% per year)")),
     Official("Eurostat", "Economy", eu_trend(("prc_hicp_minr", "unit=RCH_A&coicop18=CP01"), "EU food price inflation", "Food prices (% change in a year)", "&coicop18=CP01")),
     Official("European Central Bank", "Economy", euro_rate),
+    Official("World Bank", "Economy", opendata.commodity("Crude oil, Brent", "($/bbl)", "Brent crude oil", "US dollars per barrel", " US dollars a barrel", 1)),
+    Official("US Treasury", "Economy", opendata.us_debt),
+    Official("Frankfurter", "Economy", opendata.taka_rate),
+    Official("World Bank", "Economy", opendata.commodity("Rice, Thai 5%", "($/mt)", "The world price of rice", "US dollars per tonne, Thai 5% broken", " US dollars a tonne", 0)),
+    Official("World Bank", "Economy", opendata.commodity("Gold", "($/troy oz)", "Gold", "US dollars per troy ounce", " US dollars an ounce", 0)),
+    Official("World Bank", "Economy", opendata.commodity("Coffee, Arabica", "($/kg)", "The world price of arabica coffee", "US dollars per kilogram", " US dollars a kilogram", 2)),
     Official("Eurostat", "Economy", eu_ranking(INFLATION, "inflation", "Inflation (% per year)", year_ago=True)),
     Official("Eurostat", "Economy", eu_ranking(UNEMPLOYMENT, "unemployment", "Unemployment (% of labour force)")),
     Official("Eurostat", "Economy", eu_trend(YOUTH, "EU youth unemployment", "Unemployment under age 25 (% of labour force)", "&age=Y_LT25")),
@@ -339,6 +345,7 @@ STORIES = [
     Official("Our World in Data", "Climate & disasters", co2_ranking),
     Official("Our World in Data", "Climate & disasters", owid_trend(
         "annual-co2-emissions-per-country", "The world's yearly CO₂ output", "CO₂ emissions (billion tonnes)", " billion tonnes", 1, "Climate & disasters", 1e9)),
+    Official("VoteHub", "Politics", opendata.us_approval),
     Official("Eurostat", "Politics", eu_seasons(("migr_asyappctzm", "citizen=TOTAL&sex=T&age=TOTAL&applicant=FRST"), "First-time asylum applications in the EU", "Applications", "Politics")),
     Official("Our World in Data", "Politics", owid_parts(
         "countries-democracies-autocracies-row", {"Liberal democracies": "Liberal democracies", "Electoral democracies": "Electoral democracies",
@@ -346,6 +353,8 @@ STORIES = [
         axis="Countries", topic="Politics",
         title=lambda t: f"Democracies number {t['now']['Liberal democracies'] + t['now']['Electoral democracies']:.0f} of the world's {sum(t['now'].values()):.0f} countries in {t['last']}",
         summary=lambda t: f"In {t['last']} there were {t['now']['Liberal democracies']:.0f} liberal and {t['now']['Electoral democracies']:.0f} electoral democracies, and {t['now']['Closed autocracies']:.0f} closed autocracies. The figure goes back to {t['first']}.")),
+    Official("Uppsala Conflict Data Program", "War & conflict", opendata.conflict_deaths),
+    Official("UNHCR", "World", opendata.refugee_origins),
     Official("Eurostat", "War & conflict", eu_ukrainians),
     Official("Our World in Data", "War & conflict", owid_trend(
         "deaths-in-armed-conflicts", "The number of people killed in armed conflicts", "Deaths, best estimate (thousand)", " thousand", 0, "War & conflict", 1e3, years=40, column="Best estimate")),
@@ -354,7 +363,10 @@ STORIES = [
         axis="Armed conflicts", topic="War & conflict", title=_conflicts,
         summary=lambda t: f"{t['now']['Between countries']:.0f} of them were between countries and {t['now']['Within a country']:.0f} within one country. Others were between armed groups, or attacks on civilians.")),
     Official("Eurostat", "Health", eu_excess_deaths),
+    Official("Epoch AI", "Science & tech", opendata.ai_models),
+    Official("GitHub Innovation Graph", "Science & tech", opendata.developers),
     Official("Eurostat", "Science & tech", eu_ai_use),
+    Official("World Food Programme", "Society", opendata.bangladesh_food),
     Official("Eurostat", "Society", eu_seasons(("tour_occ_nim", "unit=NR&c_resid=TOTAL&nace_r2=I551-I553"), "Nights spent in EU tourist accommodation", "Nights (million)", "Society", 1e6, 0, " million")),
     Official("Our World in Data", "Society", owid_trend("global-meat-production", "World meat production", "Meat (million tonnes)", " million tonnes", 0, "Society", 1e6)),
     Official("Cricsheet", "Sport", sport.cricket_match("male")),

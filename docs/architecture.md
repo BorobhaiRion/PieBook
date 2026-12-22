@@ -3,7 +3,7 @@
 ## The parts
 
 ```
- 7 outlets' RSS, Global Voices, Guardian API, 5 official data services
+ 7 outlets' RSS, Global Voices, Guardian API, 14 official data services
               │
      worker/ (Python, GitHub Actions, every hour)     ──► open-source AI model (optional)
               │ service key                                      ▲
@@ -20,7 +20,7 @@
 | `web/src/app/api`, `embed` | Public JSON and single figures, used by the mobile app |
 | `web/src/app/figure`, `card` | Figures drawn as pictures: for pages, and to share |
 | `web/src/lib` | Logic: `front.ts` layout, `figure.ts` data to figure, `verify.ts` source check, `stories.ts` and `columns.ts` reading, `draw.ts` figures as pictures |
-| `worker/piebook` | `feeds` headlines, `official`, `worldbank` and `stats` official data, `analyze` AI steps, including fixing sent-back stories, `pipeline` order of work |
+| `worker/piebook` | `feeds` headlines, `official`, `opendata`, `worldbank` and `stats` official data, `analyze` AI steps, including fixing sent-back stories, `pipeline` order of work |
 | `supabase/migrations` | Tables, security rules and the functions that publish. **The rules live here** |
 | `mobile/src` | The app's screens. Figures are the website's `/embed` pages, so they always match |
 | `shared` | Example figures that both `figure.ts` and `figure.py` must reproduce |

@@ -28,6 +28,7 @@ const refused = (r) => [401, 403, 404].includes(r.status);
 // What the site needs
 let r = await call(anon, "GET", "/rest/v1/sources?select=name");
 check(r.status === 200 && r.body.length >= 21, "visitors can read sources", r.note);
+check(r.status === 200 && r.body.some((s) => s.name === "Epoch AI"), "the newest trusted sources are there", `${r.note} (has 0013_open_data_sources.sql been run?)`);
 r = await call(anon, "GET", "/rest/v1/stories?select=id,title,score,topic,checked_by,sources(name),profiles!stories_author_id_fkey(display_name,role),figures(id,kind,chart_spec,data)&status=eq.published&limit=5");
 check(r.status === 200, "visitors can read published stories", r.note);
 r = await call(anon, "POST", "/rest/v1/rpc/search_stories", { p_query: "inflation" });

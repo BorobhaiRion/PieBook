@@ -18,6 +18,17 @@ No key and no AI needed. Each day files up to four new stories, each for a diffe
 | [International football results](https://github.com/martj42/international_results) | Wins this year, World Cup goals, home advantage, goals per match since 1908 | Public domain (CC0) |
 | Wikipedia league tables | Leaders' points, and goals for and against, in five leagues | CC BY-SA 4.0, with credit. A table whose sums don't agree is refused, because anyone can edit it |
 | [openfootball](https://github.com/openfootball/football.json) | Earlier seasons, to compare this one with | Public domain (CC0) |
+| [World Bank commodity prices](https://www.worldbank.org/en/research/commodity-markets) | Oil, rice, gold and coffee, each month for ten years | CC BY 4.0 |
+| [US Treasury](https://fiscaldata.treasury.gov/api-documentation/) | US national debt, each month | Free, also commercially |
+| [Frankfurter](https://frankfurter.dev/) | Bangladeshi taka per US dollar, each month | Blended rates may be used commercially. Never call it the official rate |
+| [World Food Programme](https://data.humdata.org/dataset/wfp-food-prices-for-bangladesh) | Food prices in Bangladesh against a year earlier, in the same markets | CC BY-IGO |
+| [Uppsala Conflict Data Program](https://ucdp.uu.se/downloads/) | Deaths in organised violence by country last month | CC BY 4.0. Monthly numbers are provisional |
+| [UNHCR](https://www.unhcr.org/terms-use-datasets) | Where refugees come from, twice a year | CC BY 4.0, credited as "UNHCR Refugee Population Statistics Database" |
+| [Epoch AI](https://epoch.ai/data/ai-models) | Notable AI models by country this year | CC BY 4.0 |
+| [GitHub Innovation Graph](https://github.com/github/innovationgraph) | Software developers by country, each quarter | Public domain (CC0) |
+| [VoteHub](https://votehub.com/polls/api/) | US presidential approval, each month | CC BY 4.0 |
+
+The last nine were added on 23 December 2026, after a live test of each. Two need another look before PieBook earns money: UNHCR's terms were read only as search extracts, and the World Food Programme's own website is stricter than the licence on its dataset.
 
 The worker protects against three problems by itself:
 
@@ -51,13 +62,22 @@ Used only once an AI model is set up. PieBook makes its own figure and summary a
 | ProPublica | No commercial use, no changes, no automatic republishing |
 | Voice of America | Only short blurbs without numbers |
 | GDELT | Free and open, but gives links rather than article text, and allows one request every 5 seconds |
+| NOAA's CO₂ file and NASA's temperature table | `robots.txt` keeps programs out of those folders. Our World in Data already covers both |
+| US Bureau of Labor Statistics | Public domain, but `robots.txt` on its API address blocks all programs |
+| FAO food price index | The terms say CC BY 4.0, but also bar promoting a business. Ask FAO first |
+| Wikipedia's most-viewed pages | Free (CC0), but the lists include pornographic titles and likely fake traffic |
+| Bangladesh Bank, BBS, DGHS dengue figures, flood centre | No reuse licence found. Ask for written permission first |
+| Ember, OpenAlex, US EIA, OpenAQ | Need a free key. Possible later |
+| IOM Missing Migrants | Refused the request |
+| Open-Meteo, ACLED, SIPRI, Freedom House, RSF, CoinGecko, TMDB | No commercial use on the free terms |
+| Stock prices, live cricket scores, box office | No free source that allows republishing |
 | NewsAPI.org | Its free plan is for development only |
 
 Reporters may still cite any of these. The limits above are about reading them automatically.
 
 ## Adding one
 
-- **Official data:** add a function to `worker/piebook/official.py` and list it in `STORIES` with its section. Ready-made designs in `stats.py`:
+- **Official data:** add a function to `worker/piebook/official.py` or `opendata.py` and list it in `STORIES` with its section. Ready-made designs in `stats.py`:
   - `trend_story()`: one measure over time
   - `seasons_story()`: this year's months beside earlier years
   - `same_month_story()`: the newest month against the same month of every year

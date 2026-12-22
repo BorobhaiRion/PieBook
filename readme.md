@@ -23,7 +23,7 @@
 - **New numbers against their history:** this November beside every November since 1940, or this year's months beside the last three years.
 - **Live sport from open data:** cricket matches over by over, and league leaders compared with every season since 2015–16.
 - **Every section gets its turn:** the emptiest ones go first each day.
-- **Official numbers** from Eurostat, the European Central Bank, the US Geological Survey, Our World in Data and the World Bank. They need no key and no AI.
+- **Official numbers** from Eurostat, the European Central Bank, the US Geological Survey, Our World in Data, the World Bank, UNHCR, the US Treasury and others ([full list](docs/sources.md)). They need no key and no AI.
 - **Fresh by design:** a story stays in the news for 24 hours after approval. The three most upvoted can stay for up to 7 days.
 - **Archive:** ended stories stay readable at the same address, so shared links and search results keep working. Search covers them too. Voting on them is closed.
 - **Columns:** writers an admin invites send in one longer piece a week, always built around a figure with a source. A moderator approves each one.
@@ -147,6 +147,7 @@ GitHub Actions runs all of these, plus the mobile type check, on every push to `
 - [x] **M13** Archive, columns, visitor counts, lighter pages, motion, backup AI
 - [x] **M14** Profiles and following for reporters, column writers and the AI
 - [x] **M15** Design pass: fuller front page, cards that line up and open anywhere, clearer figures, easier navigation
+- [x] **M16** Nine more open data sources: commodity prices, US debt, the taka, food prices in Bangladesh, conflict deaths, refugees, AI models, developers, US polls
 - [ ] Next: weekly email (needs a domain), columns in the app
 - [ ] Before earning money: Vercel Pro, and new terms for the Guardian and the news feeds
 - [ ] Ideas: several AI reporters, comments, dark mode, more languages

@@ -6,7 +6,7 @@ import { buildFigure, chartOf, parseRows, reportedNumbers, relevantText, toForm,
 import { figureMeasure, figureTable, readableSpec, withoutMeasureTitle } from "../src/lib/figure-text.ts";
 import { arrangeFront } from "../src/lib/front.ts";
 import { columnBlocks, readingTime } from "../src/lib/column-text.ts";
-import { compactSvg, figureImages, parseFrame } from "../src/lib/figure-image.ts";
+import { compactSvg, figureImages, parseFrame, visibleOnly } from "../src/lib/figure-image.ts";
 import { textWidth } from "../src/lib/text-width.ts";
 import { isReaderPage, visitSource } from "../src/lib/visit.ts";
 import type { Story } from "../src/lib/types.ts";
@@ -94,6 +94,11 @@ test("long pages are cut down to the parts with the figure's numbers", () => {
   assert.ok(!cut.includes("The end"));
   assert.ok(relevantText("5 ".repeat(20_000), [5]).length < 12_100, "a number on every line stays within the limit");
   assert.equal(relevantText("short 5", [5]), "short 5");
+});
+
+test("a drawing leaves out what nobody can see", () => {
+  const seen = '<text fill="#000" opacity="1">Dec 2024</text><path d="M0,0" fill-opacity="0" stroke="#000"/>';
+  assert.equal(visibleOnly(`${seen}<text fill="#000" opacity="0">Jan 2025</text><path d="M1,1" opacity="0"/>`), seen);
 });
 
 test("drawing charts on the server leaves JavaScript's own Set alone", async () => {

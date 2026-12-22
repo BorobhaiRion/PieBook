@@ -1,14 +1,16 @@
+import io
 import json
 import pathlib
 import sys
 import unittest
+import zipfile
 from urllib.error import URLError
 from datetime import date, datetime, timedelta, timezone
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "worker"))
 
-from piebook import analyze, creative, feeds, official, pipeline, sport, stats, web, worldbank  # noqa: E402
+from piebook import analyze, creative, feeds, official, opendata, pipeline, sport, stats, web, worldbank  # noqa: E402
 from piebook import ai as ai_module  # noqa: E402
 from piebook.ai import Ai, AiUnavailable, _limit  # noqa: E402
 from piebook.figure import build_figure, chart_of, unsupported_claims  # noqa: E402
@@ -357,6 +359,79 @@ class Official(unittest.TestCase):
         items = [("Economy", 1), ("Economy", 2), ("Sport", 1), ("Health", 1), ("Sport", 2)]
         order = pipeline.by_need(items, lambda i: i[0], pipeline.Counter({"Economy": 3, "Health": 1}))
         self.assertEqual(order, [("Sport", 1), ("Sport", 2), ("Health", 1), ("Economy", 1), ("Economy", 2)])
+
+class OpenData(unittest.TestCase):
+    TODAY = date(2026, 12, 23)
+
+    def test_reads_prices_from_a_spreadsheet(self):
+        space = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"'
+        words = ["Crude oil, Brent ", "Gold", "($/bbl)", "($/troy oz)", "2026M10", "2026M11", "…"]
+        s = lambda at, word: f'<c r="{at}" t="s"><v>{words.index(word)}</v></c>'
+        rows = [s("B1", words[0]) + s("C1", "Gold"), s("B2", "($/bbl)") + s("C2", "($/troy oz)"),
+                s("A3", "2026M10") + '<c r="B3"><v>125.5</v></c>' + s("C3", "…"), s("A4", "2026M11") + '<c r="B4"><v>95.3</v></c><c r="C4"><v>3821</v></c>']
+        out = io.BytesIO()
+        with zipfile.ZipFile(out, "w") as book:
+            book.writestr("xl/workbook.xml", f'<workbook {space}><sheets><sheet name="Notes"/><sheet name="Monthly Prices"/></sheets></workbook>')
+            book.writestr("xl/sharedStrings.xml", f"<sst {space}>{''.join(f'<si><t>{w}</t></si>' for w in words)}</sst>")
+            book.writestr("xl/worksheets/sheet2.xml", f"<worksheet {space}><sheetData>{''.join(f'<row>{r}</row>' for r in rows)}</sheetData></worksheet>")
+        sheet = opendata.read_sheet(out.getvalue(), "Monthly Prices")
+        self.assertEqual(opendata.price_series(sheet, "Crude oil, Brent", "($/bbl)"), [("2026-10", 125.5), ("2026-11", 95.3)])
+        self.assertEqual(opendata.price_series(sheet, "Gold", "($/troy oz)"), [("2026-11", 3821.0)])
+        with self.assertRaisesRegex(ValueError, "no longer in"):
+            opendata.price_series(sheet, "Gold", "($/kg)")
+
+    def test_the_running_month_is_left_out(self):
+        self.assertEqual(opendata.whole_months([("2026-11", 1), ("2026-12", 2)], self.TODAY), [("2026-11", 1)])
+
+    def test_food_prices_compare_only_the_same_markets(self):
+        row = lambda when, food, market, price: {"date": f"{when}-15", "commodity": food, "unit": "KG", "market_id": market, "price": str(price), "pricetype": "Retail", "priceflag": "actual"}
+        foods = list(opendata.STAPLES)[:6]
+        rows = [row(when, f, m, price) for f in foods for m in "abc" for when, price in (("2025-10", 100), ("2026-10", 110))]
+        rows += [row("2026-10", f, "new and dear", 900) for f in foods] + [row("2026-11", f, "a", 500) for f in foods]
+        month, changes = opendata.price_changes(rows, fewest=3)
+        self.assertEqual(month, "2026-10")  # November has no month a year earlier to compare with
+        self.assertEqual({round(change, 6) for _, change in changes}, {10.0})
+        story = opendata.food_story("2026-10", [("Eggs", 6.7), ("Sugar", 4.3), ("Green chilli", -40.1)])
+        self.assertEqual(story["title"], "Green chilli cost 40.1% less than a year earlier in Bangladesh's markets in October 2026")
+
+    def test_conflict_deaths_count_one_month_and_say_provisional(self):
+        event = lambda country, best, end="2026-11-20": {"country": country, "best": best, "date_end": end}
+        story = opendata.conflict_story([event("Yemen (North Yemen)", "50"), event("Sudan", "30"), event("Sudan", "40", "2026-12-01"), event("Mali", "10"),
+                                         event("Mali", ""), event("Mali", "5", None)], "2026-11")
+        self.assertEqual(story["figure"]["data"], [{"x": "Yemen", "y": 50}, {"x": "Sudan", "y": 30}, {"x": "Mali", "y": 10}])
+        self.assertIn("90 deaths worldwide", story["summary"])
+        self.assertIn("provisional", story["summary"])
+
+    def test_refugee_numbers_say_when_in_the_year(self):
+        rows = [{"year": 2026, "coo_name": n, "refugees": r} for n, r in (("Ukraine", 5_190_000), ("Syrian Arab Rep.", "5010000"), ("Sudan", 2_930_000), ("Unknown", 9_000_000), ("Aruba", "-"))]
+        story = opendata.refugee_story(rows, self.TODAY)
+        self.assertEqual(story["title"], "More refugees come from Ukraine than from any other country: 5.19 million in mid-2026")
+        self.assertEqual([r["x"] for r in story["figure"]["data"]], ["Ukraine", "Syria", "Sudan"])
+        self.assertIn("at the end of 2026", opendata.refugee_story(rows, date(2027, 7, 1))["title"])
+
+    def test_ai_models_made_in_two_countries_count_for_both(self):
+        model = lambda where, when="2026-05-01": {"Publication date": when, "Country (of organization)": where}
+        models = [model("United States of America")] * 3 + [model("France,United States of America"), model("China"), model("China"), model(""), model("China", "2025-01-01")]
+        story = opendata.ai_story(models, self.TODAY)
+        self.assertEqual(story["figure"]["data"], [{"x": "United States", "y": 4}, {"x": "China", "y": 2}, {"x": "France", "y": 1}])
+        self.assertTrue(story["title"].startswith("The United States leads"))
+
+    def test_developers_leave_out_the_eu_as_a_country(self):
+        rows = [{"year": y, "quarter": "2", "iso2_code": c, "developers": n} for y, c, n in (("2026", "EU", "99000000"), ("2026", "US", "35000000"), ("2026", "IN", "29000000"),
+                ("2026", "JP", "6000000"), ("2025", "US", "30000000"), ("2025", "IN", "20000000"), ("2025", "JP", "5000000"))]
+        story = opendata.developer_story(rows, self.TODAY)
+        self.assertEqual([r["x"] for r in story["figure"]["data"]], ["United States", "India", "Japan"])
+        self.assertIn("India grew fastest, by 45%", story["summary"])
+
+    def test_poll_average_uses_the_last_day_of_whole_months(self):
+        days = {f"2026-{m:02d}-{d:02d}": {"approve": {"average": 40 - m / 10 + d / 100}, "disapprove": {"average": 58}} for m in range(6, 13) for d in (1, 20)}
+        story = opendata.approval_story(days, self.TODAY)
+        self.assertIn("39.1% of Americans", story["title"])
+        self.assertIn("down from 39.2% in October 2026", story["summary"])
+        self.assertEqual(story["figure"]["data"][-1]["x"], "2026-11")
+        with self.assertRaises(ValueError):
+            opendata.approval_story(days, date(2027, 6, 1))
+
 
 class Sport(unittest.TestCase):
     TODAY = date(2026, 12, 22)
