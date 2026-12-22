@@ -46,7 +46,8 @@ Limits read on 22 December 2026.
    ```
 2. **Website:** import the repo in Vercel with `web` as the root directory and add the settings from `web/.env.example`. If you use your own domain, set `NEXT_PUBLIC_SITE_URL` to it. Keep `SUPABASE_SERVICE_ROLE_KEY` secret: it bypasses every rule.
    After the first deploy, paste a story link into a private post on X or Facebook and check that the figure appears.
-3. **Sign-in emails:** in Supabase → Authentication → URL Configuration, set the Site URL to your site and add `https://your-site/auth/callback` as a redirect URL. Sign-up and password reset both use this. Supabase's built-in email is only for testing, so connect your own email service.
+   Then in Vercel → Settings → Functions, set the function region to the one nearest the database, and redeploy. Tokyo is `hnd1` in Vercel and `ap-northeast-1` in Supabase. Far apart, every page takes a second or more longer.
+3. **Sign-in emails:** in Supabase → Authentication → URL Configuration, set the Site URL to your site and add `https://your-site/**` as a redirect URL. Keep the two stars: password reset links carry extra text after `/auth/callback`. Sign-up and password reset both use this. Supabase's built-in email is only for testing, so connect your own email service.
 4. **Make yourself admin:** sign up on the site, then run:
    ```sql
    update profiles set role = 'admin', reporter_verified = true
