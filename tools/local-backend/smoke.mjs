@@ -25,7 +25,7 @@ const env = { ...process.env, WEATHER_BASE_URL: `http://127.0.0.1:${weather.addr
 
 // A story that has ended, and a column.
 const { rows: [{ id: ended }] } = await be.db.query(`insert into stories (author_id, source_url, title, summary, status, content_hash, published_at)
-  select author_id, 'https://example.com/ended', 'Ended story about lighthouses', summary, 'published', 'ended', now() - interval '9 days' from stories where id = 1 returning id`);
+  select author_id, 'https://example.com/ended', 'Ended story about lighthouses', summary, 'published', 'ended', now() - interval '40 days' from stories where id = 1 returning id`);
 await be.db.query("insert into figures (story_id, kind, chart_spec, data) select $1, kind, chart_spec, data from figures where story_id = 1", [ended]);
 await be.db.query("insert into columnists (user_id) select author_id from stories where id = 1");
 await be.db.query(`insert into columns (author_id, title, body, source_url, kind, chart_spec, data, status, published_at)
@@ -57,7 +57,7 @@ try {
     "/topic/sport": "No Sport stories right now", "/topic/nope": "find that page", "/forecasts": "No forecasts", "/search?q=commute": "commute time",
     "/search?q=zzz": "Nothing found", "/story/1": "How this was checked", "/story/999": "find that page", "/about": "What a forecast means",
     "/embed/1": "Figure: PieBook", "/feed.xml": "<rss", "/sitemap.xml": "/by/piebook-ai", "/robots.txt": "Disallow: /admin",
-    "/weather": "MET Norway", "/weather?city=moscow": ">Moscow</h2>", "/weather?city=nowhere": ">Dhaka</h2>", "/api/feed": "City rainfall", "/api/feed?topic=sport": "[]", "/api/feed?topic=nope": "Unknown topic", "/api/headlines": "null",
+    "/weather": "MET Norway", "/weather?city=moscow": ">Moscow</h2>", "/weather?city=nowhere": "Around the world", "/api/feed": "City rainfall", "/api/feed?topic=sport": "[]", "/api/feed?topic=nope": "Unknown topic", "/api/headlines": "null",
     "/archive": "lighthouses", "/archive?topic=sport": "Nothing here yet", [`/story/${ended}`]: "From the archive", "/search?q=lighthouse": "lighthouses", [`/api/stories/${ended}`]: "lighthouses",
     "/columns": "umbrellas", "/columns/1": "Why it matters", "/columns/999": "find that page", "/by/piebook-ai": "This is software, not a person", "/by/piebook-ai?show=columns": "umbrellas", "/columns/by/piebook-ai": "This is software", "/by/nobody": "find that page", "/following": "/login",
     "/write": "/login", "/write/1": "/login", "/moderate/columns": "/login", "/admin/readers": "/login", "/manifest.webmanifest": "PieBook",
@@ -79,7 +79,7 @@ try {
   }
   check((await fetch(`${SITE}/figure/1/huge-0.svg`)).status === 404 && (await fetch(`${SITE}/figure/999/card-0.svg`)).status === 404, "unknown figures are refused");
   const front = await (await fetch(SITE)).text();
-  check(front.includes("Weather today") && front.includes("Weather in 20 cities") && front.includes("in the next 24 hours"), "the front page has the weather");
+  check(front.includes("Weather today") && front.includes("World weather, next 24 hours:") && !front.includes("In Dhaka") && front.includes("in the next 24 hours"), "the front page has the weather");
   check(asked <= 40 && /^PieBook\/1\.0 https:\/\//.test(agent), `the forecast is kept, not asked for on every visit (${asked} requests)`);
   check(!front.includes("lighthouses") && front.includes("umbrellas"), "the front page has the column but not the ended story");
   check(!(await (await fetch(`${SITE}/columns/1`)).text()).includes("<script>alert(1)"), "a column can't run code");

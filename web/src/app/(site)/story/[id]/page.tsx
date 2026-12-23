@@ -59,7 +59,9 @@ export default function StoryPage({ params }: PageProps<"/story/[id]">) {
 
 async function StoryBody({ params }: { params: Promise<{ id: string }> }) {
   const [story, user] = await Promise.all([load(params), getCurrentUser()]);
-  const live = (await listStories({ limit: 20 })).filter((s) => s.id !== story.id);
+  // Two short lists instead of the whole week: this page needs four stories.
+  const [same, newest] = await Promise.all([listStories({ topic: story.topic, limit: 5 }), listStories({ limit: 8 })]);
+  const live = [...same, ...newest.filter((n) => !same.some((s) => s.id === n.id))].filter((s) => s.id !== story.id);
   // Ended stories fill the places that live ones leave empty.
   const ended = live.length < 4 ? (await recentArchive().catch(() => [])).filter((s) => s.id !== story.id && !live.some((l) => l.id === s.id)) : [];
   const others = [...live, ...ended];

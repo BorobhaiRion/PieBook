@@ -82,8 +82,8 @@ export type ListOptions = {
   offset?: number;
 };
 
-// The database only shows live stories: 24 hours from approval, or up to 7 days for the three
-// most upvoted (0009_story_lifetime.sql).
+// The database only shows live stories: a week from approval, or up to 9 days for the three
+// most upvoted (0015_week_long_stories.sql).
 // These read as a signed-out visitor, so the results are the same for everyone and hold nothing private.
 
 export async function listStories({ topic, forecasts, sort = "new", limit = 20, offset = 0 }: ListOptions = {}): Promise<Story[]> {

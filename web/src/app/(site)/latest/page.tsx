@@ -29,7 +29,7 @@ async function List({ searchParams }: Pick<PageProps<"/latest">, "searchParams">
       <StoryList stories={stories} page={page} href={(p) => `/latest?page=${p}`} empty="No stories are up right now." />
       {votes && (
         <section className="mt-14">
-          <SectionHeading title={stories.length ? "Earlier this week" : "The newest before today"} href="/archive" />
+          <SectionHeading title={stories.length ? "Earlier figures" : "The newest ones that have ended"} href="/archive" />
           <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
             {earlier.map((s) => <StoryCard key={s.id} story={s} votes={votes} />)}
           </div>

@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { supabaseConfigured } from "@/lib/supabase/config";
 import { NotConfigured } from "@/components/NotConfigured";
 import { signOut } from "../login/actions";
-import { DisplayNameForm, PageForm, ReporterApplicationForm } from "./forms";
+import { CityForm, DisplayNameForm, PageForm, ReporterApplicationForm } from "./forms";
 
 export const metadata: Metadata = { title: "Your account" };
 
@@ -77,6 +77,7 @@ async function Account({ searchParams }: Pick<PageProps<"/account">, "searchPara
         <div className="mt-4">
           {page ? <PageForm page={page} /> : <DisplayNameForm current={user.display_name} />}
         </div>
+        <div id="city" className="mt-6 border-t border-rule pt-5"><CityForm current={user.city} /></div>
         <p className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm">
           <Link href="/account/password" className="link">Change password</Link>
           <Link href="/following" className="link">Following</Link>

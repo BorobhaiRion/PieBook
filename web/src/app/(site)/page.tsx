@@ -7,7 +7,8 @@ import WeatherToday, { WeatherLine } from "@/components/WeatherToday";
 import TopNews from "@/components/TopNews";
 import { ColumnCard } from "@/components/ColumnCard";
 import { listColumns } from "@/lib/columns";
-import { arrangeFront, fillUp } from "@/lib/front";
+import { arrangeFront, fillUp, numbersFrom } from "@/lib/front";
+import { keyNumber } from "@/lib/key-number";
 import { makeQuiz } from "@/lib/quiz";
 import { listStories, recentArchive } from "@/lib/stories";
 import { topicByName } from "@/lib/topics";
@@ -31,7 +32,8 @@ async function Front() {
   // On a day without new stories, the newest ended ones take the whole page.
   const stories = live.length ? live : earlier;
   const votes = await loadVotes(live);
-  const { lead, beside, second, latest, popular, sections, more } = arrangeFront(stories);
+  const { lead, beside, second, latest, popular, sections } = arrangeFront(stories);
+  const numbers = numbersFrom(stories, lead?.id, (s) => !!keyNumber(s));
   const day = new Date().toISOString().slice(0, 10);
   const quiz = makeQuiz([...live, ...ended.filter((s) => !live.some((l) => l.id === s.id))], day);
   const rail = latest.length > 0 || popular.length > 0;
@@ -49,7 +51,7 @@ async function Front() {
       )}
 
       <div className="flex flex-col gap-5">
-        <NumberStrip stories={stories} leadId={lead?.id} title={live.length ? "Today in numbers" : "In numbers"} />
+        <NumberStrip stories={numbers.stories} leadId={lead?.id} title={live.length ? numbers.title : "In numbers"} />
         {/* Keeps its height while loading, so the lead doesn't jump. */}
         <Suspense fallback={<div className="h-12" />}><WeatherLine /></Suspense>
       </div>
@@ -94,9 +96,24 @@ async function Front() {
         </section>
       )}
 
+      {sections.length > 0 && (
+        <section aria-labelledby="by-section">
+          <h2 id="by-section" className="sr-only">This week by section</h2>
+          <div className="grid gap-x-8 gap-y-12 md:grid-cols-2 lg:grid-cols-3">
+            {sections.map(({ topic, items: [first, ...others] }) => (
+              <div key={topic} className="flex min-w-0 flex-col">
+                <SectionHeading title={topic} href={`/topic/${topicByName(topic).slug}`} small />
+                <div className="grid"><StoryCard story={first} votes={votes} plain /></div>
+                {others.length > 0 && <div className="mt-3 [&>article:first-child]:border-t-0">{others.map((s) => <StoryLine key={s.id} story={s} />)}</div>}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       {live.length > 0 && earlier.length > 0 && (
         <section>
-          <SectionHeading title="Earlier this week" href="/archive" />
+          <SectionHeading title="Earlier figures" href="/archive" />
           <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
             {earlier.map((s) => <StoryCard key={s.id} story={s} votes={votes} />)}
           </div>
@@ -111,23 +128,6 @@ async function Front() {
 
       <Suspense><TopNews /></Suspense>
 
-      {sections.map(({ topic, items }) => (
-        <section key={topic}>
-          <SectionHeading title={topic} href={`/topic/${topicByName(topic).slug}`} />
-          <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
-            {items.map((s) => <StoryCard key={s.id} story={s} votes={votes} />)}
-          </div>
-        </section>
-      ))}
-
-      {more.length > 0 && (
-        <section>
-          <SectionHeading title="More figures" href="/latest" />
-          <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
-            {more.map((s) => <StoryCard key={s.id} story={s} votes={votes} />)}
-          </div>
-        </section>
-      )}
     </div>
   );
 }

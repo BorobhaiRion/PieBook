@@ -72,12 +72,12 @@ export function LeadStory({ story, votes, later }: { story: Story; votes: Votes;
   );
 }
 
-/** A story with its figure, for grids and lists. */
-export function StoryCard({ story, votes }: { story: Story; votes: Votes }) {
+/** A story with its figure, for grids and lists. `plain`: without its section, which already stands above it. */
+export function StoryCard({ story, votes, plain }: { story: Story; votes: Votes; plain?: boolean }) {
   return (
     <article className="card">
       <div>
-        <Kicker story={story} />
+        {!plain && <Kicker story={story} />}
         <h3 className="mt-1 leading-snug"><Headline whole story={story} className="text-xl" /></h3>
       </div>
       <div className="min-w-0"><FigureBlock story={story} frame="card" /></div>
@@ -100,10 +100,10 @@ export function StoryLine({ story, rank }: { story: Story; rank?: number }) {
   );
 }
 
-export function SectionHeading({ title, href }: { title: string; href?: string }) {
+export function SectionHeading({ title, href, small }: { title: string; href?: string; small?: boolean }) {
   return (
     <div className="mb-4 flex items-baseline justify-between gap-4 border-t-2 border-ink pt-3">
-      <h2 className="text-2xl font-bold">{title}</h2>
+      {small ? <h3 className="text-xl font-bold">{title}</h3> : <h2 className="text-2xl font-bold">{title}</h2>}
       {href && <Link href={href} aria-label={`More: ${title}`} className="link shrink-0 text-sm">See all</Link>}
     </div>
   );

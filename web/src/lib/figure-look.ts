@@ -163,10 +163,13 @@ export function withLook(input: Record<string, unknown>, figure: Pick<Figure, "d
   const chosen = mark === "line" && color?.field === "series" ? namedRow(title, groups) : null;
   if (chosen) {
     const isIt = is("series", chosen);
-    return {
-      ...spec,
-      encoding: { ...spec.encoding, strokeWidth: { condition: { test: isIt, value: 3.5 }, value: 1.75 }, opacity: { condition: { test: isIt, value: 1 }, value: 0.5 } },
-    };
+    const forward = { strokeWidth: { condition: { test: isIt, value: 3.5 }, value: 1.75 }, opacity: { condition: { test: isIt, value: 1 }, value: 0.5 } };
+    const { mark: line, ...others } = spec;
+    // Long lines have large unseen dots for the pointer. They get a layer of their own, or this opacity would show them.
+    if (typeof line?.point === "object") {
+      return { ...others, layer: [{ mark: { ...line, point: false }, encoding: forward }, { mark: { type: "point", filled: true, tooltip: true, ...(line.point as object) } }] };
+    }
+    return { ...spec, encoding: { ...spec.encoding, ...forward } };
   }
 
   // Before and after: both values, outside the pair.

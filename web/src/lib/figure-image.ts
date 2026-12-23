@@ -16,7 +16,7 @@ export const FRAMES = {
 export type Frame = keyof typeof FRAMES;
 
 /** Raise this when the look of figures changes, so nobody keeps an old drawing. */
-const LOOK = 4;
+const LOOK = 5;
 
 /** "card-0.svg" and so on. Null for anything the site doesn't use, so nobody can order odd sizes. */
 export function parseFrame(file: string): { width: number; height: number } | null {

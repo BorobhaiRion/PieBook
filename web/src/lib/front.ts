@@ -1,3 +1,4 @@
+import { TOPICS } from "./topics.ts";
 import type { Story } from "./types";
 
 const DAY = 24 * 3600_000;
@@ -17,12 +18,19 @@ export function richness({ figure, topic }: Story): number {
 
 const byDate = (stories: Story[]) => [...stories].sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at));
 
-/** Ended stories to show with the live ones: none on a full day. From the last week, unless there is nothing else. */
+/** Ended stories to show with the live ones: none on a normal day. From the last month, unless there is nothing else. */
 export function fillUp(live: Story[], ended: Story[], now = Date.now()): Story[] {
   if (live.length >= ENOUGH) return [];
   const others = byDate(ended.filter((s) => !live.some((l) => l.id === s.id)));
-  const week = others.filter((s) => now - Date.parse(s.published_at) < 7 * DAY);
-  return (live.length || week.length ? week : others).slice(0, live.length ? 6 : ENOUGH);
+  const recent = others.filter((s) => now - Date.parse(s.published_at) < 30 * DAY);
+  return (live.length || recent.length ? recent : others).slice(0, live.length ? 6 : ENOUGH);
+}
+
+/** What "Today in numbers" may use: the last day's stories, or the whole week's when today has too few. */
+export function numbersFrom(stories: Story[], leadId: number | undefined, tells: (s: Story) => boolean, now = Date.now()) {
+  const today = stories.filter((s) => now - Date.parse(s.published_at) < DAY);
+  const enough = today.filter((s) => s.id !== leadId && tells(s)).length >= 3;
+  return enough ? { stories: today, title: "Today in numbers" } : { stories, title: "The week in numbers" };
 }
 
 /**
@@ -31,7 +39,7 @@ export function fillUp(live: Story[], ended: Story[], now = Date.now()): Story[]
  */
 export function arrangeFront(stories: Story[]) {
   const sorted = byDate(stories);
-  if (!sorted.length) return { lead: null, beside: [], second: [], latest: [], popular: [], sections: [], more: [] };
+  if (!sorted.length) return { lead: null, beside: [], second: [], latest: [], popular: [], sections: [] };
   const newest = Date.parse(sorted[0].published_at), since = (days: number) => sorted.filter((s) => newest - Date.parse(s.published_at) <= days * DAY);
   // reduce keeps the earlier (newer) story on a tie.
   const best = (from: Story[], rate: (s: Story) => number) => from.reduce((a, s) => (rate(s) > rate(a) ? s : a));
@@ -53,13 +61,7 @@ export function arrangeFront(stories: Story[]) {
   const popular = liked.length >= 3 ? take(liked) : [];
   const latest = take(rest.slice(0, 5));
 
-  const byTopic = new Map<string, Story[]>();
-  for (const s of rest) {
-    const list = byTopic.get(s.topic) ?? [];
-    if (list.length < 3) byTopic.set(s.topic, [...list, s]);
-  }
-  // A section needs a full row; stories from thinner topics share one at the end.
-  const sections = [...byTopic].map(([topic, items]) => ({ topic, items })).filter((s) => s.items.length === 3);
-  const more = rest.filter((s) => byTopic.get(s.topic)!.length < 3).slice(0, 6);
-  return { lead, beside, second, latest, popular, sections, more };
+  // Every section with something left: its newest figure, then up to three more headlines. In the menu's order.
+  const sections = TOPICS.map((t) => ({ topic: t.name as string, items: rest.filter((s) => s.topic === t.name).slice(0, 4) })).filter((s) => s.items.length);
+  return { lead, beside, second, latest, popular, sections };
 }

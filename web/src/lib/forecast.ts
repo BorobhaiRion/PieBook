@@ -2,7 +2,7 @@
 
 export type City = { slug: string; name: string; country: string; lat: number; lon: number; zone: string };
 
-/** Large cities on every inhabited continent. Dhaka is home, so it comes first. */
+/** Large cities on every inhabited continent. None is the default: readers with an account can choose their own. */
 export const CITIES: City[] = [
   { slug: "dhaka", name: "Dhaka", country: "Bangladesh", lat: 23.81, lon: 90.41, zone: "Asia/Dhaka" },
   { slug: "beijing", name: "Beijing", country: "China", lat: 39.9, lon: 116.41, zone: "Asia/Shanghai" },
@@ -25,7 +25,6 @@ export const CITIES: City[] = [
   { slug: "sydney", name: "Sydney", country: "Australia", lat: -33.87, lon: 151.21, zone: "Australia/Sydney" },
   { slug: "tokyo", name: "Tokyo", country: "Japan", lat: 35.68, lon: 139.69, zone: "Asia/Tokyo" },
 ];
-export const HOME = "dhaka";
 
 type Block = { summary?: { symbol_code?: string }; details?: { precipitation_amount?: number; air_temperature_max?: number; air_temperature_min?: number } };
 type Moment = { time: string; data: { instant: { details: { air_temperature?: number } }; next_1_hours?: Block; next_6_hours?: Block; next_12_hours?: Block } };
@@ -92,9 +91,24 @@ export function readForecast(city: City, raw: MetForecast): CityWeather | null {
 }
 
 export const cityOf = (slug: string) => CITIES.find((c) => c.slug === slug);
+/** For lists to choose from, by name. */
+export const CITY_CHOICES = CITIES.map(({ slug, name }) => ({ slug, name })).sort((a, b) => a.name.localeCompare(b.name));
+
+const most = (cities: CityWeather[], rate: (c: CityWeather) => number) => cities.reduce((a, c) => (rate(c) > rate(a) ? c : a));
+
+/** The day's records among the cities. Leaves out the wettest when it stays dry everywhere. */
+export function extremes(cities: CityWeather[]): { label: string; slug: string; value: string }[] {
+  const hot = most(cities, (c) => c.high), cold = most(cities, (c) => -c.low), wet = most(cities, (c) => c.rain), swing = most(cities, (c) => c.high - c.low);
+  return [
+    { label: "Warmest", slug: hot.slug, value: degrees(hot.high) },
+    { label: "Coldest", slug: cold.slug, value: degrees(cold.low) },
+    ...(wet.rain ? [{ label: "Wettest", slug: wet.slug, value: `${wet.rain} mm` }] : []),
+    { label: "Biggest change", slug: swing.slug, value: `${degrees(swing.low)} to ${degrees(swing.high)}` },
+  ];
+}
 
 /** "Riyadh reaches 33°C in the next 24 hours, while Moscow falls to −15°C". */
 export function weatherHeadline(cities: CityWeather[]): string {
-  const hot = cities.reduce((a, c) => (c.high > a.high ? c : a)), cold = cities.reduce((a, c) => (c.low < a.low ? c : a));
+  const hot = most(cities, (c) => c.high), cold = most(cities, (c) => -c.low);
   return `${cityOf(hot.slug)!.name} reaches ${degrees(hot.high)} in the next 24 hours, while ${cityOf(cold.slug)!.name} falls to ${degrees(cold.low)}`;
 }

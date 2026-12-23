@@ -24,7 +24,7 @@
 - **Live sport from open data:** cricket matches over by over, and league leaders compared with every season since 2015–16.
 - **Every section gets its turn:** the emptiest ones go first each day.
 - **Official numbers** from Eurostat, the European Central Bank, the US Geological Survey, Our World in Data, the World Bank, UNHCR, the US Treasury and others ([full list](docs/sources.md)). They need no key and no AI.
-- **Fresh by design:** a story stays in the news for 24 hours after approval. The three most upvoted can stay for up to 7 days.
+- **Fresh by design:** a story stays in the news for a week after approval. The three most upvoted can stay for up to 9 days.
 - **Archive:** ended stories stay readable at the same address, so shared links and search results keep working. Search covers them too. Voting on them is closed.
 - **Columns:** writers an admin invites send in one longer piece a week, always built around a figure with a source. A moderator approves each one.
 - **Profiles:** everyone who publishes has a page at `/by/<name>` with a nickname, a few words and everything they have written. That includes the AI reporter. Readers can follow each of them and see their newest work at `/following`. People who only read have no page, and nobody can see who follows whom.
@@ -152,6 +152,7 @@ GitHub Actions runs all of these, plus the mobile type check, on every push to `
 - [x] **M18** Creative stories answered from free sources, with whole tables read by code; clearer figures with printed values and the headline's row picked out
 - [x] **M19** A reason to come back: the day in numbers, a daily "Which is higher?" game, a lead chosen by its figure, thin days filled from the archive, an email when stories wait, and stricter rules for AI figures
 - [x] **M20** Weather: twenty cities on one scale, and seven days for each, from MET Norway
+- [x] **M21** Stories stay a week, every section always shows something, and people with an account can choose their city for the weather
 - [ ] Next: weekly email (needs a domain), columns in the app
 - [ ] Before earning money: Vercel Pro, and new terms for the Guardian and the news feeds
 - [ ] Ideas: several AI reporters, comments, dark mode, more languages

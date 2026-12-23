@@ -213,10 +213,10 @@ test("votes are private, one per story, and keep the score right", async () => {
   assert.equal(await score(), 1);
 });
 
-test("stories last 24 hours; the three most upvoted of the week stay longer", async () => {
+test("stories last a week; the three most upvoted stay two days longer", async () => {
   await be.db.query("update stories set published_at = now() - interval '30 days' where status = 'published'");
   const ids = {};
-  for (const [name, hours, score] of [["fresh", 23, 0], ["old", 25, 0], ["first", 100, 9], ["second", 100, 8], ["third", 160, 7], ["fourth", 30, 6], ["ancient", 169, 50], ["disliked", 26, -2]]) {
+  for (const [name, hours, score] of [["fresh", 167, 0], ["old", 169, 0], ["first", 190, 9], ["second", 190, 8], ["third", 215, 7], ["fourth", 170, 6], ["ancient", 217, 50], ["disliked", 170, -2]]) {
     const { rows: [{ id }] } = await be.db.query(
       `insert into stories (author_id, source_url, title, summary, status, content_hash, published_at, score)
        values ($1, 'https://who.int/' || $2::text, 'Lifetime story ' || $2::text, 'A summary that is long enough.', 'published', md5(normalize_url('https://who.int/' || $2::text)), now() - $3 * interval '1 hour', $4) returning id`, [users.rep.id, name, hours, score]);
@@ -231,6 +231,8 @@ test("stories last 24 hours; the three most upvoted of the week stay longer", as
   assert.equal((await rpc("search_stories", { p_query: "lifetime" })).body.length, 4, "search too");
   assert.equal((await rpc("my_submissions", {}, users.rep.token)).body.filter((x) => x.live).length, 4, "writers can tell");
 
+  const archived = (await rpc("archived_stories", { p_limit: 50 })).body.map((s) => s.title.split(" ").pop());
+  assert.ok(["old", "fourth", "ancient", "disliked"].every((n) => archived.includes(n)) && !live.some((n) => archived.includes(n)), "each story is in one place");
   const vote = (id) => call("POST", "/rest/v1/votes", { user_id: users.reader.id, story_id: id, value: 1 }, users.reader.token);
   assert.equal((await vote(ids.fourth)).status, 403, "an ended story can't be voted back");
   assert.equal((await vote(ids.fresh)).status, 201);
@@ -239,7 +241,7 @@ test("stories last 24 hours; the three most upvoted of the week stay longer", as
   await review(ids.old, "changes", "Please update the numbers.");
   await rpc("resubmit_story", { p_story: ids.old, ...story({ p_url: "https://who.int/old", p_title: "Lifetime story renewed" }) }, users.rep.token);
   await review(ids.old, "publish");
-  assert.ok((await seen()).includes("renewed"), "approval starts a new 24 hours");
+  assert.ok((await seen()).includes("renewed"), "approval starts a new week");
 });
 
 test("creative prompts: staff only, two in any five days, one a day", async () => {

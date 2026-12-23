@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { cityOf } from "@/lib/forecast";
 import { safeNext } from "@/lib/link";
 
 export type AuthState = { error?: string; message?: string };
@@ -46,7 +47,7 @@ export async function signUp(_: AuthState, form: FormData): Promise<AuthState> {
     email,
     password,
     options: {
-      data: { display_name: displayName },
+      data: { display_name: displayName, city: cityOf(field(form, "city"))?.slug ?? "" },
       emailRedirectTo: `${await siteOrigin()}/auth/callback`,
     },
   });

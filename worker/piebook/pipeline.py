@@ -6,7 +6,7 @@ from . import analyze, creative, feeds, official
 from .ai import AiUnavailable
 from .http import HttpError
 
-# Stories stay on the site for 24 hours (0009_story_lifetime.sql), so new ones are needed daily.
+# Stories stay on the site for a week (0015_week_long_stories.sql). New ones still come daily, to keep it news.
 # A new day starts at midnight UTC, 6 am in Bangladesh. GitHub often starts the worker hours late, so a fixed time
 # of day keeps the runs from slipping later and later, and leaves the morning to approve what came in.
 STORY_HOUR = 0
@@ -164,8 +164,8 @@ def _submit(db, story: dict) -> int | None:
 
 
 def recent_topics(db) -> Counter:
-    """How many stories each section got in the last two days, so the emptiest can go first."""
-    since = (datetime.now(timezone.utc) - timedelta(hours=48)).isoformat()
+    """How many stories each section got in the last week, as long as they stay up, so the emptiest can go first."""
+    since = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()
     return Counter(s["topic"] for s in db.select("stories", select="topic", status="neq.rejected", created_at=f"gte.{since}"))
 
 

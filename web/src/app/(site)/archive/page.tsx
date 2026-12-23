@@ -34,7 +34,7 @@ async function List({ searchParams }: Pick<PageProps<"/archive">, "searchParams"
           {TOPICS.map((t) => choice(`/archive?topic=${t.slug}`, t.short, t === topic))}
         </ul>
       </nav>
-      <StoryList stories={stories} page={page} href={(p) => `/archive?${topic ? `topic=${topic.slug}&` : ""}page=${p}`} empty="Nothing here yet. Stories arrive a day after they are published." />
+      <StoryList stories={stories} page={page} href={(p) => `/archive?${topic ? `topic=${topic.slug}&` : ""}page=${p}`} empty="Nothing here yet. Stories arrive a week after they are published." />
     </>
   );
 }

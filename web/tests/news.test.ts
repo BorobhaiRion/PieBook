@@ -4,7 +4,7 @@ import { newsTime } from "../src/lib/dates.ts";
 import { legendColumns } from "../src/lib/chart-theme.ts";
 import { buildFigure, chartOf, parseRows, reportedNumbers, relevantText, toForm, unsupportedClaims } from "../src/lib/figure.ts";
 import { figureMeasure, figureTable, readableSpec, withoutMeasureTitle } from "../src/lib/figure-text.ts";
-import { arrangeFront, fillUp } from "../src/lib/front.ts";
+import { arrangeFront, fillUp, numbersFrom } from "../src/lib/front.ts";
 import { keyNumber, numberContext } from "../src/lib/key-number.ts";
 import { makeQuiz } from "../src/lib/quiz.ts";
 import { columnBlocks, readingTime } from "../src/lib/column-text.ts";
@@ -22,9 +22,9 @@ test("the lead is the best-voted recent story, and no story appears twice", () =
   const stories = [story(1, 0), story(2, 5, 3), story(3, 200, 99), ...Array.from({ length: 20 }, (_, i) => story(10 + i, 20 + i, 0, i % 2 ? "Health" : "Sport")), story(40, 190, 0, "Economy")];
   const f = arrangeFront(stories);
   assert.equal(f.lead?.id, 2, "id 3 has more votes but is old");
-  const ids = [f.lead!, ...f.beside, ...f.second, ...f.latest, ...f.popular, ...f.sections.flatMap((s) => s.items), ...f.more].map((s) => s.id);
+  const ids = [f.lead!, ...f.beside, ...f.second, ...f.latest, ...f.popular, ...f.sections.flatMap((s) => s.items)].map((s) => s.id);
   assert.equal(new Set(ids).size, ids.length);
-  assert.deepEqual([f.sections.length, f.more.map((s) => s.id)], [2, [40, 3]], "thin topics share the last row");
+  assert.deepEqual(f.sections.map((s) => [s.topic, s.items.length]), [["World", 1], ["Economy", 1], ["Health", 4], ["Sport", 4]], "every section with something left, in the menu's order");
   assert.equal(arrangeFront([story(1, 0), story(2, 1)]).lead?.id, 1, "newest wins without votes");
   assert.equal(arrangeFront([]).lead, null);
 });
@@ -48,12 +48,15 @@ test("the richest fresh figure leads, never two bars, and the cards beside it ar
 });
 
 test("thin days are filled with the newest stories that have ended", () => {
-  const now = Date.UTC(2026, 0, 10), ended = [story(1, 30), story(2, 60), story(3, 24 * 9)];
+  const now = Date.UTC(2026, 0, 10), ended = [story(1, 24 * 8), story(2, 24 * 12), story(3, 24 * 40)];
   const ids = (live: Story[], old = ended) => fillUp(live, old, now).map((s) => s.id);
-  assert.deepEqual(ids([story(9, 1)]), [1, 2], "from this week only");
+  assert.deepEqual(ids([story(9, 1)]), [1, 2], "from this month only");
   assert.deepEqual(ids([story(1, 1)]), [2], "not twice");
   assert.deepEqual(ids(Array.from({ length: 9 }, (_, i) => story(20 + i, 1))), [], "a full day needs none");
-  assert.deepEqual(ids([], [story(3, 24 * 9)]), [3], "old ones are better than an empty page");
+  const numbers = (hours: number[]) => numbersFrom(hours.map((h, i) => story(i + 1, h)), 1, () => true, now);
+  assert.deepEqual([numbers([1, 2, 3, 4, 90]).title, numbers([1, 2, 3, 4, 90]).stories.length], ["Today in numbers", 4]);
+  assert.deepEqual([numbers([1, 2, 3, 90]).title, numbers([1, 2, 3, 90]).stories.length], ["The week in numbers", 4], "the lead doesn't count, so today has two");
+  assert.deepEqual(ids([], [story(3, 24 * 40)]), [3], "old ones are better than an empty page");
 });
 
 test("a headline's number is shown large only when the figure has it", () => {
@@ -98,7 +101,7 @@ test("the game asks fair questions with answers from the figures", () => {
 test("news times", () => {
   const now = Date.UTC(2026, 0, 10, 12);
   const at = (ms: number) => newsTime(new Date(now - ms).toISOString(), now);
-  assert.deepEqual([at(5_000), at(60_000), at(3 * 3600_000), at(50 * 3600_000)], ["Just now", "1 minute ago", "3 hours ago", "8 January 2026"]);
+  assert.deepEqual([at(5_000), at(60_000), at(3 * 3600_000), at(50 * 3600_000)], ["Just now", "1 minute ago", "3 hours ago", "2 days ago"]);
 });
 
 test("a figure's measure and table", () => {
@@ -165,6 +168,10 @@ test("bars print their values, leave room for them and pick out the headline's r
   assert.deepEqual(pair.map((l) => l.mark.type), ["bar", "text", "text"], "two amounts are written out large");
   assert.equal(draw("line", "2017, 1\n2018, 9\n2019, 3\n2020, 1\n2021, 2\n2022, 3\n2023, 2\n2024, 2\n2025, 1").layer!.length, 7, "with the highest point, when it isn't near the end");
   assert.equal(draw("line", "2017, 1\n2018, 1\n2019, 3\n2020, 1\n2021, 2\n2022, 3\n2023, 2\n2024, 9\n2025, 1").layer!.length, 4);
+  const race = (years: number) => draw("line", ["Peru", "Chile", "Fiji"].flatMap((c, i) => Array.from({ length: years }, (_, y) => `${1980 + y}, ${y + i * 9}, ${c}`)).join("\n"), "Chile pulls ahead");
+  const long = race(30).layer!;
+  assert.deepEqual([long.map((l) => l.mark.type), (long[0].mark as { point?: unknown }).point, (long[1].mark as { opacity?: number }).opacity, long[1].encoding], [["line", "point"], false, 0, undefined], "the pointer's dots stay unseen");
+  assert.equal(race(10).layer, undefined, "short lines keep their small dots");
   assert.ok(draw("log", "Mosquito, 760000\nSnake, 100\nLion, 22").layer![0]);
   assert.equal(draw("dumbbell", "A, 1, 2020\nA, 3, 2025\nB, 2, 2020\nB, 5, 2025").layer!.length, 3);
 });

@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
-import { applyAsReporter, changePassword, savePage, updateDisplayName, type FormState } from "./actions";
+import { applyAsReporter, changePassword, saveCity, savePage, updateDisplayName, type FormState } from "./actions";
+import { CITY_CHOICES } from "@/lib/forecast";
 
 
 function Status({ state }: { state: FormState }) {
@@ -23,6 +24,26 @@ export function DisplayNameForm({ current }: { current: string }) {
       <button disabled={pending} className="btn self-start">
         Save
       </button>
+    </form>
+  );
+}
+
+/** Whose weather to show. Private, unlike the name. */
+export function CityForm({ current }: { current: string | null }) {
+  const [state, action, pending] = useActionState<FormState, FormData>(saveCity, {});
+  return (
+    <form action={action} className="flex flex-col gap-2">
+      <label className="flex flex-col gap-1 text-sm">
+        Your city, for the weather
+        {/* The key shows a newly saved city: forms go back to their first value after sending. */}
+        <select key={current} name="city" defaultValue={current ?? ""} className="field min-h-11">
+          <option value="">None, show the whole world</option>
+          {CITY_CHOICES.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
+        </select>
+      </label>
+      <p className="text-xs text-muted">Other readers can&apos;t see this.</p>
+      <Status state={state} />
+      <button disabled={pending} className="btn self-start">Save city</button>
     </form>
   );
 }

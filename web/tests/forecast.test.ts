@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CITIES, cityOf, degrees, HOME, readForecast, skyWords, weatherHeadline, type MetForecast } from "../src/lib/forecast.ts";
+import { CITIES, cityOf, degrees, extremes, readForecast, skyWords, weatherHeadline, type MetForecast } from "../src/lib/forecast.ts";
 
 const HOUR = 3600_000, dhaka = cityOf("dhaka")!;
 
@@ -43,10 +43,17 @@ test("weather in words", () => {
   assert.equal(weatherHeadline([city("dhaka", 14, 26), city("riyadh", 12, 33), city("moscow", -15, -8)]), "Riyadh reaches 33°C in the next 24 hours, while Moscow falls to −15°C");
 });
 
+test("the day's records", () => {
+  const city = (slug: string, low: number, high: number, rain = 0) => ({ slug, low, high, rain, days: [] });
+  const cities = [city("dhaka", 14, 26), city("riyadh", 12, 33), city("moscow", -15, -8), city("lagos", 27, 32, 9)];
+  assert.deepEqual(extremes(cities).map((e) => [e.label, e.slug, e.value]),
+    [["Warmest", "riyadh", "33°C"], ["Coldest", "moscow", "−15°C"], ["Wettest", "lagos", "9 mm"], ["Biggest change", "riyadh", "12°C to 33°C"]]);
+  assert.ok(!extremes(cities.slice(0, 3)).some((e) => e.label === "Wettest"), "dry everywhere");
+});
+
 test("the city list is sound", () => {
   assert.equal(CITIES.length, 20);
   assert.equal(new Set(CITIES.map((c) => c.slug)).size, 20);
-  assert.ok(cityOf(HOME));
   for (const c of CITIES) {
     assert.ok(Math.abs(c.lat) <= 90 && Math.abs(c.lon) <= 180);
     assert.doesNotThrow(() => new Intl.DateTimeFormat("en-GB", { timeZone: c.zone }), c.name);

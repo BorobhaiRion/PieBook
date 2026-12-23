@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth";
+import { cityOf } from "@/lib/forecast";
 
 export type FormState = { error?: string; message?: string };
 
@@ -22,6 +23,17 @@ export async function updateDisplayName(_: FormState, form: FormData): Promise<F
   const { error } = await supabase.from("profiles").update({ display_name: name }).eq("id", user.id);
   if (error) return { error: error.message };
 
+  revalidatePath("/", "layout");
+  return { message: "Saved." };
+}
+
+/** The city whose weather the front page shows. Empty: the whole world. */
+export async function saveCity(_: FormState, form: FormData): Promise<FormState> {
+  if (!(await getCurrentUser())) return { error: "Please sign in again." };
+  const city = text(form, "city");
+  if (city && !cityOf(city)) return { error: "Choose a city from the list." };
+  const { error } = await (await createClient()).auth.updateUser({ data: { city } });
+  if (error) return { error: error.message };
   revalidatePath("/", "layout");
   return { message: "Saved." };
 }

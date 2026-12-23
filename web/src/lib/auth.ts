@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { redirect } from "next/navigation";
+import { cityOf } from "./forecast";
 import { createClient } from "./supabase/server";
 import { supabaseConfigured } from "./supabase/config";
 
@@ -11,6 +12,8 @@ export type CurrentUser = {
   display_name: string;
   role: Role;
   reporter_verified: boolean;
+  /** The city whose weather they want to see. Null: the whole world. */
+  city: string | null;
 };
 
 /** Moderators and admins review stories. Only admins manage people. */
@@ -41,6 +44,8 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     display_name: profile?.display_name ?? user.email ?? "Reader",
     role: (profile?.role as Role) ?? "reader",
     reporter_verified: profile?.reporter_verified ?? false,
+    // Kept with the sign-in, so other readers can't see it. Checked, because people can write there themselves.
+    city: cityOf(String(user.user_metadata?.city ?? ""))?.slug ?? null,
   };
 });
 

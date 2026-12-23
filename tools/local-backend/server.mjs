@@ -202,6 +202,11 @@ function auth(db, jwt) {
       const u = claims.sub && await one("select * from auth.users where id = $1", [claims.sub]);
       if (!u) throw new HttpError(401, "not signed in");
       if (req.method === "PUT" && body.password) await db.query("update auth.users set encrypted_password = $1 where id = $2", [hash(body.password), u.id]);
+      // Supabase adds to what is there, rather than replacing it.
+      if (req.method === "PUT" && body.data) {
+        const { rows: [changed] } = await db.query("update auth.users set raw_user_meta_data = coalesce(raw_user_meta_data, '{}') || $1::text::jsonb where id = $2 returning *", [JSON.stringify(body.data), u.id]);
+        return { status: 200, body: publicUser(changed) };
+      }
       return { status: 200, body: publicUser(u) };
     }
     if (op === "logout") return { status: 204 };

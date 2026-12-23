@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { CITY_CHOICES } from "@/lib/forecast";
 import { requestReset, signIn, signUp, type AuthState } from "./actions";
 
 type Mode = "signin" | "signup" | "reset";
@@ -56,6 +57,16 @@ export default function LoginForm({ next }: { next: string }) {
               className="field"
             />
             {mode === "signup" && <span className="text-xs font-normal text-muted">At least 8 characters.</span>}
+          </label>
+        )}
+
+        {mode === "signup" && (
+          <label className="flex flex-col gap-1 text-sm font-medium">
+            Your city, for the weather (optional)
+            <select name="city" defaultValue="" className="field min-h-11">
+              <option value="">None, show the whole world</option>
+              {CITY_CHOICES.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
+            </select>
           </label>
         )}
 

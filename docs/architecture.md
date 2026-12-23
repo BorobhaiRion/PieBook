@@ -66,14 +66,14 @@
 
 ## Archive
 
-A story leaves the lists after its time is up (`0009_story_lifetime.sql`), but its address keeps working. Ordinary reads still show live stories only. `published_story()`, `archived_stories()` and `search_all_stories()` in `0011_archive_columns_readers.sql` are the only way to ended ones, and they return just what readers may see. Stories that were taken down are not in the archive. Votes on ended stories are refused by the database.
+A story leaves the lists after its time is up (`0015_week_long_stories.sql`), but its address keeps working. Ordinary reads still show live stories only. `published_story()`, `archived_stories()` and `search_all_stories()` in `0011_archive_columns_readers.sql` are the only way to ended ones, and they return just what readers may see. Stories that were taken down are not in the archive. Votes on ended stories are refused by the database.
 
 ## Columns
 
 Longer pieces by writers an admin invites at `/admin`. They follow the same path as stories: `submit_column()`, a moderator at `/moderate/columns`, feedback, resubmission. The differences:
 
 - **One a week for each writer**, enforced by the database.
-- **They don't end** after 24 hours.
+- **They don't end** after a week.
 - **Plain text only.** `##` makes a subheading and a hyphen a list. HTML and links appear as typed, so a column can't hide where a link goes.
 - **No AI.** The automatic check only looks for the figure's numbers in the source, which costs nothing.
 - Stopping a writer keeps the columns they have published.
@@ -117,17 +117,17 @@ If it fails, it tries once more the next day and then says why. An outage of the
 
 ## How long stories stay
 
-- A story is live for **24 hours from approval**. Approving it again after changes starts a new 24 hours.
-- The **three most upvoted** of the last 7 days (with a score above zero) stay as long as they hold their place, for at most 7 days. If one drops out, the next best takes its place.
+- A story is live for **a week from approval**. Approving it again after changes starts a new week. (It was 24 hours until December 2026, which left most sections empty.)
+- The **three most upvoted** of the last 9 days (with a score above zero) stay as long as they hold their place, for at most 9 days. If one drops out, the next best takes its place.
 - Votes only count on live stories, so an ended one can't be voted back.
 - An ended story is **hidden, not deleted**. Its record stays, so the AI doesn't report the same link again, and staff can still look it up.
-- The database's own access rule does this (`0009_story_lifetime.sql`), so the website, app, search, RSS and API all follow it to the minute, with no scheduled job. Shared card pictures can stay cached for a day longer.
+- The database's own access rule does this (`0015_week_long_stories.sql`), so the website, app, search, RSS and API all follow it to the minute, with no scheduled job. Shared card pictures can stay cached for a day longer.
 
-To change the times, edit `top_story_ids()`, `is_live()` and the "live stories readable" policy in a new migration, and keep them at least as long as the day between two story runs. New stories are collected once a day, on the first run after `STORY_HOUR` in `worker/piebook/pipeline.py`: midnight UTC, 6 am in Bangladesh. GitHub often starts the hourly worker only every 5 or 6 hours.
+To change the times, edit `top_story_ids()`, `is_live()` and the "live stories readable" policy in a new migration, together with `archived_stories()`, and `recent_topics()` in the worker, which fills the emptiest sections of the same week first. **What it costs:** the front page reads about 45 stories, some 20 KB compressed, so the free 5 GB a month covers around 250,000 front page visits. New stories are collected once a day, on the first run after `STORY_HOUR` in `worker/piebook/pipeline.py`: midnight UTC, 6 am in Bangladesh. GitHub often starts the hourly worker only every 5 or 6 hours.
 
 ## Thin days
 
-With fewer than 9 live stories, the front page and Latest add up to six that ended this week, marked as earlier (`fillUp()` in `front.ts`). With none at all, the newest ended ones take the whole page. They are read from the archive at most once a minute, and voting on them stays closed.
+With fewer than 9 live stories, the front page and Latest add up to six that ended this month, marked as earlier (`fillUp()` in `front.ts`). With none at all, the newest ended ones take the whole page. They are read from the archive at most once a minute, and voting on them stays closed.
 
 ## Telling the owner that stories wait
 
@@ -139,7 +139,7 @@ Besides the checks on sources, code refuses a news figure when the headline's nu
 
 ## Weather
 
-`web/src/lib/weather.ts` reads twenty cities from MET Norway and keeps one summary for an hour in the host's shared cache (`use cache: remote`). A plain `use cache` would live in one server's memory, and each new server would ask again. When MET Norway is down, the block hides and the next try comes ten minutes later. `forecast.ts` does the sums: the next 24 hours, so that every city is compared over the same hours, and up to seven days by each city's own clock. To change the cities, edit `CITIES` there. The city a reader chooses stays in their browser.
+`web/src/lib/weather.ts` reads twenty cities from MET Norway and keeps one summary for an hour in the host's shared cache (`use cache: remote`). A plain `use cache` would live in one server's memory, and each new server would ask again. When MET Norway is down, the block hides and the next try comes ten minutes later. `forecast.ts` does the sums: the next 24 hours, so that every city is compared over the same hours, and up to seven days by each city's own clock. To change the cities, edit `CITIES` there. Everyone sees the same general weather. People with an account can choose a city when they sign up, on their account page or on `/weather`. It is kept in Supabase's own sign-in record (`user_metadata.city`), which other readers can't see, so it needed no new table. People can write there themselves, so it is checked against `CITIES` each time. Nobody's location is looked up.
 
 ## The front page
 
@@ -148,7 +148,7 @@ Besides the checks on sources, code refuses a news figure when the headline's nu
 - **Lead:** a story of the last two days with 3 votes or more, the best-voted first. Otherwise the richest figure of the newest half day (`richness()`).
 - **Beside it:** the two newest from other sections, preferring figures with more than two values.
 - **Latest:** the next three. **Most upvoted this week:** up to five upvoted stories that are not on the page yet, shown when there are three. **More news:** the next five.
-- **Sections:** any topic with three or more remaining stories. Thinner topics share a last row.
+- **By section:** every topic with a story left shows its newest figure and up to three headlines, in the menu's order. One figure each keeps the page light.
 
 No story repeats in these lists. The number strip above them (`NumberStrip.tsx`) points to stories further down. The game (`quiz.ts`) is built on the server from live and recently ended figures, the same for everyone on a day (UTC). A reader's score and streak stay in their own browser.
 

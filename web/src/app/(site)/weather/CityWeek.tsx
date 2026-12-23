@@ -1,38 +1,45 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
-import { cityOf, degrees, HOME, type CityWeather } from "@/lib/forecast";
+import Link from "next/link";
+import { useActionState, useState, type ReactNode } from "react";
+import { saveCity } from "../account/actions";
+import { CITY_CHOICES, cityOf, degrees, type CityWeather } from "@/lib/forecast";
 
-const KEY = "piebook-city";
-const read = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
-const never = () => () => {};
-
-/** Seven days for one city. The reader's choice stays on their own device. */
-export default function CityWeek({ cities, asked }: { cities: CityWeather[]; asked?: string }) {
-  const saved = useSyncExternalStore(never, read, () => null);
+/** Seven days for the city a reader looks at. Until they choose one, `children` stands in its place. */
+export default function CityWeek({ cities, asked, mine, signedIn, children }: { cities: CityWeather[]; asked?: string; mine: string | null; signedIn: boolean; children: ReactNode }) {
   const [chosen, setChosen] = useState<string | null>(null);
   const known = (slug: string | null | undefined) => cities.find((c) => c.slug === slug);
-  const city = known(chosen) ?? known(asked) ?? known(saved) ?? known(HOME) ?? cities[0];
-  const { name, country } = cityOf(city.slug)!;
-  const low = Math.min(...city.days.map((d) => d.low)), high = Math.max(...city.days.map((d) => d.high));
-  const at = (t: number) => ((t - low) / (high - low || 1)) * 100;
+  const city = known(chosen) ?? known(asked) ?? known(mine);
 
   function choose(slug: string) {
     setChosen(slug);
-    try { localStorage.setItem(KEY, slug); } catch { /* private window: it works, only the choice is forgotten */ }
     // So the address can be shared, and a reload keeps the city.
     history.replaceState(history.state, "", `/weather?city=${slug}`);
   }
 
   return (
-    <section aria-labelledby="week" className="min-w-0">
+    <section aria-label="One city" className="min-w-0">
       <label className="mb-6 block max-w-xs text-sm font-semibold">
         City
-        <select value={city.slug} onChange={(e) => choose(e.target.value)} className="field mt-1.5 min-h-11 font-normal">
-          {[...cities].sort((a, b) => cityOf(a.slug)!.name.localeCompare(cityOf(b.slug)!.name)).map((c) => <option key={c.slug} value={c.slug}>{cityOf(c.slug)!.name}</option>)}
+        <select value={city?.slug ?? ""} onChange={(e) => choose(e.target.value)} className="field mt-1.5 min-h-11 font-normal">
+          {!city && <option value="" disabled>Choose a city</option>}
+          {CITY_CHOICES.filter((c) => known(c.slug)).map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
         </select>
       </label>
-      <h2 id="week" className="text-3xl font-bold">{name}</h2>
+      {city ? <Week key={city.slug} city={city} mine={mine === city.slug} signedIn={signedIn} /> : children}
+    </section>
+  );
+}
+
+function Week({ city, mine, signedIn }: { city: CityWeather; mine: boolean; signedIn: boolean }) {
+  const [state, save, pending] = useActionState(saveCity, {});
+  const { name, country } = cityOf(city.slug)!;
+  const low = Math.min(...city.days.map((d) => d.low)), high = Math.max(...city.days.map((d) => d.high));
+  const at = (t: number) => ((t - low) / (high - low || 1)) * 100;
+
+  return (
+    <>
+      <h2 className="text-3xl font-bold">{name}</h2>
       <p className="text-sm text-muted">{country}</p>
       <p className="mt-3 flex items-baseline gap-3" aria-live="polite">
         <span className="font-serif text-6xl leading-none font-bold tabular-nums">{degrees(city.high)}</span>
@@ -63,6 +70,16 @@ export default function CityWeek({ cities, asked }: { cities: CityWeather[]; ask
           ))}
         </tbody>
       </table>
-    </section>
+      <div className="mt-5 min-h-10 text-sm">
+        {mine || state.message ? <p role="status">{name} is your city. The front page shows its weather.</p>
+          : signedIn ? (
+            <form action={save} className="flex flex-wrap items-center gap-4">
+              <input type="hidden" name="city" value={city.slug} />
+              <button disabled={pending} className="btn-quiet">{pending ? "Saving…" : `Make ${name} my city`}</button>
+              {state.error && <p role="alert" className="text-red-700">{state.error}</p>}
+            </form>
+          ) : <p><Link href={`/login?next=${encodeURIComponent(`/weather?city=${city.slug}`)}`} className="link">Sign in or create an account</Link> to see your own city on the front page.</p>}
+      </div>
+    </>
   );
 }
