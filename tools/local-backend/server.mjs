@@ -73,7 +73,8 @@ function where(params, alias, args) {
     else if (op === "in") {
       args.push(val.slice(1, -1).split(",").map((x) => x.replace(/^"|"$/g, "")));
       conds.push(`${col}::text = any($${args.length}::text[])`);
-    } else if (OPS[op]) { args.push(val); conds.push(`${col} ${OPS[op]} $${args.length}`); }
+    } else if (op === "ilike") { args.push(val); conds.push(`${col} ilike $${args.length}`); }
+    else if (OPS[op]) { args.push(val); conds.push(`${col} ${OPS[op]} $${args.length}`); }
     else throw new HttpError(400, `operator ${op} not supported by the local backend`);
   }
   return conds.length ? ` where ${conds.join(" and ")}` : "";

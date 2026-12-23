@@ -11,7 +11,7 @@ export type DeskGroup = { label: string; items: DeskItem[] };
 export default function DeskNav({ groups }: { groups: DeskGroup[] }) {
   const path = usePathname();
   const tab = useSearchParams().get("tab");
-  const here = path === "/account/password" ? "/account/settings" : path === "/moderate" && tab === "sent-back" ? "/moderate?tab=sent-back" : path;
+  const here = path === "/account/password" ? "/account/settings" : path.startsWith("/admin/people/") ? "/admin/people" : path === "/moderate" && tab === "sent-back" ? "/moderate?tab=sent-back" : path;
   const group = groups.find((g) => g.items.some((i) => i.href === here)) ?? groups[0];
 
   const row = useRef<HTMLUListElement>(null);

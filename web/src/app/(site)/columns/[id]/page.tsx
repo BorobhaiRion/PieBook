@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import Avatar from "@/components/Avatar";
 import { ColumnCard } from "@/components/ColumnCard";
 import ColumnText from "@/components/ColumnText";
 import FigureBlock from "@/components/FigureBlock";
@@ -55,12 +56,15 @@ async function Body({ params }: { params: Promise<{ id: string }> }) {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: json }} />
       <article className="mx-auto max-w-4xl">
-        <p className="text-sm font-semibold text-brand"><Link href="/columns" className="hover:underline">Column</Link></p>
+        <p className="text-sm font-semibold text-columns"><Link href="/columns" className="hover:underline">Column</Link></p>
         <h1 className="mt-2 text-3xl leading-[1.1] font-bold sm:text-5xl sm:leading-[1.08]">{c.title}</h1>
         <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-b border-rule pb-5">
-          <div className="text-sm">
+          <div className="flex items-center gap-3 text-sm">
+            <Avatar name={c.writer.name} handle={c.writer.handle} />
+            <div>
             <p>By <Link href={`/by/${c.writer.handle}`} className="font-semibold hover:underline">{c.writer.name}</Link></p>
             <p className="text-muted"><time dateTime={c.published_at}>{longDate(c.published_at)}</time>, {readingTime(c.body!)} minute read</p>
+            </div>
           </div>
           <ShareButton id={`c${c.id}`} version={pictureVersion(c)} path={`/columns/${c.id}`} title={c.title} labelled />
         </div>

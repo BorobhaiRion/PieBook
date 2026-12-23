@@ -9,21 +9,17 @@ const ROLES = ["reader", "reporter", "ai_reporter", "moderator", "admin"] as con
 
 // The database functions re-check admin rights; requireAdmin is a fast first gate.
 
-export async function reviewApplication(form: FormData) {
+export async function reviewApplication(_: { error?: string }, form: FormData): Promise<{ error?: string }> {
   await requireAdmin();
   const id = Number(form.get("id"));
-  const approve = form.get("decision") === "approve";
-  const note = String(form.get("note") ?? "").trim() || null;
-  if (!Number.isInteger(id)) throw new Error("Bad application id");
+  const decision = String(form.get("decision"));
+  const note = String(form.get("note") ?? "").trim().slice(0, 1000) || null;
+  if (!Number.isSafeInteger(id) || !["approve", "reject"].includes(decision)) return { error: "Choose what to do with it." };
 
-  const supabase = await createClient();
-  const { error } = await supabase.rpc("review_reporter_application", {
-    application_id: id,
-    approve,
-    note,
-  });
-  if (error) throw new Error(error.message);
-  revalidatePath("/admin");
+  const { error } = await (await createClient()).rpc("review_reporter_application", { application_id: id, approve: decision === "approve", note });
+  if (error) return { error: error.message };
+  revalidatePath("/", "layout");
+  return {};
 }
 
 export async function setRole(target: string, role: string): Promise<{ error?: string }> {
@@ -31,7 +27,7 @@ export async function setRole(target: string, role: string): Promise<{ error?: s
   if (!ROLES.includes(role as (typeof ROLES)[number])) return { error: "Choose a role from the list." };
   const { error } = await (await createClient()).rpc("set_user_role", { target: String(target), new_role: role });
   if (error) return { error: error.message };
-  revalidatePath("/admin");
+  revalidatePath("/", "layout");
   return {};
 }
 
@@ -39,7 +35,7 @@ export async function setColumnist(target: string, on: boolean): Promise<{ error
   await requireAdmin();
   const { error } = await (await createClient()).rpc("set_columnist", { p_user: String(target), p_on: on === true });
   if (error) return { error: error.message };
-  revalidatePath("/admin");
+  revalidatePath("/", "layout");
   return {};
 }
 

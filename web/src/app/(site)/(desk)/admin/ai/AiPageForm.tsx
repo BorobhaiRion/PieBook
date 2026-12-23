@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
-import { saveAiPage } from "./actions";
+import { saveAiPage } from "../actions";
 
 export type AiPage = { name: string; handle: string; bio: string; show_model: boolean; show_provider: boolean; models: { model: string; provider: string }[] };
 
@@ -29,7 +29,7 @@ export default function AiPageForm({ page }: { page: AiPage }) {
       </fieldset>
       {state.error && <p role="alert" className="text-sm text-red-700">{state.error}</p>}
       {state.message && <p role="status" className="text-sm text-green-800">{state.message}</p>}
-      <div className="flex items-center gap-5"><button disabled={pending} className="btn">Save</button><Link href={`/by/${page.handle}`} className="link text-sm">See its page</Link></div>
+      <div className="flex items-center gap-3"><button disabled={pending} className="btn">Save</button><Link href={`/by/${page.handle}`} className="btn-quiet">See its page</Link></div>
     </form>
   );
 }

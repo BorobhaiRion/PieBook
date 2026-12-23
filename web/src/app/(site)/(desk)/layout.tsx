@@ -43,7 +43,10 @@ async function Menu() {
   if (user.role === "admin") groups.push({
     label: "Admin",
     items: [
-      { href: "/admin", label: "People and AI", count: waiting.applications },
+      { href: "/admin", label: "Overview" },
+      { href: "/admin/applications", label: "Applications", count: waiting.applications },
+      { href: "/admin/people", label: "People" },
+      { href: "/admin/ai", label: "AI reporter" },
       { href: "/admin/readers", label: "Visitors" },
     ],
   });

@@ -39,7 +39,7 @@ async function Queue() {
 
   return (
     <>
-      {!items.length && <p className="text-muted">No columns are waiting. Admins can invite writers under People and AI.</p>}
+      {!items.length && <p className="text-muted">No columns are waiting. Admins can invite writers under People.</p>}
       <div className="flex flex-col gap-12">
         {items.map((c) => (
           <article key={`${c.id}-${c.revision}`} className="panel grid gap-x-10 gap-y-6 md:grid-cols-2">

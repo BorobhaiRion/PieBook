@@ -14,4 +14,5 @@ export async function followWriter(form: FormData) {
   if (error) throw new Error(error.message);
   revalidatePath(`/by/${handle}`);
   revalidatePath("/following");
+  revalidatePath("/columns");
 }

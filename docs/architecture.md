@@ -17,7 +17,7 @@
 | Folder | Job |
 |---|---|
 | `web/src/app/(site)` | Pages: front, latest, topic, forecasts, search, story, archive, columns, profiles (`by`), following, about, login, submit, write |
-| `web/src/app/(site)/(desk)` | The pages behind the sign-in, with one shared menu: account (overview, work, public, settings), moderate, admin. The folder name is not part of the address. The menu only hides links; each page and the database check who is asking |
+| `web/src/app/(site)/(desk)` | The pages behind the sign-in, with one shared menu: account (overview, work, public, settings), moderate, admin (overview, applications, people, AI reporter, visitors). The folder name is not part of the address. The menu only hides links; each page and the database check who is asking |
 | `web/src/app/api`, `embed` | Public JSON and single figures, used by the mobile app |
 | `web/src/app/figure`, `card` | Figures drawn as pictures: for pages, and to share |
 | `web/src/lib` | Logic: `front.ts` layout, `figure.ts` data to figure, `verify.ts` source check, `stories.ts` and `columns.ts` reading, `draw.ts` figures as pictures |
@@ -71,7 +71,7 @@ A story leaves the lists after its time is up (`0015_week_long_stories.sql`), bu
 
 ## Columns
 
-Longer pieces by writers an admin invites at `/admin`. They follow the same path as stories: `submit_column()`, a moderator at `/moderate/columns`, feedback, resubmission. The differences:
+Longer pieces by writers an admin invites at `/admin/people`. They follow the same path as stories: `submit_column()`, a moderator at `/moderate/columns`, feedback, resubmission. The differences:
 
 - **One a week for each writer**, enforced by the database.
 - **They don't end** after a week.

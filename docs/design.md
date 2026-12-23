@@ -32,6 +32,8 @@ Set once in `web/src/app/globals.css`, and repeated for the app in `mobile/src/l
 | `wash` | `#f5f5f4` | The headlines band, loading areas |
 | `brand` | `#c2410c` | Topic names, links, the logo's slice, your vote, the numbers of "Most upvoted" |
 | `forecast` | `#92400e` | Forecast labels |
+| `creative` | `#6d28d9` | The frame of Creative in the section bar |
+| `columns` | `#0f766e` | The frame of Columns in the section bar, and the columns feed |
 
 ## Figures
 
@@ -89,6 +91,15 @@ Left out on purpose: maps (they need outside files, which stories may not load),
 - **The whole card opens the story.** Topic, writer, vote and share keep their own taps. The app's figures open their story too.
 - **The section bar stays.** The pie slides in as a way home once the big logo has scrolled off. On phones the bar fades where there is more to swipe to, and the current section moves into view.
 - **A story opens with its number,** set large, beside what it compares with. It ends with one large next figure and three more, from its own section first.
+
+## The columns feed
+
+`/columns` looks different from the news on purpose, because it is people speaking for themselves. It is the one page with round corners and a tint.
+
+- **The person comes first:** initials in their own colour, name, time, and a Follow button. Then their words, then the figure.
+- **One post under the other,** like a social feed. Phones get a row of writers to tap, wide screens a list at the side.
+- **No made-up popularity.** It shows no likes or counts, because columns have none.
+- **In the section bar,** Creative and Columns come last, each in a frame of its own colour: they are not the news of the day.
 
 ## The workspace
 

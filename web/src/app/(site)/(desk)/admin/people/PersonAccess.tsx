@@ -3,16 +3,8 @@
 import { useState, useTransition } from "react";
 import ConfirmButton from "@/components/ConfirmButton";
 import type { Role } from "@/lib/auth";
-import { setColumnist, setRole } from "./actions";
-
-/** What each role means, said before it is given. */
-const ROLES: Record<Role, { label: string; as: string; can: string }> = {
-  reader: { label: "Reader", as: "a reader", can: "They can read, vote and follow writers. They can't submit or review stories." },
-  reporter: { label: "Reporter", as: "a reporter", can: "They can submit stories without applying first. A moderator still approves each one." },
-  ai_reporter: { label: "AI reporter", as: "an AI reporter", can: "This is for software. Their public page will tell readers that the writer isn't a person." },
-  moderator: { label: "Moderator", as: "a moderator", can: "They can approve, send back and reject stories. They can't submit stories or manage people." },
-  admin: { label: "Admin", as: "an admin", can: "They can do everything you can, including changing your role." },
-};
+import { ROLES } from "@/lib/roles";
+import { setColumnist, setRole } from "../actions";
 
 export function RoleControl({ id, name, role }: { id: string; name: string; role: Role }) {
   const [chosen, setChosen] = useState(role);

@@ -156,7 +156,8 @@ GitHub Actions runs all of these, plus the mobile type check, on every push to `
 - [x] **M21** Stories stay a week, every section always shows something, and people with an account can choose their city for the weather
 - [x] **M22** Workspace, step 1: shared menu, profile split into overview, work, public page and settings, clearer buttons that ask before big steps
 - [x] **M23** Workspace, step 2: reviewing one story at a time, ready-made feedback, a checklist, keyboard shortcuts and the review pie
-- [ ] Workspace, next steps: separate admin pages with search, then history and an activity log
+- [x] **M24** Workspace, step 3: admin overview, applications, people with search, and the AI reporter's health. Columns became a feed of posts
+- [ ] Workspace, next step: history and an activity log
 - [ ] Next: weekly email (needs a domain), columns in the app
 - [ ] Before earning money: Vercel Pro, and new terms for the Guardian and the news feeds
 - [ ] Ideas: several AI reporters, comments, dark mode, more languages
