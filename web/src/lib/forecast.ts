@@ -90,6 +90,9 @@ export function readForecast(city: City, raw: MetForecast): CityWeather | null {
   return { slug: city.slug, ...span(soon), days };
 }
 
+/** The days after today. Late in the evening the list has no today, and must not lose tomorrow instead. */
+export const comingDays = (days: Day[]) => days.filter((d) => !/today$/i.test(d.label));
+
 export const cityOf = (slug: string) => CITIES.find((c) => c.slug === slug);
 /** For lists to choose from, by name. */
 export const CITY_CHOICES = CITIES.map(({ slug, name }) => ({ slug, name })).sort((a, b) => a.name.localeCompare(b.name));

@@ -58,7 +58,9 @@ export async function signUp(_: AuthState, form: FormData): Promise<AuthState> {
     return { message: "Check your email for a confirmation link, then sign in." };
   }
   revalidatePath("/", "layout");
-  redirect("/account");
+  // Back to the page they came from. Someone who came from none sees their new account.
+  const next = safeNext(form.get("next"));
+  redirect(next === "/" ? "/account" : next);
 }
 
 /** Sends a reset link. Answers the same either way, so nobody can test which emails have accounts. */

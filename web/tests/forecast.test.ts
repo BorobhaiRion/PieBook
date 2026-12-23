@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CITIES, cityOf, degrees, extremes, readForecast, skyWords, weatherHeadline, type MetForecast } from "../src/lib/forecast.ts";
+import { CITIES, cityOf, comingDays, degrees, extremes, readForecast, skyWords, weatherHeadline, type MetForecast } from "../src/lib/forecast.ts";
 
 const HOUR = 3600_000, dhaka = cityOf("dhaka")!;
 
@@ -30,6 +30,9 @@ test("a forecast becomes the next 24 hours and seven whole days, by the city's c
   for (const d of w.days.slice(1)) assert.deepEqual([d.low, d.high, d.rain], [14, 26, 12], `${d.label}: rain isn't counted twice where hours turn into blocks of six`);
   assert.equal(readForecast(dhaka, forecast("2026-12-22T19:00:00Z"))!.days[0].label, "Today", "1 am");
   assert.equal(readForecast(dhaka, forecast("2026-12-23T16:00:00Z"))!.days[0].label, "Thursday 24 Dec", "10 pm: no today left");
+  for (const [when, first] of [["2026-12-23T07:00:00Z", "Thursday 24 Dec"], ["2026-12-22T19:00:00Z", "Thursday 24 Dec"], ["2026-12-23T16:00:00Z", "Thursday 24 Dec"]]) {
+    assert.equal(comingDays(readForecast(dhaka, forecast(when))!.days)[0].label, first, `tomorrow comes first, asked at ${when}`);
+  }
   assert.equal(readForecast(dhaka, forecast("2026-12-23T07:00:00Z", 3))!.days.length, 3, "a day the forecast only starts is left out");
   assert.equal(readForecast(dhaka, forecast("2026-12-23T07:00:00Z", 0.5)), null);
   assert.equal(readForecast(dhaka, { properties: { timeseries: [] } }), null);

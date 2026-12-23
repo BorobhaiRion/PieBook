@@ -147,7 +147,7 @@ Besides the checks on sources, code refuses a news figure when the headline's nu
 
 - **Lead:** a story of the last two days with 3 votes or more, the best-voted first. Otherwise the richest figure of the newest half day (`richness()`).
 - **Beside it:** the two newest from other sections, preferring figures with more than two values.
-- **Latest:** the next three. **Most upvoted this week:** up to five upvoted stories that are not on the page yet, shown when there are three. **More news:** the next five.
+- **Latest:** the next three. **Most upvoted this week:** up to five, chosen before the cards and shown when there are three. The lead is left out but keeps its place in the ranking. **More news:** the next five.
 - **By section:** every topic with a story left shows its newest figure and up to three headlines, in the menu's order. One figure each keeps the page light.
 
 No story repeats in these lists. The number strip above them (`NumberStrip.tsx`) points to stories further down. The game (`quiz.ts`) is built on the server from live and recently ended figures, the same for everyone on a day (UTC). A reader's score and streak stay in their own browser.

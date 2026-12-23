@@ -49,6 +49,13 @@ export function arrangeFront(stories: Story[]) {
   let rest = sorted.filter((s) => s !== lead);
   const take = (chosen: Story[]) => { rest = rest.filter((s) => !chosen.includes(s)); return chosen; };
 
+  // Chosen before the cards, so the best-voted story can't go missing from its own ranking. The lead is not repeated,
+  // but it keeps its place: when it is the most upvoted, the list starts at 2.
+  const ranking = sorted.filter((s) => s.score > 0).sort((a, b) => b.score - a.score);
+  const liked = ranking.map((story, i) => ({ story, rank: i + 1 })).filter(({ story }) => story !== lead).slice(0, 5);
+  const popular = liked.length >= 3 ? liked : [];
+  take(popular.map((p) => p.story));
+
   const beside: Story[] = [];
   for (const s of [...rest.filter((r) => richness(r) > 0), ...rest]) {
     if (beside.length < 2 && s.topic !== lead.topic && !beside.some((b) => b.topic === s.topic)) beside.push(s);
@@ -57,8 +64,6 @@ export function arrangeFront(stories: Story[]) {
   if (beside.length < 2) beside.push(...take(rest.slice(0, 2 - beside.length)));
 
   const second = take(rest.slice(0, 3));
-  const liked = rest.filter((s) => s.score > 0).sort((a, b) => b.score - a.score).slice(0, 5);
-  const popular = liked.length >= 3 ? take(liked) : [];
   const latest = take(rest.slice(0, 5));
 
   // Every section with something left: its newest figure, then up to three more headlines. In the menu's order.

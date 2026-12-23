@@ -77,7 +77,7 @@ async function Front() {
               {popular.length > 0 && (
                 <section>
                   <h2 className="pb-3 text-xl font-bold">Most upvoted this week</h2>
-                  {popular.map((s, i) => <StoryLine key={s.id} story={s} rank={i + 1} />)}
+                  {popular.map(({ story, rank }) => <StoryLine key={story.id} story={story} rank={rank} />)}
                 </section>
               )}
             </aside>

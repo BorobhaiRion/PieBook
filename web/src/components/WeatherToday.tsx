@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
-import { cityOf, degrees, extremes, weatherHeadline, type CityWeather } from "@/lib/forecast";
+import { cityOf, comingDays, degrees, extremes, weatherHeadline, type CityWeather } from "@/lib/forecast";
 import { getWeather, type Weather } from "@/lib/weather";
 import { SectionHeading } from "./StoryCard";
 
@@ -69,7 +69,7 @@ function NextDays({ city }: { city: CityWeather }) {
       <p className="mt-4 text-neutral-700">In {name}, expect {degrees(city.low)} to {degrees(city.high)} and {rainWords(city.rain)}.</p>
       <h4 className="mt-6 text-sm font-semibold">The next days in {name}</h4>
       <ul className="mt-2 text-sm tabular-nums">
-        {city.days.slice(1, 6).map((d) => (
+        {comingDays(city.days).slice(0, 5).map((d) => (
           <li key={d.label} className="flex items-baseline justify-between gap-4 border-t border-rule py-2.5">
             <span><span className="font-semibold">{d.label}</span> <span className="ml-2 text-muted">{d.sky}</span></span>
             <span className="whitespace-nowrap">{d.rain > 0 && <span className="mr-3 text-muted">{d.rain} mm</span>}{degrees(d.low).slice(0, -1)} to <b className="font-semibold">{degrees(d.high).slice(0, -1)}</b></span>

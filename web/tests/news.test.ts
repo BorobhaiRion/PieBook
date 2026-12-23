@@ -22,7 +22,7 @@ test("the lead is the best-voted recent story, and no story appears twice", () =
   const stories = [story(1, 0), story(2, 5, 3), story(3, 200, 99), ...Array.from({ length: 20 }, (_, i) => story(10 + i, 20 + i, 0, i % 2 ? "Health" : "Sport")), story(40, 190, 0, "Economy")];
   const f = arrangeFront(stories);
   assert.equal(f.lead?.id, 2, "id 3 has more votes but is old");
-  const ids = [f.lead!, ...f.beside, ...f.second, ...f.latest, ...f.popular, ...f.sections.flatMap((s) => s.items)].map((s) => s.id);
+  const ids = [f.lead!, ...f.beside, ...f.second, ...f.latest, ...f.popular.map((p) => p.story), ...f.sections.flatMap((s) => s.items)].map((s) => s.id);
   assert.equal(new Set(ids).size, ids.length);
   assert.deepEqual(f.sections.map((s) => [s.topic, s.items.length]), [["World", 1], ["Economy", 1], ["Health", 4], ["Sport", 4]], "every section with something left, in the menu's order");
   assert.equal(arrangeFront([story(1, 0), story(2, 1)]).lead?.id, 1, "newest wins without votes");
@@ -44,7 +44,11 @@ test("the richest fresh figure leads, never two bars, and the cards beside it ar
   assert.equal(arrangeFront([{ ...two, score: 3 }, rich]).lead?.id, 1, "readers can still choose it");
   assert.equal(arrangeFront([rich, chartStory(5, "Match", "bar", MANY, { topic: "Sport" })]).lead?.id, 2, "a match only leads when nothing else can");
   const liked = Array.from({ length: 12 }, (_, i) => story(10 + i, i, i > 8 ? 1 : 0));
-  assert.deepEqual(arrangeFront(liked).popular.map((s) => s.id), [19, 20, 21], "upvoted stories the page has not shown yet");
+  assert.deepEqual(arrangeFront(liked).popular.map((p) => p.story.id), [19, 20, 21]);
+  const best = arrangeFront([rich, { ...other, score: 2 }, { ...same, score: 1 }, { ...two, score: 1 }]);
+  assert.deepEqual(best.popular.map((p) => [p.rank, p.story.id]), [[1, 4], [2, 1], [3, 3]], "the most upvoted comes first, even when a card could have shown it");
+  const led = arrangeFront([{ ...rich, score: 5 }, { ...other, score: 2 }, { ...same, score: 1 }, { ...two, score: 1 }]);
+  assert.deepEqual([led.lead?.id, led.popular.map((p) => p.rank)], [2, [2, 3, 4]], "the lead is number 1, so the list starts at 2");
 });
 
 test("thin days are filled with the newest stories that have ended", () => {
