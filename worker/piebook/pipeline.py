@@ -14,6 +14,10 @@ HEADLINE_INTERVAL = timedelta(hours=6)
 # The schedule fires every hour and can drift; without slack, runs would slip an hour each time.
 SLACK = timedelta(minutes=30)
 OFFICIAL_PER_RUN = 4
+# When the AI service is down, a creative prompt keeps its two tries. Research uses many tokens, so it is not
+# repeated every hour, and after two days it gives up so that the next prompt gets its turn.
+OUTAGE_WAIT = timedelta(hours=6)
+OUTAGES_ALLOWED = 8
 ARTICLES_PER_RUN = 25
 
 
@@ -81,22 +85,36 @@ def run_revisions(db, ai) -> dict | None:
     return _record(db, "revisions", work)
 
 
-def run_creative(db, ai) -> dict | None:
-    """Answers today's creative prompt. None when there isn't one."""
-    due = db.rpc("next_creative_prompt") if ai.configured and ai.search_model else []
-    if not due:
+def _is_outage(e: Exception) -> bool:
+    """The service failed, not the question."""
+    return isinstance(e, AiUnavailable) or isinstance(e, HttpError) and e.status >= 500
+
+
+def _outages(db, prompt_id: int) -> list[datetime]:
+    """When an outage stopped this prompt before, newest first."""
+    runs = db.select("pipeline_runs", select="started_at,stats", kind="eq.creative", order="started_at.desc", limit=30)
+    return [datetime.fromisoformat(r["started_at"].replace("Z", "+00:00")) for r in runs if r["stats"].get("outage") == prompt_id]
+
+
+def run_creative(db, ai, force=False) -> dict | None:
+    """Answers today's creative prompt. None when there isn't one, or when it is too soon after an outage."""
+    waiting = db.rpc("next_creative_prompt") if ai.configured and ai.search_model else []
+    if not waiting:
+        return None
+    prompt = waiting[0]
+    outages = _outages(db, prompt["id"])
+    if outages and not force and datetime.now(timezone.utc) - outages[0] < OUTAGE_WAIT - SLACK:
         return None
 
     def work(stats):
-        prompt = due[0]
         try:
             story = creative.make(ai, prompt["prompt"])
             passed, reasons = creative.check(ai, prompt["prompt"], story)
-        except AiUnavailable as e:  # not the prompt's fault: try again next hour
-            stats["errors"].append(str(e))
-            return
         except Exception as e:
             stats["errors"].append(str(e) or type(e).__name__)
+            if _is_outage(e) and len(outages) + 1 < OUTAGES_ALLOWED:
+                stats["outage"] = prompt["id"]
+                return
             stats["prompt"] = db.rpc("creative_failed", p_id=prompt["id"], p_reason=str(e) or type(e).__name__)
             return
         f = story["figure"]

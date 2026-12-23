@@ -106,7 +106,7 @@ On its day, `worker/piebook/creative.py` answers it after the daily news is done
 5. **Build.** The main model picks the facts that answer the question and makes the figure. It needs at least 3, and any number that isn't a proven fact is refused.
 6. **Check, then moderate.** Moderators see each number with its sentence and link. They can't approve their own prompts; admins can.
 
-If it fails, it tries once more the next day and then says why. Only `https` pages on the open internet are read, and every redirect is checked again. Creative work has its own token count, so it can't use up the news budget.
+If it fails, it tries once more the next day and then says why. An outage of the AI service doesn't count as a try: the worker asks again about every 6 hours, for up to two days. Only `https` pages on the open internet are read, and every redirect is checked again. Creative work has its own token count, so it can't use up the news budget.
 
 **To loosen the limit,** replace `creative_limit()` in a new migration. **To let reporters ask,** change the `is_staff()` checks in `request_creative()`, `creative_calendar()` and `creative_prompt_list()`.
 

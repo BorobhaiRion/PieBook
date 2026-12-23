@@ -34,7 +34,7 @@ else:
         ("headlines", lambda: run_headlines(db), args.force or due(db, "headlines", HEADLINE_INTERVAL, now)),
         ("stories", lambda: run_stories(db, ai), args.force or due(db, "stories", STORY_INTERVAL, now)),
         # Last, so the daily news always gets the AI first.
-        ("creative", lambda: run_creative(db, ai), True),
+        ("creative", lambda: run_creative(db, ai, args.force), True),
     ]
     failed = False
     for name, job, is_due in jobs:

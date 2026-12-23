@@ -15,6 +15,8 @@ class AiUnavailable(Exception):
 # Free plans allow a few thousand tokens a minute. A longer wait means the day's share is gone.
 LONGEST_WAIT = 120
 RECONNECT_WAIT = 5
+# How often to ask again when the host itself breaks. Few, because every try counts towards its daily limit.
+BROKEN_TRIES = 3
 
 
 def _limit(raw: str | None) -> int:
@@ -63,6 +65,9 @@ class Ai:
             try:
                 return request_json(url, **kwargs)
             except HttpError as e:
+                if e.status >= 500 and attempt + 1 < BROKEN_TRIES:
+                    time.sleep(RECONNECT_WAIT * (attempt + 1))
+                    continue
                 if e.status != 429:
                     raise
                 try:

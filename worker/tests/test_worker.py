@@ -438,6 +438,70 @@ class OpenData(unittest.TestCase):
             opendata.approval_story(days, date(2027, 6, 1))
 
 
+class Outages(unittest.TestCase):
+    def test_a_broken_host_is_asked_again_a_few_times(self):
+        for answers, want in (([500, 503, "answer"], "answer"), ([500] * 9, None), ([400, "answer"], None)):
+            left = list(answers)
+
+            def reply(*_, **__):
+                got = left.pop(0)
+                if isinstance(got, int):
+                    raise ai_module.HttpError(got, "broken")
+                return got
+
+            with mock.patch.object(ai_module, "request_json", reply), mock.patch.object(ai_module.time, "sleep"):
+                if want:
+                    self.assertEqual(Ai(None)._patiently("https://x"), want)
+                else:
+                    with self.assertRaises(ai_module.HttpError):
+                        Ai(None)._patiently("https://x")
+            self.assertEqual(len(answers) - len(left), 1 if answers[0] == 400 else 3)
+
+    def test_an_outage_does_not_use_up_a_creative_prompt(self):
+        class Db:
+            def __init__(self):
+                self.runs, self.failed = [], []
+
+            def rpc(self, fn, **args):
+                if fn == "creative_failed":
+                    self.failed.append(args["p_reason"])
+                    return "waiting"
+                return [{"id": 7, "prompt": "Which animals kill the most people?"}]
+
+            def select(self, *_, **__):
+                return self.runs[::-1]
+
+            def insert(self, *_):
+                self.runs.append({"started_at": datetime.now(timezone.utc).isoformat(), "stats": {}})
+                return [{"id": len(self.runs)}]
+
+            def update(self, _, row, **__):
+                self.runs[-1]["stats"] = row["stats"]
+
+            def age(self, hours):
+                for r in self.runs:
+                    r["started_at"] = (datetime.fromisoformat(r["started_at"]) - timedelta(hours=hours)).isoformat()
+
+        ai = mock.Mock(configured=True, search_model="s")
+        for problem in (ai_module.HttpError(500, "Internal Server Error"), AiUnavailable("can't be reached")):
+            db = Db()
+            with mock.patch.object(creative, "make", side_effect=problem) as make:
+                self.assertEqual(pipeline.run_creative(db, ai)["outage"], 7)
+                self.assertIsNone(pipeline.run_creative(db, ai), "not again within the hour")
+                self.assertIsNotNone(pipeline.run_creative(db, ai, force=True), "unless asked to")
+                for _ in range(5):
+                    db.age(6)
+                    pipeline.run_creative(db, ai)
+                self.assertEqual((make.call_count, db.failed), (7, []))
+                db.age(6)
+                pipeline.run_creative(db, ai)
+                self.assertEqual(len(db.failed), 1, "gives the next prompt a turn after two days")
+        db = Db()
+        with mock.patch.object(creative, "make", side_effect=ValueError("Only 0 numbers")):
+            pipeline.run_creative(db, ai)
+        self.assertEqual(db.failed, ["Only 0 numbers"], "a question without an answer still counts")
+
+
 class Fetching(unittest.TestCase):
     def test_a_cut_off_file_is_refused(self):
         class Handler(BaseHTTPRequestHandler):
