@@ -32,8 +32,8 @@ Set once in `web/src/app/globals.css`, and repeated for the app in `mobile/src/l
 | `wash` | `#f5f5f4` | The headlines band, loading areas |
 | `brand` | `#c2410c` | Topic names, links, the logo's slice, your vote, the numbers of "Most upvoted" |
 | `forecast` | `#92400e` | Forecast labels |
-| `creative` | `#6d28d9` | The frame of Creative in the section bar |
-| `columns` | `#0f766e` | The frame of Columns in the section bar, and the columns feed |
+| `creative` | `#6d28d9` | The line under Creative in the section bar |
+| `columns` | `#0f766e` | The line under Columns in the section bar, and the columns feed |
 
 ## Figures
 
@@ -99,7 +99,7 @@ Left out on purpose: maps (they need outside files, which stories may not load),
 - **The person comes first:** initials in their own colour, name, time, and a Follow button. Then their words, then the figure.
 - **One post under the other,** like a social feed. Phones get a row of writers to tap, wide screens a list at the side.
 - **No made-up popularity.** It shows no likes or counts, because columns have none.
-- **In the section bar,** Creative and Columns come last, each in a frame of its own colour: they are not the news of the day.
+- **In the section bar,** Creative and Columns come last. They look like the other sections, but always stand on a line of their own colour, pale until the page is open: they are not the news of the day.
 
 ## The workspace
 

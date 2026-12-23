@@ -9,9 +9,9 @@ const LINKS: { href: string; label: string; special?: { rest: string; here: stri
   { href: "/latest", label: "Latest" },
   ...TOPICS.filter((t) => t.slug !== "creative").map((t) => ({ href: `/topic/${t.slug}`, label: t.short })),
   { href: "/forecasts", label: "Forecasts" },
-  // Not the news of the day, so they come last, each in a frame of its own colour.
-  { href: "/topic/creative", label: "Creative", special: { rest: "border-creative text-creative hover:bg-violet-50", here: "border-creative bg-creative text-white" } },
-  { href: "/columns", label: "Columns", special: { rest: "border-columns text-columns hover:bg-teal-50", here: "border-columns bg-columns text-white" } },
+  // Not the news of the day, so they come last, each on a line of its own colour. It is pale until the page is open.
+  { href: "/topic/creative", label: "Creative", special: { rest: "border-creative/35 hover:border-creative", here: "border-creative" } },
+  { href: "/columns", label: "Columns", special: { rest: "border-columns/35 hover:border-columns", here: "border-columns" } },
 ];
 
 /** Marks the section being read. Split out so the plain links can show before the address is known. */
@@ -28,7 +28,7 @@ export default function SectionNav() {
 
 export function SectionLinks({ current }: { current?: string }) {
   return (
-    <ul className="nav-scroll relative flex items-center gap-x-5 overflow-x-auto text-[0.9375rem] font-medium whitespace-nowrap [scrollbar-width:none] lg:justify-between lg:gap-x-3 xl:gap-x-4">
+    <ul className="nav-scroll relative flex items-center gap-x-5 overflow-x-auto text-[0.9375rem] font-medium whitespace-nowrap [scrollbar-width:none] lg:justify-between">
       {LINKS.map((l) => {
         const here = current === l.href;
         return (
@@ -38,9 +38,7 @@ export function SectionLinks({ current }: { current?: string }) {
               prefetch={false}
               href={l.href}
               aria-current={here ? "page" : undefined}
-              className={l.special
-                ? `my-1.5 flex min-h-8 items-center rounded-full border-2 px-3 font-semibold transition-colors ${here ? l.special.here : l.special.rest}`
-                : `flex min-h-11 items-center border-b-[3px] transition-colors ${here ? "border-brand" : "border-transparent hover:border-neutral-300"}`}
+              className={`flex min-h-11 items-center border-b-[3px] transition-colors ${l.special ? (here ? l.special.here : l.special.rest) : here ? "border-brand" : "border-transparent hover:border-neutral-300"}`}
             >
               {l.label}
             </Link>
