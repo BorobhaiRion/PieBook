@@ -6,12 +6,14 @@ import ShareButton from "@/components/ShareButton";
 import FigureBlock from "@/components/FigureBlock";
 import { Opening } from "@/components/StoryLink";
 import AuthorName from "@/components/AuthorName";
-import { Kicker, SectionHeading, StoryCard, StoryVotes } from "@/components/StoryCard";
+import { Kicker, LeadStory, SectionHeading, StoryCard, StoryVotes } from "@/components/StoryCard";
 import { getCurrentUser, isStaff } from "@/lib/auth";
 import { longDate, newsTime } from "@/lib/dates";
 import { pictureVersion } from "@/lib/figure-image";
+import { richness } from "@/lib/front";
+import { keyNumber, numberContext } from "@/lib/key-number";
 import { SITE_URL } from "@/lib/site";
-import { getStory, listStories } from "@/lib/stories";
+import { getStory, listStories, recentArchive } from "@/lib/stories";
 import { topicByName } from "@/lib/topics";
 import type { Story } from "@/lib/types";
 import { loadVotes } from "@/lib/votes";
@@ -57,11 +59,15 @@ export default function StoryPage({ params }: PageProps<"/story/[id]">) {
 
 async function StoryBody({ params }: { params: Promise<{ id: string }> }) {
   const [story, user] = await Promise.all([load(params), getCurrentUser()]);
-  // The same section first, then other new stories, so the row is always full.
-  const others = (await listStories({ limit: 20 })).filter((s) => s.id !== story.id);
-  const related = [...others.filter((s) => s.topic === story.topic), ...others.filter((s) => s.topic !== story.topic)].slice(0, 3);
+  const live = (await listStories({ limit: 20 })).filter((s) => s.id !== story.id);
+  // Ended stories fill the places that live ones leave empty.
+  const ended = live.length < 4 ? (await recentArchive().catch(() => [])).filter((s) => s.id !== story.id && !live.some((l) => l.id === s.id)) : [];
+  const others = [...live, ...ended];
+  // The same section first, then the figures with the most to look at.
+  const [next, ...related] = [...others.filter((s) => s.topic === story.topic), ...others.filter((s) => s.topic !== story.topic).sort((a, b) => richness(b) - richness(a))].slice(0, 4);
+  const number = keyNumber(story), context = numberContext(story);
   const sameTopic = related.every((s) => s.topic === story.topic);
-  const votes = await loadVotes([story, ...related]);
+  const votes = await loadVotes([story, next ?? null, ...related]);
 
   return (
     <>
@@ -92,6 +98,13 @@ async function StoryBody({ params }: { params: Promise<{ id: string }> }) {
           </p>
         )}
 
+        {/* Two values are already written large in the figure itself. */}
+        {number && (story.figure?.data.length ?? 0) > 2 && (
+          <p className="mt-7 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+            <span className="font-serif text-6xl leading-none font-bold tracking-tight tabular-nums sm:text-7xl">{number.text}</span>
+            {context && <span className="text-lg text-muted">{context}</span>}
+          </p>
+        )}
         <div className="mt-7"><FigureBlock story={story} frame="full" /></div>
         <p className="prose-news mt-8 max-w-[65ch]">{story.summary}</p>
         {story.prompt && (
@@ -131,6 +144,13 @@ async function StoryBody({ params }: { params: Promise<{ id: string }> }) {
           </section>
         )}
       </article>
+
+      {next && (
+        <section className="mx-auto mt-16 max-w-4xl">
+          <SectionHeading title="Next figure" />
+          <LeadStory story={next} votes={votes} later />
+        </section>
+      )}
 
       {related.length > 0 && (
         <section className="mt-16">

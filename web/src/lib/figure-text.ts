@@ -39,6 +39,9 @@ export function figureTable(figure: Figure): { columns: string[]; rows: string[]
 }
 
 const MONTH = /^\d{4}-\d{2}$/, DAY = /^\d{4}-\d{2}-\d{2}$/, WHEN = /^\d{4}(-(\d{2}(-\d{2})?|Q[1-4]))?$/;
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+/** "2026-10" as "October 2026". Other labels stay as they are. */
+export const writtenLabel = (label: string) => (MONTH.test(label) ? `${MONTHS[Number(label.slice(5)) - 1]} ${label.slice(0, 4)}` : String(label));
 const PART = (from: number, to: number) => `+slice(datum.value, ${from}, ${to})`;
 const DATE = `utc(${PART(0, 4)}, ${PART(5, 7)} - 1, ${PART(8, 10)} || 1)`;
 

@@ -40,7 +40,7 @@ async function drawSvg(figure: Figure, width: number, maxHeight: number, title: 
     height: Math.round(fitHeight(figure, maxHeight)),
     autosize: { type: "fit", contains: "padding" },
     background: "transparent",
-    ...withLook(readableSpec(figure), figure, { width, title }),
+    ...withLook(readableSpec(figure), figure, { width, title, height: fitHeight(figure, maxHeight) }),
     data: { values: data },
   } as unknown as TopLevelSpec;
   const view = new View(parse(compileChart(spec, chartTheme("Libre Franklin", legendColumns(data, width)) as never)), { renderer: "none", logLevel: Warn });

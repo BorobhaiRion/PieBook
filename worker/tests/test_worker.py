@@ -14,7 +14,7 @@ from datetime import date, datetime, timedelta, timezone
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "worker"))
 
-from piebook import analyze, creative, feeds, official, opendata, pipeline, sport, stats, web, worldbank  # noqa: E402
+from piebook import analyze, creative, feeds, notify, official, opendata, pipeline, sport, stats, web, worldbank  # noqa: E402
 from piebook import ai as ai_module  # noqa: E402
 from piebook.http import request  # noqa: E402
 from piebook.ai import Ai, AiUnavailable, _limit  # noqa: E402
@@ -102,6 +102,67 @@ class Analysis(unittest.TestCase):
 
     def test_a_mistyped_token_limit_is_not_unlimited(self):
         self.assertEqual([_limit(x) for x in (None, "", "lots", "50,000", "10")], [1_000_000] * 3 + [50_000, 10])
+
+
+class WeakFigures(unittest.TestCase):
+    """Three figures that were published in December 2026 and should not have been."""
+    def refuse(self, title, rows, y_title):
+        analyze.refuse_weak({"title": title, "figure": {"data": rows}}, y_title)
+
+    def test_the_headline_number_must_be_in_the_figure(self):
+        gusts = [{"x": "Estaca de Bares", "y": 156}, {"x": "Puig Sesolles", "y": 121.7}]
+        with self.assertRaisesRegex(ValueError, "headline"):
+            self.refuse("Storm Diane slams Spain with 21.19\u2011metre wave", gusts, "Wind gust (km/h)")
+        for title in ("Storm Diane brings gusts of 156 km/h", "Storm Diane hits Spain in 2026", "Storm Diane slams Spain"):
+            self.refuse(title, gusts, "Wind gust (km/h)")
+        for value in (11, 11_000_000):
+            self.refuse("One Nation\u2019s donations jump to $11\u202fmillion", [{"x": "Before", "y": 2.1}, {"x": "Now", "y": value}], "Donations ($)")
+        self.refuse("Bridge opens after 12 years", [{"x": "Bridge", "start": "2014", "end": "2026"}], "Years open")
+
+    def test_the_measure_must_say_what_is_counted(self):
+        rows = [{"x": "People", "y": 30000}, {"x": "Businesses", "y": 6900}]
+        for vague in ("Count", "Number (thousand)", "value"):
+            with self.assertRaisesRegex(ValueError, "what it measures"):
+                self.refuse("Hack exposes 30,000 people", rows, vague)
+        self.refuse("Hack exposes 30,000 people", rows, "People affected")
+
+    def test_limits_are_pointed_out_to_moderators(self):
+        rows = [{"x": "Early 1990s", "y": 73}, {"x": "2025", "y": 60}]
+        text = "It was over 73% in the early 1990s and fell to under 60% by 2025."
+        self.assertEqual(analyze.limits_drawn_as_exact(rows, text), ["over 73", "under 60"])
+        self.assertEqual(analyze.limits_drawn_as_exact(rows, "It was 73% and fell to 60%, not over 60%."), [])
+        self.assertEqual(analyze.limits_drawn_as_exact([{"x": "A", "y": 7}], "More than 73 of them. 7 stayed."), [])
+        story = {"title": "Share falls to 60", "summary": "It fell from 73.", "figure": {"chart_spec": {}, "data": rows}}
+        passed, why = analyze.verify(mock.Mock(ask_json=lambda *_: {"passed": True, "reasons": "Fine."}), {"text": text, "outlet": "X"}, story)
+        self.assertFalse(passed)
+        self.assertIn("over 73", why)
+
+
+class Notify(unittest.TestCase):
+    def run_with(self, waiting, issues, new):
+        calls = []
+        def answer(url, method="GET", headers=None, body=None):
+            calls.append((method, url.split("/issues")[1].split("?")[0], body))
+            return issues if method == "GET" else {}
+        db = mock.Mock(select=lambda *_, **__: [{"id": i} for i in range(waiting)])
+        with mock.patch.dict("os.environ", {"GITHUB_TOKEN": "t", "GITHUB_REPOSITORY": "someone/site", "SITE_URL": "https://site.test"}), mock.patch.object(notify, "request_json", answer):
+            notify.tell(db, new)
+        return calls[1:]
+
+    def test_one_issue_opens_is_kept_up_to_date_and_closes(self):
+        mine = {"number": 4, "title": "6 stories are waiting for your approval", "body": notify.MARK}
+        other = {"number": 3, "title": "Something else", "body": None}
+        (method, path, body), = self.run_with(6, [other], 6)
+        self.assertEqual((method, path, body["title"], body["assignees"]), ("POST", "", mine["title"], ["someone"]))
+        self.assertIn("https://site.test/moderate", body["body"])
+        self.assertEqual(self.run_with(6, [other, mine], 0), [], "nobody is told twice")
+        self.assertEqual([c[:2] for c in self.run_with(9, [mine], 3)], [("PATCH", "/4"), ("POST", "/4/comments")])
+        self.assertEqual(self.run_with(0, [other, mine], 0), [("PATCH", "/4", {"state": "closed"})])
+        self.assertEqual(self.run_with(0, [other], 0), [])
+
+    def test_does_nothing_away_from_github(self):
+        with mock.patch.dict("os.environ", {"GITHUB_TOKEN": ""}):
+            self.assertIn("skipped", notify.tell(None, 1))
 
 
 class Revising(unittest.TestCase):

@@ -69,7 +69,8 @@ Left out on purpose: maps (they need outside files, which stories may not load),
 - **One measure, one colour.** Use several colours only to tell groups apart.
 - **The headline's row stands out.** The bar, column, dot or line that the headline names first has the full colour and a bold name; the others are a lighter tint of it, or thinner. When it names none, all look the same.
 - **Values are printed, not read off an axis,** on up to 15 bars or 12 columns, where they fit. More than that, the axis comes back.
-- **A line's newest value is marked** with a dot and its number.
+- **A line's newest value is marked** with a dot and its number, and so is its highest point when there is room for both.
+- **Two amounts are written out large,** each over a slim bar in proportion. Two plain bars alone say little.
 - **No icons beside labels.** Research on pictures in charts found no gain in that place, and many things have no fitting icon, which makes the others look more important.
 - **Lines may start above zero; bars always start at zero.**
 - **Forecasts** are dashed, orange and shaded, with a label and a note. They must never pass for reported facts.
@@ -77,11 +78,15 @@ Left out on purpose: maps (they need outside files, which stories may not load),
 
 ## Finding your way
 
+- **The day in numbers comes first:** up to four large numbers from four sections. A number only appears when its headline has it and its figure proves it (`key-number.ts`). On phones the strip swipes.
+- **The lead earns its place.** A story with 3 votes or more leads. Otherwise the richest figure of the newest half day does, never one with two values, and a sports match only when nothing else can (`front.ts`).
+- **No story appears twice** in the page's lists. The number strip points to stories further down.
+- **One thing to do:** the daily "Which is higher?" game (`quiz.ts`), on the page's only dark band. Never about war, health, disasters or refugees: suffering is not a game.
 - **The front page fills its width:** two story cards sit under the lead, next to the headlines.
 - **Cards line up.** Cards in a row share the same lines for headline, figure, summary and byline.
 - **The whole card opens the story.** Topic, writer, vote and share keep their own taps. The app's figures open their story too.
 - **The section bar stays.** The pie slides in as a way home once the big logo has scrolled off. On phones the bar fades where there is more to swipe to, and the current section moves into view.
-- **Every story leads to three more:** from its own section first.
+- **A story opens with its number,** set large, beside what it compares with. It ends with one large next figure and three more, from its own section first.
 
 ## Motion
 

@@ -41,7 +41,7 @@ export default function Chart({ figure, height: maxHeight = 240, exact, label, o
             height,
             autosize: { type: "fit", contains: "padding" },
             background: "transparent",
-            ...withLook(readableSpec(figure), figure, { width: el.clientWidth, title: label }),
+            ...withLook(readableSpec(figure), figure, { width: el.clientWidth, title: label, height }),
             data: { values: figure.data },
           } as never,
           { actions: false, renderer: "svg", config: chartTheme(getComputedStyle(el).fontFamily, legendColumns(figure.data, el.clientWidth)) as never },

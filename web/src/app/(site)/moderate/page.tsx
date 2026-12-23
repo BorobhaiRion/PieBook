@@ -170,7 +170,7 @@ function Turn({ story: s }: { story: Item }) {
   }
   return (
     <p className="text-sm text-muted">
-      {s.author_name} will fix this on its next run, within about an hour.{s.ai_error && ` Its last try failed: ${s.ai_error}`}
+      {s.author_name} will fix this on its next run, usually within 6 hours.{s.ai_error && ` Its last try failed: ${s.ai_error}`}
     </p>
   );
 }

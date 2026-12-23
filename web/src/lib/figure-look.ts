@@ -3,6 +3,8 @@
  * the headline names in full colour, and a line's newest value marked. Done while drawing, so the stored
  * figure stays as it was and older stories get the same look.
  */
+import { isPair } from "./chart-theme.ts";
+import { figureMeasure, writtenLabel } from "./figure-text.ts";
 import { textWidth } from "./text-width.ts";
 import type { Figure } from "./types";
 
@@ -37,7 +39,7 @@ export function namedRow(title: string, labels: string[]): string | null {
 function numberFormat(values: number[]) {
   const decimals = Math.min(3, Math.max(...values.map((v) => (String(v).split(".")[1] ?? "").length)));
   return {
-    format: `,.${decimals}f`,
+    format: `,.${decimals}f`, decimals,
     width: (v: number) => textWidth(v.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals }), SIZE),
   };
 }
@@ -54,16 +56,45 @@ const nameAxis = (axis: Channel["axis"], named: string | null) => ({
   }),
 });
 
-export function withLook(input: Record<string, unknown>, figure: Pick<Figure, "data">, { width = 600, title = "" }: { width?: number; title?: string } = {}): Record<string, unknown> {
+/** Two amounts as two large numbers, each over a slim bar in proportion. The newer or larger one is in full colour. */
+function pair(rows: Row[], figure: Pick<Figure, "data" | "chart_spec">, height: number) {
+  // Each as it was reported: 156 beside 121.7, not 156.0.
+  const { decimals } = numberFormat(rows.map((r) => r.y));
+  const byTime = (figure.chart_spec as Spec).encoding?.x?.field === "x";
+  const strong = byTime || rows[1].y > rows[0].y ? 1 : 0;
+  const percent = /\(\s*%/.test(figureMeasure(figure as Figure) ?? "");
+  // Each amount has a line for its name, one for its number and one for its bar.
+  const band = height / 2, size = Math.round(Math.min(54, band * 0.46)), left = { value: 0 };
+  const y = { field: "x", type: "nominal", sort: null, axis: null, scale: { paddingInner: 0, paddingOuter: 0 } };
+  const names = Object.fromEntries(rows.map((r) => [r.x, writtenLabel(String(r.x))]));
+  return {
+    encoding: { y },
+    layer: [
+      {
+        mark: { type: "bar", height: 8, yOffset: band * 0.36, tooltip: true },
+        encoding: {
+          x: { field: "y", type: "quantitative", axis: null, scale: { domain: [0, Math.max(...rows.map((r) => r.y))], nice: false } },
+          color: { condition: { test: is("x", rows[strong].x), value: STRONG }, value: SOFT },
+        },
+      },
+      { mark: { type: "text", align: "left", baseline: "middle", fontSize: 14, fontWeight: 500, color: MUTED, dy: -band * 0.36 }, encoding: { x: left, text: { value: { expr: `${JSON.stringify(names)}[datum.x]` } } } },
+      { mark: { type: "text", align: "left", baseline: "middle", fontSize: size, fontWeight: 600, color: INK, dy: band * 0.02 }, encoding: { x: left, text: { value: { expr: `format(datum.y, ',.${decimals}~f')${percent ? " + '%'" : ""}` } } } },
+    ],
+  };
+}
+
+export function withLook(input: Record<string, unknown>, figure: Pick<Figure, "data" | "chart_spec">, { width = 600, title = "", height = 200 }: { width?: number; title?: string; height?: number } = {}): Record<string, unknown> {
   const spec = input as Spec;
   const { x, y, color, xOffset, yOffset } = spec.encoding ?? {};
   const rows = figure.data as Row[];
   if (!x || !y || !rows.every((r) => typeof r.y === "number" && r.x !== undefined)) return input;
   const groups = (figure.data as { series?: string }[]).map((r) => r.series ?? "");
-  const values = rows.map((r) => r.y), { format, width: wide } = numberFormat(values);
+  const values = rows.map((r) => r.y), { format, decimals, width: wide } = numberFormat(values);
   const mark = spec.mark?.type, named = color ? null : namedRow(title, rows.map((r) => String(r.x)));
   const text = { field: "y", type: "quantitative", format };
   const names = Math.min(200, Math.max(...rows.map((r) => textWidth(String(r.x), 12)))) + 10;
+
+  if (isPair(figure)) return pair(rows, figure, height);
 
   if (mark === "bar" && y.type === "nominal" && x.field === "y" && !x.bin && !x.stack && rows.length <= MOST_BARS) {
     const high = Math.max(0, ...values), low = Math.min(0, ...values);
@@ -105,12 +136,21 @@ export function withLook(input: Record<string, unknown>, figure: Pick<Figure, "d
     const last = rows[rows.length - 1], isLast = is("x", String(last.x));
     // On the side the line didn't come from.
     const above = last.y >= rows[rows.length - 2].y;
-    const up = { ...y, scale: { ...y.scale, padding: 16 } };
+    const up = { ...y, scale: { ...y.scale, padding: 20 } };
     const label = { ...valueText, align: "right", dx: 5, dy: above ? -13 : 15 };
     const newest = { x, y: up, text: { condition: { test: isLast, ...text }, value: "" } };
+    // The highest point too, when it is far enough from the newest one for both numbers to fit.
+    const top = Math.max(...values), at = values.lastIndexOf(top), place = at / (rows.length - 1);
+    const peakWidth = 36 + wide(top), room = (1 - place) * (width - 50);
+    const peak = rows.length >= 8 && top > last.y && room > peakWidth / 2 + wide(last.y) + 12;
+    const words = { ...valueText, fontWeight: 500, color: MUTED, dy: -12, align: place * (width - 50) < peakWidth / 2 ? "left" : "center" };
     return {
       layer: [
         { mark: spec.mark, encoding: { x, y: up } },
+        ...(peak ? [
+          { mark: { type: "point", filled: true, size: 44, color: STRONG }, encoding: { x, y: up, opacity: { condition: { test: is("x", String(rows[at].x)), value: 1 }, value: 0 } } },
+          ...[{ ...words, stroke: "#ffffff", strokeWidth: 4, strokeJoin: "round" }, words].map((mark) => ({ mark, encoding: { x, y: up, text: { condition: { test: is("x", String(rows[at].x)), value: `Peak ${top.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}` }, value: "" } } })),
+        ] : []),
         // White behind the number, where it crosses the line or a rule.
         { mark: { ...label, stroke: "#ffffff", strokeWidth: 4, strokeJoin: "round" }, encoding: newest },
         { mark: { type: "point", filled: true, size: 70, color: STRONG }, encoding: { x, y: up, opacity: { condition: { test: isLast, value: 1 }, value: 0 } } },

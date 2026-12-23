@@ -38,8 +38,15 @@ export const chartTheme = (font: string, columns = 4) => ({
   text: { color: "#191919", fontSize: 12 },
 });
 
+/** Two amounts and nothing else. They are written out large, because two bars alone say little. */
+export function isPair({ data, chart_spec }: Pick<Figure, "data" | "chart_spec">): boolean {
+  const spec = chart_spec as { mark?: { type?: string }; encoding?: Record<string, { bin?: unknown }> };
+  return data.length === 2 && spec.mark?.type === "bar" && !spec.encoding?.color && !spec.encoding?.x?.bin && data.every((d) => typeof d.y === "number" && d.y >= 0 && d.x !== undefined) && data.some((d) => (d.y as number) > 0);
+}
+
 /** Figures with a row per name get only the room they need, so two bars don't become two slabs. */
 export function fitHeight(figure: Figure, height: number) {
+  if (isPair(figure)) return Math.min(height, 210);
   const y = (figure.chart_spec.encoding as { y?: { type?: string; field?: string } } | undefined)?.y;
   if (y?.type !== "nominal" || !y.field) return height;
   return Math.min(height, 70 + 40 * new Set(figure.data.map((d) => d[y.field!])).size);

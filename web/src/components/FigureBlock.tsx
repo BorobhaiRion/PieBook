@@ -8,13 +8,13 @@ import { figureMeasure, figureTable } from "@/lib/figure-text";
 import type { Story } from "@/lib/types";
 
 /** A figure the way newsrooms print them: what is measured on top, the source underneath. */
-export default function FigureBlock({ story, frame, id = String(story.id), className }: { story: Story; frame: Frame; id?: string; className?: string }) {
+export default function FigureBlock({ story, frame, id = String(story.id), className, first = frame !== "card" }: { story: Story; frame: Frame; id?: string; className?: string; first?: boolean }) {
   const full = frame === "full";
   const { figure } = story;
   if (!figure) return null;
   const measure = figureMeasure(figure);
   const table = full ? figureTable(figure) : null;
-  const image = <ChartImage id={id} figure={figure} frame={frame} version={pictureVersion(story)} label={story.title} first={frame !== "card"} className={className} />;
+  const image = <ChartImage id={id} figure={figure} frame={frame} version={pictureVersion(story)} label={story.title} first={first} className={className} />;
 
   return (
     <figure className="min-w-0">

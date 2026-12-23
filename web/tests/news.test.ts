@@ -4,7 +4,9 @@ import { newsTime } from "../src/lib/dates.ts";
 import { legendColumns } from "../src/lib/chart-theme.ts";
 import { buildFigure, chartOf, parseRows, reportedNumbers, relevantText, toForm, unsupportedClaims } from "../src/lib/figure.ts";
 import { figureMeasure, figureTable, readableSpec, withoutMeasureTitle } from "../src/lib/figure-text.ts";
-import { arrangeFront } from "../src/lib/front.ts";
+import { arrangeFront, fillUp } from "../src/lib/front.ts";
+import { keyNumber, numberContext } from "../src/lib/key-number.ts";
+import { makeQuiz } from "../src/lib/quiz.ts";
 import { columnBlocks, readingTime } from "../src/lib/column-text.ts";
 import { compactSvg, figureImages, parseFrame, pictureVersion, visibleOnly } from "../src/lib/figure-image.ts";
 import { safeNext } from "../src/lib/link.ts";
@@ -20,11 +22,75 @@ test("the lead is the best-voted recent story, and no story appears twice", () =
   const stories = [story(1, 0), story(2, 5, 3), story(3, 200, 99), ...Array.from({ length: 20 }, (_, i) => story(10 + i, 20 + i, 0, i % 2 ? "Health" : "Sport")), story(40, 190, 0, "Economy")];
   const f = arrangeFront(stories);
   assert.equal(f.lead?.id, 2, "id 3 has more votes but is old");
-  const ids = [f.lead!, ...f.beside, ...f.second, ...f.latest, ...f.sections.flatMap((s) => s.items), ...f.more].map((s) => s.id);
+  const ids = [f.lead!, ...f.beside, ...f.second, ...f.latest, ...f.popular, ...f.sections.flatMap((s) => s.items), ...f.more].map((s) => s.id);
   assert.equal(new Set(ids).size, ids.length);
   assert.deepEqual([f.sections.length, f.more.map((s) => s.id)], [2, [40, 3]], "thin topics share the last row");
   assert.equal(arrangeFront([story(1, 0), story(2, 1)]).lead?.id, 1, "newest wins without votes");
   assert.equal(arrangeFront([]).lead, null);
+});
+
+const chartStory = (id: number, title: string, chart: "bar" | "line" | "column", rows: string, more: Partial<Story> = {}, unit = "Amount") =>
+  ({ ...story(id, 0), title, summary: "", figure: { id, ...buildFigure(chart, parseRows(rows, chart), "Name", unit) }, ...more }) as Story;
+const MANY = "A, 9\nB, 8\nC, 7\nD, 5\nE, 3\nF, 1";
+
+test("the richest fresh figure leads, never two bars, and the cards beside it are from other sections", () => {
+  const two = chartStory(1, "Two", "bar", "A, 48\nB, 7", { score: 2, topic: "Society" });
+  const rich = chartStory(2, "Rich", "bar", MANY, { topic: "World", published_at: story(2, 5).published_at });
+  const same = chartStory(3, "Same section", "bar", MANY, { topic: "World", published_at: story(3, 6).published_at });
+  const other = chartStory(4, "Other", "bar", MANY, { topic: "Health", published_at: story(4, 7).published_at });
+  const f = arrangeFront([two, rich, same, other]);
+  assert.equal(f.lead?.id, 2);
+  assert.deepEqual(f.beside.map((s) => s.id), [4, 1]);
+  assert.equal(arrangeFront([{ ...two, score: 3 }, rich]).lead?.id, 1, "readers can still choose it");
+  assert.equal(arrangeFront([rich, chartStory(5, "Match", "bar", MANY, { topic: "Sport" })]).lead?.id, 2, "a match only leads when nothing else can");
+  const liked = Array.from({ length: 12 }, (_, i) => story(10 + i, i, i > 8 ? 1 : 0));
+  assert.deepEqual(arrangeFront(liked).popular.map((s) => s.id), [19, 20, 21], "upvoted stories the page has not shown yet");
+});
+
+test("thin days are filled with the newest stories that have ended", () => {
+  const now = Date.UTC(2026, 0, 10), ended = [story(1, 30), story(2, 60), story(3, 24 * 9)];
+  const ids = (live: Story[], old = ended) => fillUp(live, old, now).map((s) => s.id);
+  assert.deepEqual(ids([story(9, 1)]), [1, 2], "from this week only");
+  assert.deepEqual(ids([story(1, 1)]), [2], "not twice");
+  assert.deepEqual(ids(Array.from({ length: 9 }, (_, i) => story(20 + i, 1))), [], "a full day needs none");
+  assert.deepEqual(ids([], [story(3, 24 * 9)]), [3], "old ones are better than an empty page");
+});
+
+test("a headline's number is shown large only when the figure has it", () => {
+  const told = (title: string, chart: "bar" | "line" | "column", rows: string, unit = "Amount") => {
+    const s = chartStory(1, title, chart, rows, {}, unit), n = keyNumber(s);
+    return n && [n.text, n.label, numberContext(s)];
+  };
+  const places = "Ukraine, 5.19\nSyria, 5.01\nSudan, 2.93", months = "2026-08, 3\n2026-09, 3.2\n2026-10, 4\n2026-11, 3.7";
+  assert.deepEqual(told("More refugees come from Ukraine than from any other country: 5.19 million in mid-2026", "bar", places), ["5.19 million", "More refugees come from Ukraine than from any other country", "just ahead of Syria, 5.01"]);
+  assert.deepEqual(told("EU inflation falls to 3.7% in November 2026", "line", months), ["3.7%", "EU inflation falls", "down from 4, in October 2026"]);
+  assert.deepEqual(told("Ukraine had the most deaths in November 2026, at 4,696", "bar", "Ukraine, 4696\nYemen, 865\nPakistan, 665"), ["4,696", "Ukraine had the most deaths in November 2026", "5.4 times the next highest: Yemen, 865"]);
+  assert.deepEqual(told("48% of Americans strongly oppose AI data centers", "bar", "Oppose, 48\nSupport, 7")?.slice(0, 2), ["48%", "Of Americans strongly oppose AI data centers"]);
+  assert.equal(told("Deaths were 3.0% above normal in 2026", "bar", "A, 3\nB, 2\nC, 1")![1], "Deaths were 3.0% above normal in 2026", "the whole headline, where it needs its number");
+  assert.equal(told("Storm brings a 21.19\u2011metre wave", "bar", "A, 156\nB, 121.7"), null, "not in the figure");
+  assert.equal(told("India win by 9 wickets", "line", "1, 4\n2, 9\n3, 15\n4, 20"), null, "a chance match in the middle of a line");
+  assert.equal(told("Prices rise in 2026", "line", "2024, 1\n2025, 2\n2026, 2026\n2027, 9"), null, "a year is no amount");
+  assert.equal(told("G7 donations jump to $11\u202fmillion", "column", "Before, 2.1\nNow, 11")![0], "$11 million");
+});
+
+test("the game asks fair questions with answers from the figures", () => {
+  const months = Array.from({ length: 14 }, (_, i) => `${i < 12 ? 2025 : 2026}-${String((i % 12) + 1).padStart(2, "0")}, ${i * 2}`).join("\n");
+  const trend = chartStory(1, "EU inflation rises to 26% in February 2026", "line", months, { topic: "Economy" }, "Inflation (% per year)");
+  const ranks = chartStory(2, "A leads in exports, at 9", "bar", MANY, { topic: "Economy" }, "Exports (tonnes)");
+  const quiz = makeQuiz([trend, ranks], "2026-12-23");
+  assert.equal(quiz.length, 5);
+  assert.deepEqual(new Set(quiz.map((q) => q.story)), new Set([1, 2]), "takes turns");
+  for (const q of quiz) {
+    assert.notEqual(q.choices[0].value, q.choices[1].value);
+    assert.ok(!q.choices.some((c) => c.label === "February 2026" || c.label === "A"), "the headline's own answer is left out");
+    for (const c of q.choices) if (q.story === 1) assert.match(c.label, /^[A-Z][a-z]+ 202[56]$/);
+  }
+  assert.equal(quiz.find((q) => q.story === 1)!.subject, "EU inflation (% per year)");
+  assert.deepEqual(makeQuiz([trend, ranks], "2026-12-23"), quiz, "the same all day");
+  assert.notDeepEqual(makeQuiz([trend, ranks], "2026-12-24"), quiz);
+  for (const bad of [{ topic: "War & conflict" }, { topic: "Health" }, { topic: "World" }, { summary: "People killed in floods" }, { title: "Refugees rises to 26% in 2026" }]) assert.deepEqual(makeQuiz([{ ...trend, ...bad } as Story], "x"), [], JSON.stringify(bad));
+  assert.deepEqual(makeQuiz([chartStory(3, "All alike", "bar", "A, 5\nB, 5\nC, 5\nD, 5", { topic: "Economy" })], "x"), [], "ties");
+  assert.deepEqual(makeQuiz([], "x"), []);
 });
 
 test("news times", () => {
@@ -93,6 +159,10 @@ test("bars print their values, leave room for them and pick out the headline's r
   assert.equal(draw("column", "2021, 1000000\n2022, 2000000\n2023, 3000000", "", 120).layer, undefined, "values that don't fit keep the axis");
   assert.deepEqual(draw("column", "2021, 10\n2022, 20\n2023, 30").layer!.map((l) => l.mark.type), ["bar", "text"]);
   assert.deepEqual(draw("line", "2020, 1\n2021, 2\n2022, 3\n2023, 2").layer!.map((l) => l.mark.type), ["line", "text", "point", "text"], "the newest value is marked");
+  const pair = draw("bar", "Oppose, 48\nSupport, 7").layer!;
+  assert.deepEqual(pair.map((l) => l.mark.type), ["bar", "text", "text"], "two amounts are written out large");
+  assert.equal(draw("line", "2017, 1\n2018, 9\n2019, 3\n2020, 1\n2021, 2\n2022, 3\n2023, 2\n2024, 2\n2025, 1").layer!.length, 7, "with the highest point, when it isn't near the end");
+  assert.equal(draw("line", "2017, 1\n2018, 1\n2019, 3\n2020, 1\n2021, 2\n2022, 3\n2023, 2\n2024, 9\n2025, 1").layer!.length, 4);
   assert.ok(draw("log", "Mosquito, 760000\nSnake, 100\nLion, 22").layer![0]);
   assert.equal(draw("dumbbell", "A, 1, 2020\nA, 3, 2025\nB, 2, 2020\nB, 5, 2025").layer!.length, 3);
 });

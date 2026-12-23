@@ -125,15 +125,28 @@ If it fails, it tries once more the next day and then says why. An outage of the
 
 To change the times, edit `top_story_ids()`, `is_live()` and the "live stories readable" policy in a new migration, and keep them at least as long as the day between two story runs. New stories are collected once a day, on the first run after `STORY_HOUR` in `worker/piebook/pipeline.py`: midnight UTC, 6 am in Bangladesh. GitHub often starts the hourly worker only every 5 or 6 hours.
 
+## Thin days
+
+With fewer than 9 live stories, the front page and Latest add up to six that ended this week, marked as earlier (`fillUp()` in `front.ts`). With none at all, the newest ended ones take the whole page. They are read from the archive at most once a minute, and voting on them stays closed.
+
+## Telling the owner that stories wait
+
+After each run, `worker/piebook/notify.py` looks at the queue. The first waiting story opens one GitHub issue assigned to the repository's owner, new ones add a comment, and an empty queue closes it. GitHub sends the emails. It uses the token every GitHub run gets for free, which may only read the code and write issues. The issue holds a count and a link, never the stories.
+
+## What the AI's figures must pass
+
+Besides the checks on sources, code refuses a news figure when the headline's number isn't in it, or when it doesn't say what it measures ("Count"). When the source only gives a limit, such as "over 73%", the moderator gets a warning, because a chart draws it as exactly 73. These rules cost no AI tokens.
+
 ## The front page
 
 `arrangeFront()` in `web/src/lib/front.ts`:
 
-- **Lead:** the highest score among stories within two days of the newest. Without votes, the newest.
-- **Latest and More news:** the next nine by date.
+- **Lead:** a story of the last two days with 3 votes or more, the best-voted first. Otherwise the richest figure of the newest half day (`richness()`).
+- **Beside it:** the two newest from other sections, preferring figures with more than two values.
+- **Latest:** the next three. **Most upvoted this week:** up to five upvoted stories that are not on the page yet, shown when there are three. **More news:** the next five.
 - **Sections:** any topic with three or more remaining stories. Thinner topics share a last row.
 
-No story repeats, except in "Most upvoted this month", which ranks the live stories by score.
+No story repeats in these lists. The number strip above them (`NumberStrip.tsx`) points to stories further down. The game (`quiz.ts`) is built on the server from live and recently ended figures, the same for everyone on a day (UTC). A reader's score and streak stay in their own browser.
 
 ## Forecasts
 

@@ -59,14 +59,14 @@ const Byline = ({ story }: { story: Story }) => (
   </p>
 );
 
-/** The main story: headline and summary beside a large figure. */
-export function LeadStory({ story, votes }: { story: Story; votes: Votes }) {
+/** The main story: headline and summary over a large figure. `later`: it stands further down, so its figure can wait. */
+export function LeadStory({ story, votes, later }: { story: Story; votes: Votes; later?: boolean }) {
   return (
     <article className="group relative">
       <Kicker story={story} />
       <h2 className="mt-1.5 leading-[1.1]"><Headline whole story={story} className="text-3xl sm:text-4xl xl:text-[2.75rem] xl:leading-[1.08]" /></h2>
       <p className="mt-3 max-w-[65ch] text-base leading-relaxed text-neutral-700 sm:text-lg">{story.summary}</p>
-      <div className="mt-6"><FigureBlock story={story} frame="lead" /></div>
+      <div className="mt-6"><FigureBlock story={story} frame="lead" first={!later} /></div>
       <div className="mt-4 flex items-center justify-between gap-4"><Byline story={story} /><Actions story={story} votes={votes} /></div>
     </article>
   );

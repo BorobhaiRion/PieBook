@@ -1,11 +1,14 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { LeadStory, SectionHeading, StoryCard, StoryLine } from "@/components/StoryCard";
+import NumberStrip from "@/components/NumberStrip";
+import Quiz from "@/components/Quiz";
 import TopNews from "@/components/TopNews";
 import { ColumnCard } from "@/components/ColumnCard";
 import { listColumns } from "@/lib/columns";
-import { arrangeFront } from "@/lib/front";
-import { listStories } from "@/lib/stories";
+import { arrangeFront, fillUp } from "@/lib/front";
+import { makeQuiz } from "@/lib/quiz";
+import { listStories, recentArchive } from "@/lib/stories";
 import { topicByName } from "@/lib/topics";
 import { loadVotes } from "@/lib/votes";
 
@@ -21,10 +24,15 @@ export default function Home() {
 }
 
 async function Front() {
-  const [stories, top] = await Promise.all([listStories({ limit: 50 }), listStories({ sort: "top", limit: 5 })]);
-  const votes = await loadVotes(stories);
-  const { lead, beside, second, latest, sections, more } = arrangeFront(stories);
-  const popular = stories[0]?.is_sample ? [] : top;
+  // The front page still works when ended stories can't be read.
+  const [live, ended] = await Promise.all([listStories({ limit: 50 }), recentArchive().catch(() => [])]);
+  const earlier = fillUp(live, ended);
+  // On a day without new stories, the newest ended ones take the whole page.
+  const stories = live.length ? live : earlier;
+  const votes = await loadVotes(live);
+  const { lead, beside, second, latest, popular, sections, more } = arrangeFront(stories);
+  const day = new Date().toISOString().slice(0, 10);
+  const quiz = makeQuiz([...live, ...ended.filter((s) => !live.some((l) => l.id === s.id))], day);
   const rail = latest.length > 0 || popular.length > 0;
 
   return (
@@ -34,6 +42,12 @@ async function Front() {
           These are sample stories with made-up numbers. Connect Supabase to see real ones.
         </p>
       )}
+
+      {!live.length && lead && (
+        <p className="border-l-4 border-neutral-400 bg-wash px-4 py-3 text-sm">Today&apos;s figures are on their way. Until they are checked, these are the newest ones.</p>
+      )}
+
+      <NumberStrip stories={stories} leadId={lead?.id} title={live.length ? "Today in numbers" : "In numbers"} />
 
       {lead ? (
         <div className={`grid gap-10 ${rail ? "lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_22rem]" : ""}`}>
@@ -74,6 +88,17 @@ async function Front() {
           </div>
         </section>
       )}
+
+      {live.length > 0 && earlier.length > 0 && (
+        <section>
+          <SectionHeading title="Earlier this week" href="/archive" />
+          <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+            {earlier.map((s) => <StoryCard key={s.id} story={s} votes={votes} />)}
+          </div>
+        </section>
+      )}
+
+      {quiz.length > 0 && <Quiz key={day} questions={quiz} day={day} />}
 
       <Suspense><Columns /></Suspense>
 

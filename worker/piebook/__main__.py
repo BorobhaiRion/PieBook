@@ -3,7 +3,7 @@ import argparse
 import json
 from datetime import datetime, timezone
 
-from . import feeds, official
+from . import feeds, notify, official
 from .ai import Ai
 from .db import Db
 from .pipeline import HEADLINE_INTERVAL, due, run_creative, run_headlines, run_revisions, run_stories, stories_due
@@ -36,15 +36,22 @@ else:
         # Last, so the daily news always gets the AI first.
         ("creative", lambda: run_creative(db, ai, args.force), True),
     ]
-    failed = False
+    failed, new = False, 0
     for name, job, is_due in jobs:
         if not is_due:
             print(f"{name}: not due yet")
             continue
         try:
-            print(name, json.dumps(job()))
+            stats = job()
+            print(name, json.dumps(stats))
+            if stats:
+                new += stats.get("submitted", 0) + (stats.get("prompt") == "done")
         except Exception as e:  # one failed job must not stop the others
             failed = True
             print(f"{name} failed:", e)
+    try:
+        print("notify:", notify.tell(db, new))
+    except Exception as e:  # a missed email must not mark good work as failed
+        print("notify failed:", e)
     if failed:
         raise SystemExit(1)

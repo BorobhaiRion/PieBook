@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { cacheLife } from "next/cache";
 import { connection } from "next/server";
 import { sampleStories } from "./sample-data";
 import { createPublicClient } from "./supabase/public";
@@ -129,6 +130,22 @@ export async function searchStories(text: string, limit = 20, offset = 0): Promi
 export async function listArchive({ topic, limit = 20, offset = 0 }: Pick<ListOptions, "topic" | "limit" | "offset"> = {}): Promise<Story[]> {
   if (!supabaseConfigured) return [];
   await connection();
+  return readArchive({ topic, limit, offset });
+}
+
+/** The newest ended stories, for thin days and the game. Read at most once a minute, because every front page asks. */
+export async function recentArchive(): Promise<Story[]> {
+  if (!supabaseConfigured) return [];
+  return cachedArchive();
+}
+
+async function cachedArchive(): Promise<Story[]> {
+  "use cache";
+  cacheLife("minutes");
+  return readArchive({ limit: 12 });
+}
+
+async function readArchive({ topic, limit, offset = 0 }: Pick<ListOptions, "topic" | "limit" | "offset">): Promise<Story[]> {
   const { data, error } = await createPublicClient().rpc("archived_stories", { p_topic: topic ?? null, p_limit: limit, p_offset: offset });
   if (missing(error)) return [];
   if (error) throw new Error(`Failed to load the archive: ${error.message}`);
