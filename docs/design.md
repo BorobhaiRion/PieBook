@@ -30,7 +30,7 @@ Set once in `web/src/app/globals.css`, and repeated for the app in `mobile/src/l
 | `muted` | `#5f5f5f` | Times, captions |
 | `rule` | `#dcdcdc` | Thin lines |
 | `wash` | `#f5f5f4` | The headlines band, loading areas |
-| `brand` | `#c2410c` | Topic names, links, the logo's slice, your vote |
+| `brand` | `#c2410c` | Topic names, links, the logo's slice, your vote, the numbers of "Most upvoted" |
 | `forecast` | `#92400e` | Forecast labels |
 
 ## Figures
@@ -113,7 +113,7 @@ Left out on purpose: maps (they need outside files, which stories may not load),
 
 ## Layout
 
-- Up to 1280px wide. Three columns on desktop, two on tablets, one on phones.
+- Up to 1280px wide, with 48px of empty space at the sides on computers, 32 on tablets and 20 on phones (`.page-sides`). Three columns on desktop, two on tablets, one on phones.
 - The section bar stays at the top while scrolling, and slides sideways on phones.
 - Buttons and main links are at least 40px tall.
 

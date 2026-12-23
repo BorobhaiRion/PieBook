@@ -11,7 +11,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
   return (
     <>
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3">Skip to the news</a>
-      <header className="mx-auto w-full max-w-7xl px-4 sm:px-6">
+      <header className="mx-auto w-full max-w-7xl page-sides">
         <div className="flex min-h-16 items-center justify-between gap-4 lg:grid lg:min-h-24 lg:grid-cols-[1fr_auto_1fr]">
           <form action="/search" role="search" className="hidden lg:flex lg:max-w-64">
             <input name="q" type="search" required aria-label="Search stories" placeholder="Search stories" className="field rounded-r-none border-r-0" />
@@ -33,7 +33,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
         </div>
       </header>
       <nav aria-label="Sections" className="sticky top-0 z-40 border-y border-t-ink border-b-rule bg-white">
-        <div className="mx-auto flex max-w-7xl items-center px-4 sm:px-6">
+        <div className="mx-auto flex max-w-7xl items-center page-sides">
           {/* Slides in once the big logo has scrolled away. */}
           <Link href="/" aria-label="PieBook front page" className="nav-home"><Mark className="size-6" /></Link>
           <div className="min-w-0 flex-1">
@@ -44,12 +44,12 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
         </div>
       </nav>
 
-      <main id="main" className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:py-8">{children}</main>
+      <main id="main" className="mx-auto w-full max-w-7xl flex-1 page-sides py-6 lg:py-8">{children}</main>
 
       <Suspense><CountView /></Suspense>
 
       <footer className="mt-12 bg-ink text-white">
-        <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[2fr_2fr_1fr]">
+        <div className="mx-auto grid max-w-7xl gap-10 page-sides py-12 md:grid-cols-[2fr_2fr_1fr]">
           <div>
             <Logo className="text-3xl" />
             <p className="mt-3 max-w-sm text-sm leading-relaxed text-neutral-300">

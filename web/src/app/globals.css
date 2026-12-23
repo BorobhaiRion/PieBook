@@ -27,10 +27,12 @@
 @layer components {
   .btn { @apply inline-flex min-h-10 items-center justify-center rounded-sm bg-ink px-4 text-sm font-semibold whitespace-nowrap text-white hover:bg-neutral-700 disabled:opacity-50; }
   .btn-quiet { @apply inline-flex min-h-10 items-center justify-center rounded-sm border border-neutral-400 bg-white px-4 text-sm font-semibold whitespace-nowrap hover:bg-wash; }
+  /* The empty space beside every page. */
+  .page-sides { @apply px-5 sm:px-8 lg:px-12; }
   /* For dark bands. */
   .btn-light { @apply inline-flex min-h-11 items-center justify-center rounded-sm bg-white px-5 text-sm font-semibold whitespace-nowrap text-ink hover:bg-neutral-200; }
   /* The day's numbers: side by side, or swiped on a phone, where the next one peeks in from the edge. */
-  .number-strip { @apply -mx-4 flex snap-x snap-mandatory scroll-px-4 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-4 sm:px-0; }
+  .number-strip { @apply -mx-5 flex snap-x snap-mandatory scroll-px-5 overflow-x-auto px-5 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-4 sm:px-0; }
   .number-strip > li { @apply w-[62%] shrink-0 snap-start border-l border-rule px-4 first:border-l-0 first:pl-0 sm:w-auto sm:last:pr-0 lg:px-6; }
   .number-strip:has(> :nth-child(3):last-child) { @apply sm:grid-cols-3; }
   .field { @apply w-full rounded-sm border border-neutral-400 bg-white px-3 py-2 text-base sm:text-sm; }

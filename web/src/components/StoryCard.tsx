@@ -87,11 +87,14 @@ export function StoryCard({ story, votes, plain }: { story: Story; votes: Votes;
   );
 }
 
+/** The logo's orange, strongest for first place. */
+const RANK_COLOURS = ["text-brand", "text-brand/85", "text-brand/70", "text-brand/60", "text-brand/50"];
+
 /** Headline only, for side columns. */
 export function StoryLine({ story, rank }: { story: Story; rank?: number }) {
   return (
     <article className="flex gap-4 border-t border-rule py-3.5">
-      {rank && <span aria-hidden className="w-6 shrink-0 font-serif text-3xl leading-none font-semibold text-neutral-400">{rank}</span>}
+      {rank && <span aria-hidden className={`w-6 shrink-0 font-serif text-3xl leading-none font-bold ${RANK_COLOURS[rank - 1] ?? RANK_COLOURS[4]}`}>{rank}</span>}
       <div className="flex flex-col gap-1.5">
         <h3 className="leading-snug"><Headline story={story} className="text-[1.0625rem]" /></h3>
         {rank ? <p className="text-xs text-muted">Score {story.score}</p> : <Meta story={story} />}
