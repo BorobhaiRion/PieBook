@@ -46,7 +46,7 @@
    - The AI model, if there is one, compares the story with the source.
    - A similar title from the last 14 days is pointed out. It may be a different story: "UK inflation rises to 3.2%" and "US inflation rises to 3.2%" look alike.
    - Official figures skip all three, because the numbers come straight from the publisher.
-4. **Moderator.** At `/moderate` they see the story, figure, source text and check result. They approve it, reject it, or send it back. The last two need feedback.
+4. **Moderator.** At `/moderate` they see the story, figure, source text and check result. They see one at a time, the oldest first, and can skip. They approve it, reject it, or send it back. The last two need feedback, and common reasons are ready to pick (`ReviewForm.tsx`).
 5. **Fix and resubmit.** The new version goes through step 3 again and returns to the moderators, next to the old version and the feedback.
 
 ### Who fixes it

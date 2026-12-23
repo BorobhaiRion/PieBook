@@ -100,6 +100,9 @@ The pages behind the sign-in: Profile, Moderate and Admin.
 - **One black button for the main thing to do** (`.btn`). The rest are outlined (`.btn-quiet`).
 - **Red only refuses or removes:** outlined on the page (`.btn-danger-quiet`), solid where it asks to be sure (`.btn-danger`).
 - **Ask before a step that is hard to undo** (`ConfirmButton.tsx`). Say what will happen, and repeat the verb on the final button.
+- **One story at a time.** The decision buttons stay in view. Saying no opens the reasons in the same place, with sentences the writer or the AI can act on.
+- **What is known, and what isn't:** a tick for checks that passed, an exclamation mark for ones to look at, a question mark for what only a person can judge.
+- **The review pie** fills a slice for each decision someone makes that day. The count stays in their own browser.
 - **The ring around someone's initials is a pie of their own work:** the filled part is published. The page says the numbers in words too.
 - **No scores for speed and no ranking of moderators.** They would reward careless approvals.
 

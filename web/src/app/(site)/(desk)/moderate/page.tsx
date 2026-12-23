@@ -9,6 +9,7 @@ import { figureMeasure } from "@/lib/figure-text";
 import { supabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
 import type { Figure } from "@/lib/types";
+import ReviewDesk from "./ReviewDesk";
 import ReviewForm from "./ReviewForm";
 
 export const metadata: Metadata = { title: "Moderation" };
@@ -47,22 +48,25 @@ export default function ModeratePage({ searchParams }: PageProps<"/moderate">) {
 
 async function Portal({ searchParams }: Pick<PageProps<"/moderate">, "searchParams">) {
   const user = await requireStaff();
-  const sentBack = (await searchParams).tab === "sent-back";
+  const query = await searchParams;
+  const sentBack = query.tab === "sent-back";
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("review_queue", { p_status: sentBack ? "changes_requested" : "pending_review" });
   if (error) throw new Error(error.message);
   const items = data as Item[];
+  // Once a story is decided it leaves the pile, and the address still names it. The one after it is next, so skipped ones wait their turn.
+  const asked = Number(query.story);
+  const story = items.find((s) => s.id === asked) ?? items.find((s) => s.id > asked) ?? items[0];
 
   return (
     <>
       <h1 className="mb-2 text-4xl font-bold">{sentBack ? "Being fixed" : "Review"}</h1>
-      <p className="mb-8 max-w-prose text-muted">{sentBack ? "Stories your team sent back. They return to Review once their writer has changed them." : "Nothing goes live until a moderator approves it. The oldest story comes first."}</p>
-      {!items.length && (
-        <p className="text-muted">{sentBack ? "No stories are being fixed." : "All caught up. New stories appear here as soon as they arrive."}</p>
-      )}
-      <div className="flex flex-col gap-12">
-        {items.map((s) => <Submission key={`${s.id}-${s.revision}-${sentBack}`} story={s} sentBack={sentBack} locked={s.is_own && user.role !== "admin"} />)}
-      </div>
+      <p className="mb-7 max-w-prose text-muted">{sentBack ? "Stories your team sent back. They return to Review once their writer has changed them." : "Nothing goes live until a moderator approves it. The oldest story comes first."}</p>
+      <ReviewDesk key={String(sentBack)} user={user.id} pie={!sentBack} current={story?.id ?? null} base={sentBack ? "/moderate?tab=sent-back&story=" : "/moderate?story="}
+        queue={items.map((s) => ({ id: s.id, title: s.title, topic: s.topic, writer: s.author_name }))}>
+        {story && <Submission key={`${story.id}-${story.revision}`} story={story} sentBack={sentBack} locked={story.is_own && user.role !== "admin"} />}
+      </ReviewDesk>
+      {sentBack && !story && <p className="text-muted">No stories are being fixed.</p>}
     </>
   );
 }
@@ -88,13 +92,8 @@ function Submission({ story: s, sentBack, locked }: { story: Item; sentBack: boo
         <p className="mt-3 text-sm break-words">
           <a href={s.source_url} target="_blank" rel="noopener noreferrer nofollow" className="link">{s.source_url}</a>
         </p>
-        <p className="mt-1 text-sm text-muted">{s.source_trusted ? "Trusted source" : "This source is not on the trusted list. Check it with extra care."}</p>
         </>}
-        {s.check_reasons && (
-          <p className={`mt-4 border-l-4 px-4 py-3 text-sm ${s.check_passed ? "border-green-600 bg-green-50 text-green-950" : "border-amber-500 bg-amber-50 text-amber-950"}`}>
-            <span className="font-semibold">{s.check_passed ? "Automatic check passed." : "Automatic check needs your eyes."}</span> {s.check_reasons}
-          </p>
-        )}
+        <Checks story={s} />
         {s.source_excerpt && !s.sources && (
           <details className="mt-4 border-y border-rule text-sm">
             <summary className="flex min-h-11 cursor-pointer items-center font-semibold">Text from the source</summary>
@@ -123,7 +122,7 @@ function Submission({ story: s, sentBack, locked }: { story: Item; sentBack: boo
         )}
       </div>
 
-      <div className="flex flex-col gap-4 bg-wash p-4 md:col-span-2">
+      <div className="flex flex-col gap-4 empty:hidden md:col-span-2">
         {s.feedback && (
           <p className="text-sm whitespace-pre-wrap"><span className="font-semibold">{sentBack ? "Feedback sent:" : "Your team asked for:"}</span> {s.feedback}</p>
         )}
@@ -131,11 +130,39 @@ function Submission({ story: s, sentBack, locked }: { story: Item; sentBack: boo
         {!sentBack && s.ai_error && (
           <p className="text-sm text-amber-950"><span className="font-semibold">The AI couldn&apos;t fix this:</span> {s.ai_error}</p>
         )}
-        {locked
-          ? <p className="text-sm">This is your own story or prompt, so another moderator has to review it.</p>
-          : <ReviewForm id={s.id} revision={s.revision} decisions={sentBack ? ["publish", "reject"] : ["publish", "changes", "reject"]} labels={sentBack ? { publish: "Publish as it is" } : undefined} />}
+        {locked && <p className="bg-wash p-4 text-sm">This is your own story or prompt, so another moderator has to review it.</p>}
       </div>
+      {!locked && (
+        <div className="contents *:md:col-span-2">
+          <ReviewForm sticky id={s.id} title={s.title} revision={s.revision} decisions={sentBack ? ["publish", "reject"] : ["publish", "changes", "reject"]} labels={sentBack ? { publish: "Publish as it is" } : undefined} />
+        </div>
+      )}
     </article>
+  );
+}
+
+/** What is already known, and what only a person can judge. */
+function Checks({ story: s }: { story: Item }) {
+  const checks: { state: "ok" | "look" | "you"; title: string; text?: string | null }[] = [
+    // Creative stories have many sources, each listed above with its sentence.
+    ...(s.sources ? [] : [s.source_trusted ? { state: "ok" as const, title: "Trusted source" } : { state: "look" as const, title: "Source is not on the trusted list", text: "Check it with extra care." }]),
+    ...(s.check_reasons ? [{ state: s.check_passed ? "ok" as const : "look" as const, title: s.check_passed ? "Automatic check passed" : "Automatic check needs your eyes", text: s.check_reasons }] : []),
+    { state: "you", title: "Does the headline say what the figure shows?" },
+    { state: "you", title: "Are the things in the figure fair to compare?" },
+  ];
+  const mark = { ok: ["\u2713", "bg-green-700 text-white", "Passed:"], look: ["!", "bg-amber-400 text-ink", "Look closely:"], you: ["?", "border border-neutral-500", "For you to judge:"] };
+  return (
+    <section className="mt-5">
+      <h3 className="mb-1 text-lg font-bold">Before you decide</h3>
+      <ul className="text-sm">
+        {checks.map((c) => (
+          <li key={c.title} className="flex gap-3 border-t border-rule py-2.5">
+            <span aria-hidden className={`mt-px flex size-5 shrink-0 items-center justify-center rounded-full text-xs font-bold ${mark[c.state][1]}`}>{mark[c.state][0]}</span>
+            <p className="min-w-0 break-words"><span className="sr-only">{mark[c.state][2]} </span><span className="font-medium">{c.title}</span>{c.text && <span className="block text-muted">{c.text}</span>}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
