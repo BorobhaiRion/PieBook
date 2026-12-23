@@ -137,6 +137,10 @@ After each run, `worker/piebook/notify.py` looks at the queue. The first waiting
 
 Besides the checks on sources, code refuses a news figure when the headline's number isn't in it, or when it doesn't say what it measures ("Count"). When the source only gives a limit, such as "over 73%", the moderator gets a warning, because a chart draws it as exactly 73. These rules cost no AI tokens.
 
+## Weather
+
+`web/src/lib/weather.ts` reads twenty cities from MET Norway and keeps one summary for an hour in the host's shared cache (`use cache: remote`). A plain `use cache` would live in one server's memory, and each new server would ask again. When MET Norway is down, the block hides and the next try comes ten minutes later. `forecast.ts` does the sums: the next 24 hours, so that every city is compared over the same hours, and up to seven days by each city's own clock. To change the cities, edit `CITIES` there. The city a reader chooses stays in their browser.
+
 ## The front page
 
 `arrangeFront()` in `web/src/lib/front.ts`:

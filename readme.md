@@ -151,6 +151,7 @@ GitHub Actions runs all of these, plus the mobile type check, on every push to `
 - [x] **M17** Code review fixes: safe sign-in links, private reader list, checked names at sign-up, fresh pictures for corrected columns
 - [x] **M18** Creative stories answered from free sources, with whole tables read by code; clearer figures with printed values and the headline's row picked out
 - [x] **M19** A reason to come back: the day in numbers, a daily "Which is higher?" game, a lead chosen by its figure, thin days filled from the archive, an email when stories wait, and stricter rules for AI figures
+- [x] **M20** Weather: twenty cities on one scale, and seven days for each, from MET Norway
 - [ ] Next: weekly email (needs a domain), columns in the app
 - [ ] Before earning money: Vercel Pro, and new terms for the Guardian and the news feeds
 - [ ] Ideas: several AI reporters, comments, dark mode, more languages

@@ -1,5 +1,6 @@
 // Builds the website for production, serves it against sample data and checks every public page.
 import { spawn } from "node:child_process";
+import { createServer } from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { startBackend } from "./server.mjs";
@@ -8,7 +9,19 @@ const web = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../web")
 const next = path.join(web, "node_modules/next/dist/bin/next");
 const PORT = 3111, SITE = `http://localhost:${PORT}`;
 const be = await startBackend({ seed: true });
-const env = { ...process.env, NEXT_PUBLIC_SUPABASE_URL: be.url, NEXT_PUBLIC_SUPABASE_ANON_KEY: be.anonKey, SUPABASE_SERVICE_ROLE_KEY: be.serviceKey, NEXT_PUBLIC_SITE_URL: SITE };
+// A stand-in for MET Norway, so tests never ask the real one. Two of twenty cities fail (one of the 6th to 10th, one of the last five), and the page should not mind.
+let asked = 0, agent = "";
+const weather = createServer((req, res) => {
+  agent = req.headers["user-agent"];
+  if (asked++ % 10 === 9) { res.writeHead(500); return res.end(); }
+  const start = Math.floor(Date.now() / 3600_000) * 3600_000;
+  const block = { summary: { symbol_code: "rain" }, details: { precipitation_amount: 1 } };
+  res.setHeader("content-type", "application/json");
+  res.end(JSON.stringify({ properties: { timeseries: Array.from({ length: 200 }, (_, i) => ({ time: new Date(start + i * 3600_000).toISOString(),
+    data: { instant: { details: { air_temperature: 20 + (i % 24) / 4 } }, next_1_hours: block, next_6_hours: block, next_12_hours: block } })) } }));
+});
+await new Promise((r) => weather.listen(0, "127.0.0.1", r));
+const env = { ...process.env, WEATHER_BASE_URL: `http://127.0.0.1:${weather.address().port}`, NEXT_PUBLIC_SUPABASE_URL: be.url, NEXT_PUBLIC_SUPABASE_ANON_KEY: be.anonKey, SUPABASE_SERVICE_ROLE_KEY: be.serviceKey, NEXT_PUBLIC_SITE_URL: SITE };
 
 // A story that has ended, and a column.
 const { rows: [{ id: ended }] } = await be.db.query(`insert into stories (author_id, source_url, title, summary, status, content_hash, published_at)
@@ -44,7 +57,7 @@ try {
     "/topic/sport": "No Sport stories right now", "/topic/nope": "find that page", "/forecasts": "No forecasts", "/search?q=commute": "commute time",
     "/search?q=zzz": "Nothing found", "/story/1": "How this was checked", "/story/999": "find that page", "/about": "What a forecast means",
     "/embed/1": "Figure: PieBook", "/feed.xml": "<rss", "/sitemap.xml": "/by/piebook-ai", "/robots.txt": "Disallow: /admin",
-    "/api/feed": "City rainfall", "/api/feed?topic=sport": "[]", "/api/feed?topic=nope": "Unknown topic", "/api/headlines": "null",
+    "/weather": "MET Norway", "/weather?city=moscow": ">Moscow</h2>", "/weather?city=nowhere": ">Dhaka</h2>", "/api/feed": "City rainfall", "/api/feed?topic=sport": "[]", "/api/feed?topic=nope": "Unknown topic", "/api/headlines": "null",
     "/archive": "lighthouses", "/archive?topic=sport": "Nothing here yet", [`/story/${ended}`]: "From the archive", "/search?q=lighthouse": "lighthouses", [`/api/stories/${ended}`]: "lighthouses",
     "/columns": "umbrellas", "/columns/1": "Why it matters", "/columns/999": "find that page", "/by/piebook-ai": "This is software, not a person", "/by/piebook-ai?show=columns": "umbrellas", "/columns/by/piebook-ai": "This is software", "/by/nobody": "find that page", "/following": "/login",
     "/write": "/login", "/write/1": "/login", "/moderate/columns": "/login", "/admin/readers": "/login", "/manifest.webmanifest": "PieBook",
@@ -66,6 +79,8 @@ try {
   }
   check((await fetch(`${SITE}/figure/1/huge-0.svg`)).status === 404 && (await fetch(`${SITE}/figure/999/card-0.svg`)).status === 404, "unknown figures are refused");
   const front = await (await fetch(SITE)).text();
+  check(front.includes("Weather today") && front.includes("in the next 24 hours"), "the front page has the weather");
+  check(asked <= 40 && /^PieBook\/1\.0 https:\/\//.test(agent), `the forecast is kept, not asked for on every visit (${asked} requests)`);
   check(!front.includes("lighthouses") && front.includes("umbrellas"), "the front page has the column but not the ended story");
   check(!(await (await fetch(`${SITE}/columns/1`)).text()).includes("<script>alert(1)"), "a column can't run code");
   check((await fetch(`${SITE}/card/c1/wide.png`)).ok, "columns have share cards");
@@ -79,6 +94,7 @@ try {
   check(false, e.message);
 } finally {
   server?.kill();
+  weather.close();
   await be.close();
 }
 process.exit(failed ? 1 : 0);

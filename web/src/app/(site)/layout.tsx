@@ -65,7 +65,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
           </nav>
           <nav aria-label="About PieBook">
             <ul className="text-sm">
-              {[["/about", "How we check figures"], ["/latest", "Latest stories"], ["/archive", "Archive"], ["/columns", "Columns"], ["/search", "Search"], ["/account", "Become a reporter"], ["/feed.xml", "RSS feed"]].map(([href, label]) => (
+              {[["/about", "How we check figures"], ["/latest", "Latest stories"], ["/archive", "Archive"], ["/columns", "Columns"], ["/weather", "Weather"], ["/search", "Search"], ["/account", "Become a reporter"], ["/feed.xml", "RSS feed"]].map(([href, label]) => (
                 <li key={href}><a href={href} className="flex min-h-9 items-center hover:underline">{label}</a></li>
               ))}
             </ul>

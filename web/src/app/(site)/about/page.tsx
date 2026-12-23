@@ -19,6 +19,9 @@ const SECTIONS: [string, string[]][] = [
   ["What Creative stories are", [
     "Our moderators sometimes ask the AI a question, such as which animals kill the most people. It looks in Wikipedia, open data and the web, and the story shows the question and the page behind every number. Each number must come with the sentence it was read in, and we check that the sentence really is on that page.",
   ]],
+  ["Where the weather comes from", [
+    "The forecasts come from MET Norway, the Norwegian Meteorological Institute. Software reads them about once an hour and works out each day's highest and lowest temperature, so no moderator checks them. We never ask where you are, and the city you choose is kept only on your device.",
+  ]],
   ["How long stories stay", [
     "A story stays in the news for 24 hours after it is approved. The three with the most upvotes can stay for up to 7 days, as long as they keep their place. After that it moves to the archive, where you can still read it but no longer vote on it. Its numbers are not updated there.",
   ]],

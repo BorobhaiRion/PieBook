@@ -75,6 +75,16 @@ Used only once an AI model is set up. PieBook makes its own figure and summary a
 
 Reporters may still cite any of these. The limits above are about reading them automatically.
 
+## Weather
+
+[MET Norway](https://api.met.no/doc/TermsOfService) (CC BY 4.0) gives the forecasts for `/weather` and the front page. It needs no key and allows commercial use and ads. Terms read on 23 December 2026. They ask for:
+
+- **A name and contact in every request.** Ours is `PieBook/1.0` and the site's address.
+- **No repeat before the last answer expires,** about half an hour. We ask once an hour for all visitors together, five cities at a time.
+- **Credit** under the figure, and no name or logo that looks like theirs or Yr's.
+
+The website reads it, not the worker, so it needs no AI, database or moderator. It gives no storm or flood warnings on purpose: a late or wrong one could hurt someone.
+
 ## Adding one
 
 - **Official data:** add a function to `worker/piebook/official.py` or `opendata.py` and list it in `STORIES` with its section. Ready-made designs in `stats.py`:

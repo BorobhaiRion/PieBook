@@ -81,6 +81,7 @@ Left out on purpose: maps (they need outside files, which stories may not load),
 - **The day in numbers comes first:** up to four large numbers from four sections. A number only appears when its headline has it and its figure proves it (`key-number.ts`). On phones the strip swipes.
 - **The lead earns its place.** A story with 3 votes or more leads. Otherwise the richest figure of the newest half day does, never one with two values, and a sports match only when nothing else can (`front.ts`).
 - **No story appears twice** in the page's lists. The number strip points to stories further down.
+- **Weather is a comparison:** cities on one temperature scale, warmest first, Dhaka in full colour. No weather icons.
 - **One thing to do:** the daily "Which is higher?" game (`quiz.ts`), on the page's only dark band. Never about war, health, disasters or refugees: suffering is not a game.
 - **The front page fills its width:** two story cards sit under the lead, next to the headlines.
 - **Cards line up.** Cards in a row share the same lines for headline, figure, summary and byline.

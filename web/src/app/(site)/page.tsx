@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { LeadStory, SectionHeading, StoryCard, StoryLine } from "@/components/StoryCard";
 import NumberStrip from "@/components/NumberStrip";
 import Quiz from "@/components/Quiz";
+import WeatherToday from "@/components/WeatherToday";
 import TopNews from "@/components/TopNews";
 import { ColumnCard } from "@/components/ColumnCard";
 import { listColumns } from "@/lib/columns";
@@ -97,6 +98,8 @@ async function Front() {
           </div>
         </section>
       )}
+
+      <Suspense><WeatherToday /></Suspense>
 
       {quiz.length > 0 && <Quiz key={day} questions={quiz} day={day} />}
 
