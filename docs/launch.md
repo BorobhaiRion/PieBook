@@ -72,7 +72,7 @@ Get-Content supabase/migrations/0014_review_fixes.sql -Raw -Encoding UTF8 | Set-
 
 ## After launch
 
-- **Moderation:** open `/moderate` daily. No story goes live without it. Columns have their own tab.
+- **Moderation:** open `/moderate` daily. No story goes live without it. Columns have their own page in the same menu.
 - **Column writers:** they sign up as normal, then you press Invite at `/admin`. Start with a few people you trust.
 - **Visitors:** `/admin/readers`.
 - **The AI's page:** name it, and choose what it shows, at `/admin`.

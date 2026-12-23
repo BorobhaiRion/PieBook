@@ -71,8 +71,8 @@ export async function submitStory(_: SubmitState, form: FormData): Promise<Submi
   }
 
   revalidatePath("/moderate");
-  revalidatePath("/account");
+  revalidatePath("/account/work");
   // The edit page stops existing once the story is back with the moderators.
-  if (fixing) redirect("/account?resubmitted=1");
+  if (fixing) redirect("/account/work?resubmitted=1");
   return { result: { reasons: verdict.reasons } };
 }

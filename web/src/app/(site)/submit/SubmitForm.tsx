@@ -34,7 +34,7 @@ export default function SubmitForm({ storyId, draft = EMPTY }: { storyId?: numbe
         <p className="mt-2 text-muted">Your story goes live when a moderator approves it. If something needs fixing, you will see their feedback in your account.</p>
         <p className="mt-2 text-sm text-muted">Automatic check: {state.result.reasons}</p>
         <div className="mt-5 flex gap-3">
-          <Link href="/account" className="btn">Your stories</Link>
+          <Link href="/account/work" className="btn">Your stories</Link>
           {storyId
             ? <Link href="/submit" className="btn-quiet">Submit another</Link>
             : <button type="button" onClick={() => location.reload()} className="btn-quiet">Submit another</button>}

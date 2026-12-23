@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
+import ConfirmButton from "@/components/ConfirmButton";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { supabaseConfigured } from "@/lib/supabase/config";
 import { NotConfigured } from "@/components/NotConfigured";
 import AiPageForm, { type AiPage } from "./AiPageForm";
-import { reviewApplication, setColumnist, setRole } from "./actions";
+import { ColumnControl, RoleControl } from "./PersonAccess";
+import { reviewApplication } from "./actions";
 
-export const metadata: Metadata = { title: "Admin" };
+export const metadata: Metadata = { title: "People and AI" };
 
 const card = "panel";
 
@@ -43,10 +44,7 @@ async function Admin() {
 
   return (
     <div className="flex flex-col gap-8">
-      <div className="flex flex-wrap items-baseline justify-between gap-4">
-        <h1 className="text-4xl font-bold">Admin</h1>
-        <Link href="/admin/readers" className="link">Visitors</Link>
-      </div>
+      <h1 className="text-4xl font-bold">People and AI</h1>
 
       <section className="flex flex-col gap-4">
         <h2 className="text-2xl font-bold">
@@ -83,7 +81,7 @@ async function Admin() {
                   name="note"
                   aria-label="Note to applicant"
                   placeholder="Note to applicant (optional)"
-                  className="field w-auto min-w-0 flex-1"
+                  className="field min-w-0 flex-1 basis-56"
                 />
                 <button
                   name="decision"
@@ -92,13 +90,12 @@ async function Admin() {
                 >
                   Approve
                 </button>
-                <button
-                  name="decision"
-                  value="reject"
-                  className="btn-quiet text-red-800"
+                <ConfirmButton
+                  name="decision" value="reject" danger className="btn-danger-quiet"
+                  title={`Reject ${a.full_name}?`} body="They see your note in their account, and can apply again." confirm="Reject"
                 >
                   Reject
-                </button>
+                </ConfirmButton>
               </form>
             </div>
           );
@@ -120,7 +117,7 @@ async function Admin() {
         </p>
         <div className={`${card} overflow-x-auto p-0`}>
           <table className="w-full text-sm">
-            <thead className="bg-wash text-left text-xs uppercase text-muted">
+            <thead className="bg-wash text-left text-muted">
               <tr>
                 <th className="px-4 py-2">Name</th>
                 <th className="px-4 py-2">Joined</th>
@@ -133,38 +130,20 @@ async function Admin() {
                 <tr key={u.id} className="border-t border-rule">
                   <td className="px-4 py-2">
                     {u.display_name}
-                    {u.reporter_verified && <span className="ml-1 text-green-700">✓</span>}
+                    {u.reporter_verified && <span className="ml-1.5 text-xs font-semibold text-green-800">Verified</span>}
                   </td>
-                  <td className="px-4 py-2 text-muted">
+                  <td className="px-4 py-2 whitespace-nowrap text-muted">
                     {new Date(u.created_at).toLocaleDateString("en-GB")}
                   </td>
                   <td className="px-4 py-2">
                     {u.id === me.id ? (
                       <span className="text-muted">admin (you)</span>
                     ) : (
-                      <form action={setRole} className="flex gap-2">
-                        <input type="hidden" name="user_id" value={u.id} />
-                        <select name="role" aria-label={`Role for ${u.display_name}`} defaultValue={u.role} className="rounded border border-neutral-400 px-2 py-1">
-                          <option value="reader">Reader</option>
-                          <option value="reporter">Reporter</option>
-                          <option value="ai_reporter">AI reporter</option>
-                          <option value="moderator">Moderator</option>
-                          <option value="admin">Admin</option>
-                        </select>
-                        <button className="rounded border border-neutral-400 px-2 py-1 hover:bg-wash">
-                          Set
-                        </button>
-                      </form>
+                      <RoleControl key={u.role} id={u.id} name={u.display_name} role={u.role} />
                     )}
                   </td>
                   <td className="px-4 py-2">
-                    {u.role !== "ai_reporter" && (
-                      <form action={setColumnist}>
-                        <input type="hidden" name="user_id" value={u.id} />
-                        <button name="on" value={columnists.has(u.id) ? "0" : "1"} aria-label={`${columnists.has(u.id) ? "Stop columns by" : "Invite to write columns:"} ${u.display_name}`}
-                          className="rounded border border-neutral-400 px-2 py-1 hover:bg-wash">{columnists.has(u.id) ? "Stop" : "Invite"}</button>
-                      </form>
-                    )}
+                    {u.role !== "ai_reporter" && <ColumnControl id={u.id} name={u.display_name} on={columnists.has(u.id)} />}
                   </td>
                 </tr>
               ))}

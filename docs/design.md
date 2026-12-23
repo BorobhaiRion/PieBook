@@ -90,6 +90,19 @@ Left out on purpose: maps (they need outside files, which stories may not load),
 - **The section bar stays.** The pie slides in as a way home once the big logo has scrolled off. On phones the bar fades where there is more to swipe to, and the current section moves into view.
 - **A story opens with its number,** set large, beside what it compares with. It ends with one large next figure and three more, from its own section first.
 
+## The workspace
+
+The pages behind the sign-in: Profile, Moderate and Admin.
+
+- **One menu, by role.** At the side on computers. On phones, one row chooses the area and the next the page. People only see what they can use.
+- **An orange count means it waits for you.** A grey one is only information.
+- **The overview starts with what needs doing,** each with a button that goes straight there.
+- **One black button for the main thing to do** (`.btn`). The rest are outlined (`.btn-quiet`).
+- **Red only refuses or removes:** outlined on the page (`.btn-danger-quiet`), solid where it asks to be sure (`.btn-danger`).
+- **Ask before a step that is hard to undo** (`ConfirmButton.tsx`). Say what will happen, and repeat the verb on the final button.
+- **The ring around someone's initials is a pie of their own work:** the filled part is published. The page says the numbers in words too.
+- **No scores for speed and no ranking of moderators.** They would reward careless approvals.
+
 ## Motion
 
 - **It explains, or it goes.** Figures uncover along their axis, so lines draw and bars grow. A figure grows from its card into its story, so readers see it is the same one.

@@ -16,7 +16,8 @@
 
 | Folder | Job |
 |---|---|
-| `web/src/app/(site)` | Pages: front, latest, topic, forecasts, search, story, archive, columns, profiles (`by`), following, about, login, account, submit, write, moderate, admin |
+| `web/src/app/(site)` | Pages: front, latest, topic, forecasts, search, story, archive, columns, profiles (`by`), following, about, login, submit, write |
+| `web/src/app/(site)/(desk)` | The pages behind the sign-in, with one shared menu: account (overview, work, public, settings), moderate, admin. The folder name is not part of the address. The menu only hides links; each page and the database check who is asking |
 | `web/src/app/api`, `embed` | Public JSON and single figures, used by the mobile app |
 | `web/src/app/figure`, `card` | Figures drawn as pictures: for pages, and to share |
 | `web/src/lib` | Logic: `front.ts` layout, `figure.ts` data to figure, `verify.ts` source check, `stories.ts` and `columns.ts` reading, `draw.ts` figures as pictures |

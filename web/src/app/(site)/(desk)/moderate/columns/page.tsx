@@ -10,7 +10,6 @@ import { missing } from "@/lib/stories";
 import { supabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
 import type { Figure } from "@/lib/types";
-import ModerationTabs from "../ModerationTabs";
 import ReviewForm from "../ReviewForm";
 
 export const metadata: Metadata = { title: "Columns to review" };
@@ -24,7 +23,7 @@ export default function ColumnQueuePage() {
   if (!supabaseConfigured) return <NotConfigured what="Moderation tools" />;
   return (
     <>
-      <h1 className="mb-6 text-4xl font-bold">Moderation</h1>
+      <h1 className="mb-6 text-4xl font-bold">Columns</h1>
       <Suspense fallback={<p role="status" className="text-muted">Loading columns…</p>}><Queue /></Suspense>
     </>
   );
@@ -40,8 +39,7 @@ async function Queue() {
 
   return (
     <>
-      <ModerationTabs here="columns" columns={items.length} />
-      {!items.length && <p className="text-muted">No columns are waiting. Admins can invite writers on the Admin page.</p>}
+      {!items.length && <p className="text-muted">No columns are waiting. Admins can invite writers under People and AI.</p>}
       <div className="flex flex-col gap-12">
         {items.map((c) => (
           <article key={`${c.id}-${c.revision}`} className="panel grid gap-x-10 gap-y-6 md:grid-cols-2">

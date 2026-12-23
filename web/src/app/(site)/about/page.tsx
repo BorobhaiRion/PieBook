@@ -51,7 +51,7 @@ export default function AboutPage() {
         </section>
       ))}
       <p className="border-t border-rule pt-5">
-        <Link href="/account" className="link">Apply to become a reporter</Link>
+        <Link href="/account#apply" className="link">Apply to become a reporter</Link>
       </p>
     </div>
   );

@@ -7,10 +7,9 @@ import { requireStaff } from "@/lib/auth";
 import { longDate } from "@/lib/dates";
 import { supabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
-import ModerationTabs from "../ModerationTabs";
 import PromptForm from "./PromptForm";
 
-export const metadata: Metadata = { title: "Creative prompts" };
+export const metadata: Metadata = { title: "Ask the AI" };
 
 type Prompt = {
   id: number; prompt: string; run_on: string; asked_by: string | null; is_own: boolean;
@@ -24,8 +23,7 @@ export default function PromptsPage({ searchParams }: PageProps<"/moderate/promp
   if (!supabaseConfigured) return <NotConfigured what="Creative prompts" />;
   return (
     <>
-      <h1 className="mb-6 text-4xl font-bold">Moderation</h1>
-      <ModerationTabs here="prompts" />
+      <h1 className="mb-6 text-4xl font-bold">Ask the AI</h1>
       <Suspense fallback={<p role="status" className="text-muted">Loading prompts…</p>}><Prompts searchParams={searchParams} /></Suspense>
     </>
   );
@@ -54,7 +52,7 @@ async function Prompts({ searchParams }: Pick<PageProps<"/moderate/prompts">, "s
   return (
     <div className="flex flex-col gap-12">
       <section id="ask">
-        <h2 className="text-2xl font-bold">Ask for a creative story</h2>
+        <h2 className="text-2xl font-bold">New creative story</h2>
         <p className="mt-2 mb-6 max-w-prose text-muted">
           The AI looks in Wikipedia, open data and then the web, collects numbers with their sources and makes a figure. It then waits for approval.
           You can have {stories} creative stories in any {days} days, and one a day. Days without a prompt stay blank.

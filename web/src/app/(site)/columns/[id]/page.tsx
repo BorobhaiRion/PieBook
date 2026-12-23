@@ -14,7 +14,7 @@ import { asStory, getColumn, listColumns } from "@/lib/columns";
 import { longDate } from "@/lib/dates";
 import { pictureVersion } from "@/lib/figure-image";
 import { SITE_URL } from "@/lib/site";
-import ReviewForm from "../../moderate/ReviewForm";
+import ReviewForm from "../../(desk)/moderate/ReviewForm";
 
 async function load(params: Promise<{ id: string }>) {
   const id = Number((await params).id);

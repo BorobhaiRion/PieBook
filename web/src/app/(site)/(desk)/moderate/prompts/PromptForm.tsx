@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import ConfirmButton from "@/components/ConfirmButton";
 import { savePrompt, type PromptState } from "./actions";
 
 type Props = { days: { value: string; label: string }[]; /** A question to start from. */ start?: string; prompt?: { id: number; text: string; day: string } };
@@ -36,7 +37,12 @@ export default function PromptForm({ days, prompt, start = "" }: Props) {
       {state.done && <p role="status" className="text-sm font-semibold text-green-800">{state.done}</p>}
       <div className="flex gap-3">
         <button disabled={pending} className="btn">{pending ? "Saving…" : prompt ? "Save" : "Send to the AI"}</button>
-        {prompt && <button name="do" value="cancel" formNoValidate disabled={pending} className="btn-quiet text-red-800">Cancel prompt</button>}
+        {prompt && (
+          <ConfirmButton name="do" value="cancel" formNoValidate disabled={pending} danger className="btn-danger-quiet"
+            title="Cancel this prompt?" body="The AI won't answer it, and its day becomes free for another question." confirm="Cancel prompt">
+            Cancel prompt
+          </ConfirmButton>
+        )}
       </div>
     </form>
   );

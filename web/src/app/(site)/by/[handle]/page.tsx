@@ -39,7 +39,7 @@ async function Profile({ params, searchParams }: PageProps<"/by/[handle]">) {
         <h1 className="mt-1 text-4xl font-bold break-words sm:text-5xl">{w.name}</h1>
         {w.bio && <p className="prose-news mt-3 max-w-[65ch] break-words">{w.bio}</p>}
         <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
-          {w.is_me ? <Link href="/account" className="btn-quiet">Edit your page</Link> : (
+          {w.is_me ? <Link href="/account/public" className="btn-quiet">Edit your page</Link> : (
             <form action={followWriter}>
               <input type="hidden" name="handle" value={w.handle} />
               <button name="on" value={w.following ? "0" : "1"} aria-label={w.following ? `Stop following ${w.name}` : `Follow ${w.name}`} className={w.following ? "btn-quiet" : "btn"}>

@@ -9,7 +9,6 @@ import { figureMeasure } from "@/lib/figure-text";
 import { supabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
 import type { Figure } from "@/lib/types";
-import ModerationTabs from "./ModerationTabs";
 import ReviewForm from "./ReviewForm";
 
 export const metadata: Metadata = { title: "Moderation" };
@@ -40,12 +39,9 @@ type Item = Omit<Figure, "id"> & {
 export default function ModeratePage({ searchParams }: PageProps<"/moderate">) {
   if (!supabaseConfigured) return <NotConfigured what="Moderation tools" />;
   return (
-    <>
-      <h1 className="mb-6 text-4xl font-bold">Moderation</h1>
-      <Suspense fallback={<p role="status" className="text-muted">Loading stories…</p>}>
-        <Portal searchParams={searchParams} />
-      </Suspense>
-    </>
+    <Suspense fallback={<p role="status" className="text-muted">Loading stories…</p>}>
+      <Portal searchParams={searchParams} />
+    </Suspense>
   );
 }
 
@@ -53,19 +49,16 @@ async function Portal({ searchParams }: Pick<PageProps<"/moderate">, "searchPara
   const user = await requireStaff();
   const sentBack = (await searchParams).tab === "sent-back";
   const supabase = await createClient();
-  const [waiting, fixing, columns] = await Promise.all([
-    ...["pending_review", "changes_requested"].map((p_status) => supabase.rpc("review_queue", { p_status })),
-    supabase.rpc("column_queue"),
-  ]);
-  if (waiting.error ?? fixing.error) throw new Error((waiting.error ?? fixing.error)!.message);
-  const items = (sentBack ? fixing.data : waiting.data) as Item[];
-  const count = (n: number) => (n === 50 ? "50+" : n);
+  const { data, error } = await supabase.rpc("review_queue", { p_status: sentBack ? "changes_requested" : "pending_review" });
+  if (error) throw new Error(error.message);
+  const items = data as Item[];
 
   return (
     <>
-      <ModerationTabs here={sentBack ? "fixing" : "waiting"} waiting={count(waiting.data.length)} fixing={count(fixing.data.length)} columns={columns.data?.length} />
+      <h1 className="mb-2 text-4xl font-bold">{sentBack ? "Being fixed" : "Review"}</h1>
+      <p className="mb-8 max-w-prose text-muted">{sentBack ? "Stories your team sent back. They return to Review once their writer has changed them." : "Nothing goes live until a moderator approves it. The oldest story comes first."}</p>
       {!items.length && (
-        <p className="text-muted">{sentBack ? "No stories are being fixed." : "All caught up. New stories appear here before readers can see them."}</p>
+        <p className="text-muted">{sentBack ? "No stories are being fixed." : "All caught up. New stories appear here as soon as they arrive."}</p>
       )}
       <div className="flex flex-col gap-12">
         {items.map((s) => <Submission key={`${s.id}-${s.revision}-${sentBack}`} story={s} sentBack={sentBack} locked={s.is_own && user.role !== "admin"} />)}

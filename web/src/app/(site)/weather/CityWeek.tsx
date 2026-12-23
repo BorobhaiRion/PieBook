@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useState, type ReactNode } from "react";
-import { saveCity } from "../account/actions";
+import { saveCity } from "../(desk)/account/actions";
 import { CITY_CHOICES, cityOf, degrees, type CityWeather } from "@/lib/forecast";
 
 /** Seven days for the city a reader looks at. Until they choose one, `children` stands in its place. */

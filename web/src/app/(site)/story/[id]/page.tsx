@@ -17,7 +17,7 @@ import { getStory, listStories, recentArchive } from "@/lib/stories";
 import { topicByName } from "@/lib/topics";
 import type { Story } from "@/lib/types";
 import { loadVotes } from "@/lib/votes";
-import ReviewForm from "../../moderate/ReviewForm";
+import ReviewForm from "../../(desk)/moderate/ReviewForm";
 
 async function load(params: Promise<{ id: string }>) {
   const id = Number((await params).id);

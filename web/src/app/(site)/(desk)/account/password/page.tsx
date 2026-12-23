@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Set a new password" };
 export default function PasswordPage() {
   if (!supabaseConfigured) return <NotConfigured what="Accounts" />;
   return (
-    <div className="mx-auto max-w-sm">
+    <div className="max-w-sm">
       <h1 className="mb-6 text-4xl font-bold">Set a new password</h1>
       <Suspense><Gate /></Suspense>
     </div>
@@ -24,7 +24,7 @@ async function Gate() {
   return (
     <>
       <PasswordForm />
-      <p className="mt-6 text-sm"><Link href="/account" className="link">Back to your account</Link></p>
+      <p className="mt-6 text-sm"><Link href="/account/settings" className="link">Back to settings</Link></p>
     </>
   );
 }

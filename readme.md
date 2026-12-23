@@ -34,6 +34,7 @@
 - **Motion:** figures uncover as you scroll and grow from their card into the story. All of it stops for readers who ask their device for less motion.
 - **Moderation:** nothing goes live until a moderator approves it. They can send a story back with feedback; the AI or the reporter fixes and resubmits it.
 - **Creative stories:** a moderator asks a question, the AI researches it on the web, and the figure waits for approval with a source for every number. At most two in any five days.
+- **One workspace:** profile, moderation and admin tools share a menu that shows each person only their own parts, with counts of what waits for them. Steps that are hard to undo ask first.
 - **Mobile app** for iOS and Android with the same sections, figures and voting. Swipe for the next story. Columns are only on the website for now.
 - **Installable:** phones can add the website to the home screen.
 
@@ -153,6 +154,8 @@ GitHub Actions runs all of these, plus the mobile type check, on every push to `
 - [x] **M19** A reason to come back: the day in numbers, a daily "Which is higher?" game, a lead chosen by its figure, thin days filled from the archive, an email when stories wait, and stricter rules for AI figures
 - [x] **M20** Weather: twenty cities on one scale, and seven days for each, from MET Norway
 - [x] **M21** Stories stay a week, every section always shows something, and people with an account can choose their city for the weather
+- [x] **M22** Workspace, step 1: shared menu, profile split into overview, work, public page and settings, clearer buttons that ask before big steps
+- [ ] Workspace, next steps: reviewing one story at a time, separate admin pages with search, then history and an activity log
 - [ ] Next: weekly email (needs a domain), columns in the app
 - [ ] Before earning money: Vercel Pro, and new terms for the Guardian and the news feeds
 - [ ] Ideas: several AI reporters, comments, dark mode, more languages

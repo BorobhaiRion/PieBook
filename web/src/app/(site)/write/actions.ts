@@ -38,8 +38,8 @@ export async function submitColumn(_: WriteState, form: FormData): Promise<Write
   await createAdminClient()?.rpc("record_column_check", { p_column: id, p_note: await checkColumnNumbers(url, figure) });
 
   revalidatePath("/moderate/columns");
-  revalidatePath("/account");
+  revalidatePath("/account/work");
   // The edit page stops existing once the column is back with the moderators.
-  if (fixing) redirect("/account");
+  if (fixing) redirect("/account/work?resubmitted=1");
   return { sent: true };
 }

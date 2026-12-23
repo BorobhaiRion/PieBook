@@ -25,7 +25,7 @@ export default async function WeatherToday() {
           {mine ? <NextDays city={mine} /> : <Extremes weather={weather} />}
           <p className="mt-5 flex flex-wrap gap-x-6 gap-y-2">
             <Link href="/weather" className="link">Seven days for each city</Link>
-            {!mine && <Link href={user ? "/account#city" : "/login?next=/account"} className="link">{user ? "Choose your city" : "Sign in to choose your city"}</Link>}
+            {!mine && <Link href={user ? "/account/settings#city" : "/login?next=/account/settings"} className="link">{user ? "Choose your city" : "Sign in to choose your city"}</Link>}
           </p>
         </div>
         <CityRanges weather={weather} mine={mine?.slug} />

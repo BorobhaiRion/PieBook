@@ -26,7 +26,7 @@ export default function WriteForm({ columnId, draft = EMPTY }: { columnId?: numb
       <div className="panel max-w-xl">
         <h2 className="text-2xl font-bold">Sent to the moderators</h2>
         <p className="mt-2 text-muted">Your column appears when a moderator approves it. If something needs fixing, you will see their feedback in your account.</p>
-        <Link href="/account" className="btn mt-5">Your columns</Link>
+        <Link href="/account/work" className="btn mt-5">Your columns</Link>
       </div>
     );
   }

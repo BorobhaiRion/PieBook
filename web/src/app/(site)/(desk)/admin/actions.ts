@@ -26,24 +26,21 @@ export async function reviewApplication(form: FormData) {
   revalidatePath("/admin");
 }
 
-export async function setRole(form: FormData) {
+export async function setRole(target: string, role: string): Promise<{ error?: string }> {
   await requireAdmin();
-  const target = String(form.get("user_id") ?? "");
-  const role = String(form.get("role") ?? "");
-  if (!ROLES.includes(role as (typeof ROLES)[number])) throw new Error("Bad role");
-
-  const supabase = await createClient();
-  const { error } = await supabase.rpc("set_user_role", { target, new_role: role });
-  if (error) throw new Error(error.message);
+  if (!ROLES.includes(role as (typeof ROLES)[number])) return { error: "Choose a role from the list." };
+  const { error } = await (await createClient()).rpc("set_user_role", { target: String(target), new_role: role });
+  if (error) return { error: error.message };
   revalidatePath("/admin");
+  return {};
 }
 
-export async function setColumnist(form: FormData) {
+export async function setColumnist(target: string, on: boolean): Promise<{ error?: string }> {
   await requireAdmin();
-  const supabase = await createClient();
-  const { error } = await supabase.rpc("set_columnist", { p_user: String(form.get("user_id") ?? ""), p_on: form.get("on") === "1" });
-  if (error) throw new Error(error.message);
+  const { error } = await (await createClient()).rpc("set_columnist", { p_user: String(target), p_on: on === true });
+  if (error) return { error: error.message };
   revalidatePath("/admin");
+  return {};
 }
 
 export async function saveAiPage(_: { error?: string; message?: string }, form: FormData): Promise<{ error?: string; message?: string }> {

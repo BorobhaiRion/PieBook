@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import ConfirmButton from "@/components/ConfirmButton";
 import { reviewStory, type ReviewState } from "./actions";
 
 const LABEL = { publish: "Approve and publish", changes: "Send back with feedback", reject: "Reject" };
@@ -33,12 +34,18 @@ export default function ReviewForm({ kind = "story", id, revision, decisions, la
       </label>
       {state.error && <p role="alert" className="text-sm text-red-700">{state.error}</p>}
       <div className="flex flex-wrap gap-3">
-        {decisions.map((d) => (
-          <button key={d} name="decision" value={d} disabled={pending || (d !== "publish" && feedback.trim().length < 10)}
-            className={d === "publish" ? "btn" : `btn-quiet disabled:opacity-50 ${d === "reject" ? "text-red-800" : ""}`}>
-            {labels?.[d] ?? LABEL[d]}
-          </button>
-        ))}
+        {decisions.map((d) => {
+          const label = labels?.[d] ?? LABEL[d];
+          const disabled = pending || (d !== "publish" && feedback.trim().length < 10);
+          return d === "reject" ? (
+            <ConfirmButton key={d} name="decision" value={d} disabled={disabled} danger className="btn-danger-quiet"
+              title={label === LABEL.reject ? `Reject this ${kind}?` : `${label}?`} body={`This can't be undone. The writer sees your feedback, but can't resubmit this ${kind}.${decisions.includes("changes") ? " To let them fix it, go back and ask for changes instead." : ""}`} confirm={label}>
+              {label}
+            </ConfirmButton>
+          ) : (
+            <button key={d} name="decision" value={d} disabled={disabled} className={d === "publish" ? "btn" : "btn-quiet"}>{label}</button>
+          );
+        })}
       </div>
     </form>
   );
