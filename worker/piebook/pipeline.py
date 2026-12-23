@@ -1,4 +1,4 @@
-"""One worker run: fix sent-back stories, then headlines (every 6 hours) and new stories (every 24 hours)."""
+"""One worker run: fix sent-back stories, then headlines (every 6 hours) and new stories (once a day)."""
 from collections import Counter
 from datetime import datetime, timedelta, timezone
 
@@ -7,7 +7,9 @@ from .ai import AiUnavailable
 from .http import HttpError
 
 # Stories stay on the site for 24 hours (0009_story_lifetime.sql), so new ones are needed daily.
-STORY_INTERVAL = timedelta(hours=24)
+# A new day starts at midnight UTC, 6 am in Bangladesh. GitHub often starts the worker hours late, so a fixed time
+# of day keeps the runs from slipping later and later, and leaves the morning to approve what came in.
+STORY_HOUR = 0
 # Older articles were already read last time. Asking the AI about them again wastes tokens.
 ARTICLE_AGE = timedelta(hours=36)
 HEADLINE_INTERVAL = timedelta(hours=6)
@@ -21,10 +23,24 @@ OUTAGES_ALLOWED = 8
 ARTICLES_PER_RUN = 25
 
 
-def due(db, kind: str, interval: timedelta, now: datetime) -> bool:
+def _last_good_run(db, kind: str) -> datetime | None:
     last = db.select("pipeline_runs", select="started_at", kind=f"eq.{kind}", ok="is.true",
                      order="started_at.desc", limit=1)
-    return not last or now - datetime.fromisoformat(last[0]["started_at"].replace("Z", "+00:00")) >= interval - SLACK
+    return datetime.fromisoformat(last[0]["started_at"].replace("Z", "+00:00")) if last else None
+
+
+def due(db, kind: str, interval: timedelta, now: datetime) -> bool:
+    last = _last_good_run(db, kind)
+    return not last or now - last >= interval - SLACK
+
+
+def stories_due(db, now: datetime) -> bool:
+    """Once a day, on the first run after STORY_HOUR."""
+    start = now.replace(hour=STORY_HOUR, minute=0, second=0, microsecond=0)
+    if start > now:
+        start -= timedelta(days=1)
+    last = _last_good_run(db, "stories")
+    return not last or last < start
 
 
 def _record(db, kind: str, work) -> dict:

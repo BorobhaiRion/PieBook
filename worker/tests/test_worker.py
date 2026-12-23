@@ -596,19 +596,28 @@ class ClubFootball(unittest.TestCase):
 
 
 class Schedule(unittest.TestCase):
-    def test_every_24_hours_with_slack_for_schedule_drift(self):
+    class Db:
+        def __init__(self, last):
+            self.last = last
+
+        def select(self, *_, **__):
+            return [{"started_at": self.last.isoformat()}] if self.last else []
+
+    def test_headlines_every_6_hours_with_slack_for_schedule_drift(self):
         now = datetime(2026, 1, 10, tzinfo=timezone.utc)
+        for hours, expected in ((None, True), (3, False), (5, False), (5.75, True), (9, True)):
+            db = self.Db(now - timedelta(hours=hours) if hours else None)
+            self.assertEqual(pipeline.due(db, "headlines", pipeline.HEADLINE_INTERVAL, now), expected, hours)
 
-        class Db:
-            hours = None
-
-            def select(self, *_, **__):
-                return [] if self.hours is None else [{"started_at": (now - timedelta(hours=self.hours)).isoformat()}]
-
-        db = Db()
-        for hours, expected in ((None, True), (6, False), (23, False), (23.75, True), (30, True)):
-            db.hours = hours
-            self.assertEqual(pipeline.due(db, "stories", pipeline.STORY_INTERVAL, now), expected, hours)
+    def test_stories_once_a_day_on_the_first_run_after_the_hour(self):
+        at = lambda day, hour, minute=0: datetime(2026, 12, day, hour, minute, tzinfo=timezone.utc)
+        for last, now, expected in ((None, at(24, 3), True),
+                                    (at(23, 6, 25), at(23, 23, 59), False),  # already today
+                                    (at(23, 6, 25), at(24, 0, 17), True),  # a new day, though under 24 hours
+                                    (at(23, 23, 50), at(24, 5), True),
+                                    (at(24, 0, 0), at(24, 0, 17), False), (at(24, 5, 40), at(24, 11), False),
+                                    (at(24, 5, 40), at(25, 2), True)):  # a late day doesn't make the next one late
+            self.assertEqual(pipeline.stories_due(self.Db(last), now), expected, (last, now))
 
 
 if __name__ == "__main__":

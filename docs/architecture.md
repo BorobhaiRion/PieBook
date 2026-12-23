@@ -118,7 +118,7 @@ If it fails, it tries once more the next day and then says why. An outage of the
 - An ended story is **hidden, not deleted**. Its record stays, so the AI doesn't report the same link again, and staff can still look it up.
 - The database's own access rule does this (`0009_story_lifetime.sql`), so the website, app, search, RSS and API all follow it to the minute, with no scheduled job. Shared card pictures can stay cached for a day longer.
 
-To change the times, edit `top_story_ids()`, `is_live()` and the "live stories readable" policy in a new migration, and keep `STORY_INTERVAL` in `worker/piebook/pipeline.py` no longer than the time a story stays.
+To change the times, edit `top_story_ids()`, `is_live()` and the "live stories readable" policy in a new migration, and keep them at least as long as the day between two story runs. New stories are collected once a day, on the first run after `STORY_HOUR` in `worker/piebook/pipeline.py`: midnight UTC, 6 am in Bangladesh. GitHub often starts the hourly worker only every 5 or 6 hours.
 
 ## The front page
 

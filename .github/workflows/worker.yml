@@ -1,14 +1,15 @@
 name: News worker
 
 # Runs every hour to fix stories that moderators sent back to the AI. The worker itself
-# decides when headlines (6 hours) and new stories (24 hours) are due.
+# decides when headlines (every 6 hours) and new stories (once a day, from midnight UTC) are due.
+# GitHub often skips runs: expect one about every 5 or 6 hours.
 on:
   schedule:
     - cron: "17 * * * *"
   workflow_dispatch:
     inputs:
       force:
-        description: Look for new stories now, even if 24 hours have not passed
+        description: Look for new stories now, even if today's have already been collected
         type: boolean
         default: false
 

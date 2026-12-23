@@ -17,7 +17,7 @@
 - **Nine sections**, a forecasts page, search, RSS and link previews.
 - **Story pages** with the figure, its data as a table, the source, and who checked it.
 - **Share cards:** every story figure becomes a picture for Instagram, X and Facebook. Posted links show the figure too.
-- **AI reporter** that looks for new stories every 24 hours and refreshes headlines every 6 hours.
+- **AI reporter** that looks for new stories once a day, from 6 am Bangladesh time, and refreshes headlines every 6 hours.
 - **Thirteen kinds of figure:** line, area, column, bar, stacked, before and after, pie, scatter, heatmap, histogram, timeline, forecast and huge gaps. "Best fit" picks one from the data.
 - **Reporter tools:** live figure preview and a check against the source.
 - **New numbers against their history:** this November beside every November since 1940, or this year's months beside the last three years.
