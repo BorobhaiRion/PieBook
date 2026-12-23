@@ -24,13 +24,28 @@ export default async function WeatherToday() {
   );
 }
 
+const rainWords = (rain: number) => (rain ? `about ${rain} mm of rain or snow` : "little or no rain");
+
+/** One line near the top of the front page, because the full block stands far down. */
+export async function WeatherLine() {
+  await connection();
+  const city = (await getWeather().catch(() => null))?.cities.find((c) => c.slug === HOME);
+  if (!city) return null;
+  return (
+    <p className="flex flex-wrap items-center gap-x-4 border-t border-rule pt-2 text-sm">
+      <span><b className="font-semibold">{cityOf(HOME)!.name}, next 24 hours:</b> {degrees(city.low)} to {degrees(city.high)}, {rainWords(city.rain)}</span>
+      <Link href="/weather" className="link inline-flex min-h-10 items-center">Weather in 20 cities</Link>
+    </p>
+  );
+}
+
 function Home({ weather }: { weather: Weather }) {
   const city = weather.cities.find((c) => c.slug === HOME);
   if (!city) return null;
   return (
     <>
       <p className="mt-4 text-neutral-700">
-        In {cityOf(HOME)!.name}, expect {degrees(city.low)} to {degrees(city.high)}{city.rain ? ` and about ${city.rain} mm of rain or snow` : " and little or no rain"}.
+        In {cityOf(HOME)!.name}, expect {degrees(city.low)} to {degrees(city.high)} and {rainWords(city.rain)}.
       </p>
       <h4 className="mt-6 text-sm font-semibold">The next days in {cityOf(HOME)!.name}</h4>
       <ul className="mt-2 text-sm tabular-nums">

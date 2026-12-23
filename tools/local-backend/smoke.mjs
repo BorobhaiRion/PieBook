@@ -79,7 +79,7 @@ try {
   }
   check((await fetch(`${SITE}/figure/1/huge-0.svg`)).status === 404 && (await fetch(`${SITE}/figure/999/card-0.svg`)).status === 404, "unknown figures are refused");
   const front = await (await fetch(SITE)).text();
-  check(front.includes("Weather today") && front.includes("in the next 24 hours"), "the front page has the weather");
+  check(front.includes("Weather today") && front.includes("Weather in 20 cities") && front.includes("in the next 24 hours"), "the front page has the weather");
   check(asked <= 40 && /^PieBook\/1\.0 https:\/\//.test(agent), `the forecast is kept, not asked for on every visit (${asked} requests)`);
   check(!front.includes("lighthouses") && front.includes("umbrellas"), "the front page has the column but not the ended story");
   check(!(await (await fetch(`${SITE}/columns/1`)).text()).includes("<script>alert(1)"), "a column can't run code");

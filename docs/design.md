@@ -78,7 +78,7 @@ Left out on purpose: maps (they need outside files, which stories may not load),
 
 ## Finding your way
 
-- **The day in numbers comes first:** up to four large numbers from four sections. A number only appears when its headline has it and its figure proves it (`key-number.ts`). On phones the strip swipes.
+- **The day in numbers comes first:** up to four large numbers from four sections. A number only appears when its headline has it and its figure proves it (`key-number.ts`). Its label never drops "to" or "by": falling to 3.7% is not falling by 3.7%. One line of weather stands below. On phones the strip swipes.
 - **The lead earns its place.** A story with 3 votes or more leads. Otherwise the richest figure of the newest half day does, never one with two values, and a sports match only when nothing else can (`front.ts`).
 - **No story appears twice** in the page's lists. The number strip points to stories further down.
 - **Weather is a comparison:** cities on one temperature scale, warmest first, Dhaka in full colour. No weather icons.

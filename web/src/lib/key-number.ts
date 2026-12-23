@@ -13,10 +13,13 @@ type Row = { x: string; y: number; series?: string; type?: string };
 const reported = (figure: Story["figure"]) =>
   ((figure?.data ?? []) as Row[]).filter((r) => r.type !== "Projected" && typeof r.y === "number" && r.x !== undefined);
 
-/** The headline without its number: "EU inflation falls". Whole, when it makes no sense without: "Hack exposes 30,000 people". */
+/**
+ * The headline without its number, where nothing is lost: "Ukraine had the most deaths in November 2026", from "..., at 4,696".
+ * Otherwise the whole headline. "3.7%" over "EU inflation falls" would say it fell by that much, when it fell to it.
+ */
 function without(title: string, from: number, to: number): string {
   const before = title.slice(0, from).trim(), after = title.slice(to).trim();
-  const trimmed = before.replace(/[\s,:;(]*(?:\b(?:at|to|by|with|of|reaching|magnitude)\b[\s,:;(]*)*$/i, "");
+  const trimmed = before.replace(/\s*[,:;(]\s*(?:at|magnitude)?\s*$/i, "");
   const label = !before ? after : trimmed !== before && trimmed.split(/\s+/).length >= 2 ? trimmed : title;
   return label && label[0].toUpperCase() + label.slice(1);
 }

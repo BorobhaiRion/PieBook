@@ -63,13 +63,15 @@ test("a headline's number is shown large only when the figure has it", () => {
   };
   const places = "Ukraine, 5.19\nSyria, 5.01\nSudan, 2.93", months = "2026-08, 3\n2026-09, 3.2\n2026-10, 4\n2026-11, 3.7";
   assert.deepEqual(told("More refugees come from Ukraine than from any other country: 5.19 million in mid-2026", "bar", places), ["5.19 million", "More refugees come from Ukraine than from any other country", "just ahead of Syria, 5.01"]);
-  assert.deepEqual(told("EU inflation falls to 3.7% in November 2026", "line", months), ["3.7%", "EU inflation falls", "down from 4, in October 2026"]);
+  assert.deepEqual(told("EU inflation falls to 3.7% in November 2026", "line", months), ["3.7%", "EU inflation falls to 3.7% in November 2026", "down from 4, in October 2026"]);
   assert.deepEqual(told("Ukraine had the most deaths in November 2026, at 4,696", "bar", "Ukraine, 4696\nYemen, 865\nPakistan, 665"), ["4,696", "Ukraine had the most deaths in November 2026", "5.4 times the next highest: Yemen, 865"]);
   assert.deepEqual(told("48% of Americans strongly oppose AI data centers", "bar", "Oppose, 48\nSupport, 7")?.slice(0, 2), ["48%", "Of Americans strongly oppose AI data centers"]);
   assert.equal(told("Deaths were 3.0% above normal in 2026", "bar", "A, 3\nB, 2\nC, 1")![1], "Deaths were 3.0% above normal in 2026", "the whole headline, where it needs its number");
   assert.equal(told("Storm brings a 21.19\u2011metre wave", "bar", "A, 156\nB, 121.7"), null, "not in the figure");
   assert.equal(told("India win by 9 wickets", "line", "1, 4\n2, 9\n3, 15\n4, 20"), null, "a chance match in the middle of a line");
   assert.equal(told("Prices rise in 2026", "line", "2024, 1\n2025, 2\n2026, 2026\n2027, 9"), null, "a year is no amount");
+  for (const title of ["Donations jump to 3", "Prices fall by 3", "Index slips with 3", "Unemployment holds at 3"]) assert.equal(told(title, "bar", "A, 3\nB, 2\nC, 1")![1], title, "to, by, with and at change what the number means");
+  assert.equal(told("Strongest earthquake of November 2026: magnitude 7.4 near Attu", "bar", "Attu, 7.4\nPeru, 6.8\nFiji, 6")![1], "Strongest earthquake of November 2026");
   assert.equal(told("G7 donations jump to $11\u202fmillion", "column", "Before, 2.1\nNow, 11")![0], "$11 million");
 });
 

@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { LeadStory, SectionHeading, StoryCard, StoryLine } from "@/components/StoryCard";
 import NumberStrip from "@/components/NumberStrip";
 import Quiz from "@/components/Quiz";
-import WeatherToday from "@/components/WeatherToday";
+import WeatherToday, { WeatherLine } from "@/components/WeatherToday";
 import TopNews from "@/components/TopNews";
 import { ColumnCard } from "@/components/ColumnCard";
 import { listColumns } from "@/lib/columns";
@@ -48,7 +48,11 @@ async function Front() {
         <p className="border-l-4 border-neutral-400 bg-wash px-4 py-3 text-sm">Today&apos;s figures are on their way. Until they are checked, these are the newest ones.</p>
       )}
 
-      <NumberStrip stories={stories} leadId={lead?.id} title={live.length ? "Today in numbers" : "In numbers"} />
+      <div className="flex flex-col gap-5">
+        <NumberStrip stories={stories} leadId={lead?.id} title={live.length ? "Today in numbers" : "In numbers"} />
+        {/* Keeps its height while loading, so the lead doesn't jump. */}
+        <Suspense fallback={<div className="h-12" />}><WeatherLine /></Suspense>
+      </div>
 
       {lead ? (
         <div className={`grid gap-10 ${rail ? "lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_22rem]" : ""}`}>
