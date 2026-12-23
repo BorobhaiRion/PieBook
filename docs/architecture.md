@@ -20,7 +20,7 @@
 | `web/src/app/api`, `embed` | Public JSON and single figures, used by the mobile app |
 | `web/src/app/figure`, `card` | Figures drawn as pictures: for pages, and to share |
 | `web/src/lib` | Logic: `front.ts` layout, `figure.ts` data to figure, `verify.ts` source check, `stories.ts` and `columns.ts` reading, `draw.ts` figures as pictures |
-| `worker/piebook` | `feeds` headlines, `official`, `opendata`, `worldbank` and `stats` official data, `analyze` AI steps, including fixing sent-back stories, `pipeline` order of work |
+| `worker/piebook` | `feeds` headlines, `official`, `opendata`, `worldbank` and `stats` official data, `analyze` AI steps, including fixing sent-back stories, `creative` answers to moderators' questions, `pipeline` order of work |
 | `supabase/migrations` | Tables, security rules and the functions that publish. **The rules live here** |
 | `mobile/src` | The app's screens. Figures are the website's `/embed` pages, so they always match |
 | `shared` | Example figures that both `figure.ts` and `figure.py` must reproduce |
@@ -99,12 +99,17 @@ A moderator or admin books a question at `/moderate/prompts`. The database allow
 
 On its day, `worker/piebook/creative.py` answers it after the daily news is done:
 
-1. **Plan.** The main model decides the measure, what it means for each item, and what to search for.
-2. **Search.** Up to 2 Wikipedia lookups and 2 web searches look for pages that cover everything, then up to 5 more look for single items that are still missing. Its answers are capped so it can't open pages, because browsing by itself used over 200,000 tokens for one question in testing. After 40,000 tokens on one question, only Wikipedia is searched, which costs nothing.
-3. **Read.** The worker opens the pages itself, reliable sites first, and keeps the sentences with numbers about the subject. The search model picks facts from them.
-4. **Prove.** A fact counts only if its sentence is on that page, word for word, with the number in it.
-5. **Build.** The main model picks the facts that answer the question and makes the figure. It needs at least 3, and any number that isn't a proven fact is refused.
-6. **Check, then moderate.** Moderators see each number with its sentence and link. They can't approve their own prompts; admins can.
+1. **Plan.** The main model decides the measure, what it means for each item, whether it is a ranking, and where to look.
+2. **Free sources first.** Questions about countries go to Our World in Data's search, which gives exact numbers without any AI; closed licences are refused. Everything else starts at Wikipedia. One good table often answers the whole question.
+3. **Read.** The worker opens the pages itself. For a table, the AI only says which columns hold the names and the values, and code reads every row. For sentences, the AI picks facts with their exact words. Reading uses the search model's own allowance, and the main model when that is used up.
+4. **Prove.** A fact counts only if its words are on that page, with the number in them and about the same thing. Footnote marks and dates don't count as numbers.
+5. **Search the web last.** Only for items still missing. Groq's search can't be relied on: some searches make it answer "Internal Server Error" every time, and one used 106,000 tokens, half a day's allowance. So its answers are capped, and when it fails the research goes on with Wikipedia.
+6. **Build.** The main model chooses the facts and writes the words. Code copies the values, so they can't be mistyped or swapped. It refuses a ranking that skips anyone above its last row, and any number that isn't in the facts. The AI then gets one more try, with the reason.
+7. **Check, then moderate.** Moderators see each number with its sentence and link. They can't approve their own prompts; admins can.
+
+A question now takes about 5,000 to 10,000 tokens and under a minute of work, plus waiting when a free service asks for it. **Guess lists are the main danger:** asked for the five deadliest animals, the AI first looked up five it thought of and missed the real fifth. That is why rankings come from whole tables.
+
+Considered and left out: Wikidata, UN SDG, DBnomics and Data Commons (wrong, old or missing numbers, or a key needed); Exa and Linkup (their terms bar publishing what they find); Brave and Mojeek (need a payment card). Tavily is the first choice if web search is ever needed more: 1,000 searches a month, no card, and it stops at the limit. Ask them first whether a public site counts as "internal business purposes".
 
 If it fails, it tries once more the next day and then says why. An outage of the AI service doesn't count as a try: the worker asks again about every 6 hours, for up to two days. Only `https` pages on the open internet are read, and every redirect is checked again. Creative work has its own token count, so it can't use up the news budget.
 

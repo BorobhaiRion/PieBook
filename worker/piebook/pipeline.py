@@ -114,7 +114,7 @@ def _outages(db, prompt_id: int) -> list[datetime]:
 
 def run_creative(db, ai, force=False) -> dict | None:
     """Answers today's creative prompt. None when there isn't one, or when it is too soon after an outage."""
-    waiting = db.rpc("next_creative_prompt") if ai.configured and ai.search_model else []
+    waiting = db.rpc("next_creative_prompt") if ai.configured else []
     if not waiting:
         return None
     prompt = waiting[0]

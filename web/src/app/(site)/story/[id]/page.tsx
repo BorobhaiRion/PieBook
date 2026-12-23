@@ -45,7 +45,7 @@ const CHECKS = {
 };
 
 const CREATIVE_CHECK =
-  "Our AI reporter searched the web to answer the question. Each number had to come with the sentence it was read in, and that sentence had to be on the page. A moderator then approved the figure.";
+  "Our AI reporter researched the question. Each number had to be on the page it names, in a sentence or table about the same thing, or come straight from an open dataset. A moderator then approved the figure.";
 
 export default function StoryPage({ params }: PageProps<"/story/[id]">) {
   return (

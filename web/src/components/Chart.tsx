@@ -2,6 +2,7 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { chartTheme, fitHeight, legendColumns } from "@/lib/chart-theme";
+import { withLook } from "@/lib/figure-look";
 import { readableSpec } from "@/lib/figure-text";
 import type { Figure } from "@/lib/types";
 
@@ -40,7 +41,7 @@ export default function Chart({ figure, height: maxHeight = 240, exact, label, o
             height,
             autosize: { type: "fit", contains: "padding" },
             background: "transparent",
-            ...readableSpec(figure),
+            ...withLook(readableSpec(figure), figure, { width: el.clientWidth, title: label }),
             data: { values: figure.data },
           } as never,
           { actions: false, renderer: "svg", config: chartTheme(getComputedStyle(el).fontFamily, legendColumns(figure.data, el.clientWidth)) as never },
@@ -68,7 +69,7 @@ export default function Chart({ figure, height: maxHeight = 240, exact, label, o
       watcher.disconnect();
       view?.finalize();
     };
-  }, [figure, height]);
+  }, [figure, height, label]);
 
   if (error) return <p className="text-sm text-red-700">This figure couldn&apos;t be drawn. The data is still in the table.</p>;
   return <div ref={ref} role="img" aria-label={`Figure: ${label}`} className={`w-full ${drawn ? "" : "bg-wash"}`} style={{ minHeight: height }} />;

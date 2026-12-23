@@ -17,7 +17,7 @@ const SECTIONS: [string, string[]][] = [
     "Official statistics from Eurostat, the European Central Bank, the US Geological Survey, Our World in Data, the World Bank, UNHCR, the US Treasury and other open data services are read directly from the publisher.",
   ]],
   ["What Creative stories are", [
-    "Our moderators sometimes ask the AI a question, such as which animals kill the most people. It searches the web, and the story shows the question and the page behind every number. Each number must come with the sentence it was read in, and we check that the sentence really is on that page.",
+    "Our moderators sometimes ask the AI a question, such as which animals kill the most people. It looks in Wikipedia, open data and the web, and the story shows the question and the page behind every number. Each number must come with the sentence it was read in, and we check that the sentence really is on that page.",
   ]],
   ["How long stories stay", [
     "A story stays in the news for 24 hours after it is approved. The three with the most upvotes can stay for up to 7 days, as long as they keep their place. After that it moves to the archive, where you can still read it but no longer vote on it. Its numbers are not updated there.",

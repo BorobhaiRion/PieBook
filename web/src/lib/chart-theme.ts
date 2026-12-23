@@ -16,13 +16,15 @@ export function legendColumns(data: Figure["data"], width: number): number {
 export const chartTheme = (font: string, columns = 4) => ({
   font,
   view: { stroke: null },
+  // Gaps of about half a bar.
+  scale: { barBandPaddingInner: 0.34, barBandPaddingOuter: 0.17 },
   axis: {
     labelColor: MUTED, titleColor: MUTED, labelFontSize: 12, titleFontSize: 12, titleFontWeight: 500,
     domainColor: "#b8b8b8", tickColor: "#b8b8b8", gridColor: "#e7e7e7", labelPadding: 6, labelSeparation: 10,
   },
   axisQuantitative: { domain: false, ticks: false, tickCount: 5 },
   axisBand: { grid: false, ticks: false },
-  axisPoint: { grid: false },
+  axisPoint: { grid: false, ticks: false },
   axisTemporal: { grid: true, tickCount: 6, labelOverlap: true },
   axisX: { labelAngle: 0 },
   axisY: { labelLimit: 200 },
@@ -31,7 +33,6 @@ export const chartTheme = (font: string, columns = 4) => ({
   mark: { color: SERIES[0] },
   line: { strokeWidth: 2.25, strokeCap: "round", strokeJoin: "round" },
   point: { size: 36, filled: true, opacity: 1 },
-  bar: { cornerRadiusEnd: 3 },
   rect: { stroke: "#ffffff", strokeWidth: 2 },
   arc: { stroke: "#ffffff", strokeWidth: 2 },
   text: { color: "#191919", fontSize: 12 },

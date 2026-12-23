@@ -138,7 +138,87 @@ class Creative(unittest.TestCase):
         page = "Worldwide, rabies causes an estimated\u00a059 000 deaths each year.\nSnakes kill 100,000 and mosquitoes 1.4 million people."
         good = [self.fact(), self.fact(label="Mosquitoes", value=1400000, quote="mosquitoes 1.4 million people")]
         bad = [self.fact(value=61651610), self.fact(quote="rabies causes about 59,000 deaths"), self.fact(value="59000"), {"label": "x"}, "text"]
-        self.assertEqual([f["value"] for f in creative.proven_facts({"facts": good + bad}, "https://who.int/r", page)], [59000, 1400000])
+        # The plan says that dogs kill through rabies, which the sentence names.
+        plan = [{"name": "Dogs", "means": "people who die of rabies"}]
+        self.assertEqual([f["value"] for f in creative.proven_facts({"facts": good + bad}, "https://who.int/r", page, plan)], [59000, 1400000])
+        self.assertEqual([f["value"] for f in creative.proven_facts({"facts": good}, "https://who.int/r", page)], [1400000], "a number about something else")
+
+    def test_footnotes_dates_and_other_rows_are_not_the_answer(self):
+        page = "Deaths per year\n| Animal | Humans killed\n| Snake[12] | 100 (2019)\n| Dog[3] | 59,000 (2021)\nMosquitoes are the deadliest. They kill 760,000 people a year."
+        fact = lambda value, label="Snakes", quote="| Snake[12] | 100 (2019)", year="2019": {"label": label, "value": value, "quote": quote, "year": year}
+        seen = lambda *facts: [(f["label"], f["value"]) for f in creative.proven_facts({"facts": list(facts)}, "https://x.org/", page)]
+        self.assertEqual(seen(fact(100), fact(12), fact(2019), fact(100, "Humans")), [("Snakes", 100)])
+        self.assertEqual(seen(fact(760000, "Mosquitoes", "They kill 760,000 people a year.", "")), [("Mosquitoes", 760000)])
+        [snake] = creative.proven_facts({"facts": [fact(100)]}, "https://x.org/", page)
+        self.assertEqual(snake["table"], "Deaths per year | Animal | Humans killed")
+        self.assertIn("Table: Deaths per year", creative.facts_text([snake]))
+        columns = "| Year | Dogs | Snakes\n| 2024 | 59 | 100"
+        self.assertEqual(len(creative.proven_facts({"facts": [fact(100, "Snakes", "| 2024 | 59 | 100", "2024")]}, "https://x.org/", columns)), 1, "a column can name it")
+
+    TABLE = ("Humans killed per year, according to different sources\n| Animal | Source | |\n| Animal | CNET[2] | BBC[4]\n| Snakes | 50,000 | 60,000\n| Mosquitoes[a] | 1,000,000 | 725,000–1,000,000\n"
+             "| Dogs[b] | 25,000 |\n| Snails | 20,000+ | \n| Total | 9,000,000 | 1\n| Lions | | 22+\nOther text.")
+
+    def test_every_row_of_a_ranking_is_read_by_code(self):
+        tables = creative.best_tables(self.TABLE, {"humans", "killed", "animal"})
+        read = lambda rank="highest", **pick: creative.table_facts({"tables": [{"table": 1, "names": 1, "values": 2, "unit": "deaths per year", **pick}]}, tables, "https://x.org/", rank)
+        self.assertEqual([(f["label"], f["value"]) for f in read()], [("Mosquitoes", 1000000), ("Snakes", 50000), ("Dogs", 25000), ("Snails", 20000)], "no totals, no gaps, no footnotes")
+        self.assertEqual([f["label"] for f in read("lowest")][0], "Snails")
+        self.assertEqual([f["value"] for f in read(values=3)], [725000, 60000, 22])
+        self.assertEqual(read()[0]["table"], "Humans killed per year, according to different sources: Source CNET")
+        for wrong in ({"table": 9}, {"table": 0}, {"values": 1}, {"values": 7}, {"names": 0}, {"names": "x"}):
+            self.assertEqual(read(**wrong), [], wrong)
+        self.assertEqual([creative._amount(c) for c in ("828 m (2,717 ft)", "$713.2 billion", "−4.5", "n/a", "B52", "")], [828, 713.2e9, -4.5, None, None, None])
+        self.assertTrue(creative.TOTALS.match("World (total)") and not creative.TOTALS.match("World Trade Center"))
+
+    def test_copied_rows_lead_back_to_their_table(self):
+        tables = creative.best_tables(self.TABLE, {"humans", "killed", "animal"})
+        copied = lambda *rows: {"facts": [{"label": "x", "value": v, "unit": "deaths", "quote": q} for v, q in rows]}
+        self.assertEqual(creative.pointed_at(copied((50000, "Snakes | 50,000"), (1000000, "Mosquitoes[a] | 1,000,000")), tables), {"table": 1, "names": 1, "values": 2, "unit": "deaths", "year": None})
+        self.assertIsNone(creative.pointed_at(copied((50000, "Snakes | 50,000")), tables), "one row could be chance")
+        # Numbers taken from both sources: the BBC's column has gaps, so CNET's is read.
+        page = "Killed per year\n| Animal | CNET | BBC\n| Mosquitoes | 900 | 700\n| Humans | 400 |\n| Snakes | 50 | 50\n| Dogs | 25 | 25\n| Snails | 10 |"
+        tables = creative.best_tables(page, {"animal", "killed"})
+        mixed = copied((700, "Mosquitoes | 900 | 700"), (50, "Snakes | 50 | 50"), (25, "Dogs | 25 | 25"))
+        self.assertEqual(creative.pointed_at(mixed, tables)["values"], 2)
+        self.assertEqual([f["label"] for f in creative.table_facts({"tables": [creative.pointed_at(mixed, tables)]}, tables, "https://x.org/", "highest")], ["Mosquitoes", "Humans", "Snakes", "Dogs", "Snails"])
+        self.assertIsNone(creative.pointed_at({"facts": ["x", {"value": True, "quote": "Snakes | 50,000"}, {}]}, tables))
+
+    def test_a_ranking_may_not_skip_anyone_and_gets_a_second_try(self):
+        facts = creative.table_facts({"tables": [{"table": 1, "names": 1, "values": 2}]}, creative.best_tables(self.TABLE, {"humans", "killed"}), "https://x.org/", "highest")
+        answer = lambda *rows, title="Mosquitoes kill 1,000,000 people a year": {"figurable": True, "chart": "bar", "title": title, "summary": "A list compiled from several news sites.",
+                                                                                  "x_title": "Animal", "y_title": "Deaths per year", "rows": [{"x": facts[n - 1]["label"], "fact": n} for n in rows]}
+        self.assertEqual(len(creative.to_story(answer(1, 2, 3), facts, "highest")["figure"]["data"]), 3)
+        with self.assertRaisesRegex(ValueError, "left out Dogs"):
+            creative.to_story(answer(1, 2, 4), facts, "highest")
+
+        for replies, tries in (([answer(1, 2, 4), answer(1, 2, 3)], 2), ([answer(1, 2, 3, title="Mosquitoes kill most since 1987"), answer(1, 2, 3)], 2), ([answer(1, 2, 3)], 1)):
+            ai = mock.Mock()
+            ai.ask_json.side_effect = replies
+            with mock.patch.object(creative, "research", return_value=(facts, "deaths", "highest")):
+                self.assertEqual(len(creative.make(ai, "Which animals kill most?")["figure"]["data"]), 3)
+            self.assertEqual(ai.ask_json.call_count, tries)
+            self.assertEqual("last_problem" in json.loads(ai.ask_json.call_args.args[2]), tries == 2)
+        ai = mock.Mock()
+        ai.ask_json.side_effect = [answer(1, 2, 4)] * 2
+        with mock.patch.object(creative, "research", return_value=(facts, "deaths", "highest")):
+            story = creative.make(ai, "Which animals kill most?")
+        self.assertEqual([r["x"] for r in story["figure"]["data"]], ["Mosquitoes", "Snakes", "Dogs", "Snails"], "skipped twice, so code adds it")
+        self.assertIn("Dogs", [s["label"] for s in story["sources"]])
+        elsewhere = [*facts, self.fact(label="Dog bites", value=30000, quote="Dog bites kill 30,000", url="https://y.org/")]
+        other = {**answer(1, 2, 4), "rows": [*answer(1, 2, 4)["rows"], {"x": "Dogs", "fact": 5}]}
+        self.assertEqual(len(creative.to_story(other, elsewhere, "highest")["figure"]["data"]), 4, "shown with a number from another page")
+
+    def test_values_are_copied_from_the_facts_not_typed_by_the_model(self):
+        facts = [self.fact(), self.fact(label="Snakes", value=100000, quote="Snakes kill 100,000"), self.fact(label="Hippos", value=500, quote="Hippos kill 500")]
+        answer = {"figurable": True, "chart": "log", "title": "Snakes kill more people than dogs", "summary": "WHO estimates how many people animals kill each year.",
+                  "x_title": "Animal", "y_title": "Deaths per year", "rows": [{"x": "Hippos", "fact": 3}, {"x": "Dogs", "fact": 1, "y": 7}, {"x": "Snakes", "fact": 2}]}
+        story = creative.to_story(answer, facts)
+        self.assertEqual([(r["x"], r["y"]) for r in story["figure"]["data"]], [("Snakes", 100000), ("Dogs", 59000), ("Hippos", 500)], "and ranked")
+        story = creative.to_story({**answer, "title": "Snakes kill 100000 people in 2024", "summary": "They kill 100,000 people, or 12345.5 by another count.", "y_title": "deaths per year"}, facts)
+        self.assertEqual((story["title"], story["summary"]), ("Snakes kill 100,000 people in 2024", "They kill 100,000 people, or 12,345.5 by another count."))
+        self.assertIn("Deaths per year", json.dumps(story["figure"]["chart_spec"]))
+        with self.assertRaisesRegex(ValueError, "Snakes the number of Hippos"):
+            creative.to_story({**answer, "rows": [{"x": "Snakes", "fact": 3}, {"x": "Dogs", "fact": 1}, {"x": "Hippos", "fact": 2}]}, facts)
 
     def test_passages_keep_numbers_with_their_subject(self):
         page = "Cookies help us in 2026.\nMosquitoes are the deadliest. They kill 760,000 people a year. Buy our mug for 12 dollars.\n" + "Filler with 7 people here. " * 900
@@ -161,9 +241,11 @@ class Creative(unittest.TestCase):
 
     def test_searching_has_a_hard_limit(self):
         class Ai:
-            search_tokens = 0
+            search_tokens, search_model, broken = 0, "s", None
 
             def search(self, *_):
+                if self.broken:
+                    raise self.broken
                 return ["web"]
 
         ai, original = Ai(), creative.wikipedia
@@ -172,8 +254,34 @@ class Creative(unittest.TestCase):
             self.assertEqual(creative.find(ai, "q"), ["web"])
             ai.search_tokens = creative.SEARCH_TOKENS
             self.assertEqual(creative.find(ai, "q"), ["wikipedia"])
+            ai.search_tokens = 0
+            for ai.broken in (ai_module.HttpError(500, "Internal Server Error"), AiUnavailable("limit")):
+                self.assertEqual(creative.find(ai, "q"), ["wikipedia"], "a broken search doesn't end the research")
+            ai.broken, ai.search_model = None, ""
+            self.assertEqual(creative.find(ai, "q"), ["wikipedia"], "works without a search model")
         finally:
             creative.wikipedia = original
+
+    def test_country_numbers_come_straight_from_open_charts(self):
+        rows = [[f"Country {i}", f"C{i:02d}", "2024", str(i * 1000.4)] for i in range(1, 13)] + [["World", "OWID_WRL", "2024", "9e9"], ["Country 1", "C01", "2026", "5"], ["Country 2", "C02", "2020", "7"]]
+        tables = {"closed": ValueError("licence is not open"), "open": (["Entity", "Code", "Year", "Coffee (tonnes)"], rows, "Data: FAO.")}
+
+        def table(slug):
+            if isinstance(tables[slug], Exception):
+                raise tables[slug]
+            return tables[slug]
+
+        found = {"results": [{"slug": "closed", "title": "Closed"}, {"slug": "open", "title": "Coffee production"}]}
+        with mock.patch.object(creative, "request_json", return_value=found), mock.patch.object(official, "_owid_table", side_effect=table):
+            top = creative.chart_facts("coffee", ["Beans"], today=date(2026, 12, 23))
+            named = creative.chart_facts("coffee", ["country 3", "Country 1", "Country 2"], today=date(2026, 12, 23))
+            ranked = [creative.chart_facts("coffee", ["country 3", "Country 1", "Country 2"], rank, date(2026, 12, 23))[0]["label"] for rank in ("highest", "lowest")]
+        self.assertEqual(([f["label"] for f in top[:2]], len(top)), (["Country 12", "Country 11"], 10))
+        self.assertEqual((top[0]["value"], top[0]["year"], top[0]["unit"]), (12005, "2024", "Coffee (tonnes)"))
+        self.assertIn("12005", top[0]["quote"])
+        self.assertEqual(top[0]["table"], "Coffee production. Data: FAO.")
+        self.assertEqual({f["label"] for f in named}, {"Country 1", "Country 2", "Country 3"})
+        self.assertEqual(ranked, ["Country 12", "Country 1"], "a ranking goes by the numbers, whatever the plan expected")
 
     def test_never_reads_internal_addresses(self):
         for url in ("http://example.com/", "https://localhost/", "https://127.0.0.1/", "https://169.254.169.254/latest", "https://10.0.0.1/", "https://[::1]/",
@@ -183,6 +291,15 @@ class Creative(unittest.TestCase):
     def test_reads_text_from_html(self):
         html = "<nav>Menu</nav><script>var a = 1;</script><h1>Rabies</h1><p>Kills <b>59&nbsp;000</b> people.</p><table><tr>\n<td><p>Dogs</p></td>\n<td>5</td></tr></table>"
         self.assertEqual(web.html_to_text(html), "Rabies\nKills 59 000 people.\n| Dogs | 5")
+
+    def test_footnote_marks_are_left_out(self):
+        html = '<table><tr><td>Titanic</td><td><sup class="reference"><a>T</a></sup>$2,257<sup id="x" class="noprint reference">[<b>9</b>]</sup> or 10<sup>9</sup></td></tr></table>'
+        self.assertEqual(web.html_to_text(html), "| Titanic | $2,257 or 109")
+
+    def test_merged_cells_keep_their_columns(self):
+        html = ("<table><tr><th rowspan=2>Animal</th><th colspan=2>Source</th></tr><tr><th>CNET</th><th>BBC</th></tr>"
+                "<tr><td>Snake</td><td>50</td><td rowspan=2>60</td></tr><tr><td>Dog</td><td>25</td></tr><tr><td>Lion<td>1<td>2</table><p>After</p>")
+        self.assertEqual(web.html_to_text(html).split("\n"), ["| Animal | Source |", "| Animal | CNET | BBC", "| Snake | 50 | 60", "| Dog | 25 | 60", "| Lion | 1 | 2", "After"])
 
     def test_story_uses_only_the_chosen_facts(self):
         facts = [self.fact(), self.fact(label="Snakes", value=100000, quote="Snakes kill 100,000"), self.fact(label="Hippos", value=500, quote="Hippos kill 500"),
@@ -520,6 +637,19 @@ class Fetching(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "larger than"):
                 request(url, max_bytes=99)
             server.shutdown()
+
+    def test_waits_its_turn_when_wikipedia_is_busy(self):
+        busy, waits = web.HttpError(429, "too many requests", "7"), []
+        hits = {"query": {"search": [{"title": "List of tallest buildings"}]}}
+        with mock.patch.object(web.time, "sleep", waits.append):
+            with mock.patch.object(web, "request_json", side_effect=[busy, web.HttpError(429, "x"), hits]):
+                self.assertEqual(web.wikipedia("tall"), ["https://en.wikipedia.org/wiki/List_of_tallest_buildings"])
+            self.assertEqual(waits, [7, 10])
+            with mock.patch.object(web, "request_json", side_effect=busy) as ask:
+                self.assertEqual((web.wikipedia("tall"), ask.call_count), ([], web.BUSY_TRIES))
+            for problem in (web.HttpError(500, "x"), URLError("offline")):
+                with mock.patch.object(web, "request_json", side_effect=problem):
+                    self.assertEqual(web.wikipedia("tall"), [])
 
     def test_one_bad_link_only_skips_that_page(self):
         for url in ("https://example.com:abc/", "https://[broken/", "http://example.com/", "https://127.0.0.1/"):

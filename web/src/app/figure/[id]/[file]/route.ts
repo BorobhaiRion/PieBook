@@ -7,10 +7,11 @@ import { getTopNews } from "@/lib/headlines";
 export async function GET(_: Request, { params }: { params: Promise<{ id: string; file: string }> }) {
   const { id, file } = await params;
   const size = parseFrame(file);
-  const figure = size && (id === "news" ? (await getTopNews())?.figure : (await getDrawable(id))?.figure);
-  if (!figure) return new Response("Figure not found", { status: 404 });
+  const story = size && (id === "news" ? { title: "", figure: (await getTopNews())?.figure } : await getDrawable(id));
+  const figure = story?.figure;
+  if (!size || !figure) return new Response("Figure not found", { status: 404 });
 
-  return new Response(await drawForPage(figure, size.width, size.height), {
+  return new Response(await drawForPage(figure, size.width, size.height, story.title), {
     headers: {
       "content-type": "image/svg+xml; charset=utf-8",
       // A picture never needs to run or load anything, even when opened by itself.

@@ -8,6 +8,7 @@ import { arrangeFront } from "../src/lib/front.ts";
 import { columnBlocks, readingTime } from "../src/lib/column-text.ts";
 import { compactSvg, figureImages, parseFrame, pictureVersion, visibleOnly } from "../src/lib/figure-image.ts";
 import { safeNext } from "../src/lib/link.ts";
+import { namedRow, SOFT, STRONG, withLook } from "../src/lib/figure-look.ts";
 import { textWidth } from "../src/lib/text-width.ts";
 import { isReaderPage, visitSource } from "../src/lib/visit.ts";
 import type { Story } from "../src/lib/types.ts";
@@ -60,6 +61,40 @@ test("figures drop axis titles that repeat their labels, and write dates out", (
   assert.deepEqual([marks(10), marks(50)], [true, { opacity: 0, size: 250 }], "no dots on long lines");
   assert.ok(Math.abs(textWidth("Nueva Palestina, Mexico", 12) - 135) < 8 && textWidth("é", 10) === textWidth("e", 10));
   assert.equal(drawn("2024-Q1, 1\n2024-Q2, 2", "Quarter", "column").axis!.labelExpr, undefined);
+});
+
+test("the row a headline is about is found by name", () => {
+  const animals = ["Mosquitoes", "Human beings (homicide)", "Snakes", "Dogs"];
+  assert.equal(namedRow("Mosquitoes kill 760,000 people a year, ahead of snakes", animals), "Mosquitoes", "the first one named");
+  assert.equal(namedRow("A snake bite kills more often than thought", animals), "Snakes");
+  assert.equal(namedRow("Human beings come second", animals), "Human beings (homicide)");
+  assert.equal(namedRow("Hotdogs are popular", animals), null, "only whole words");
+  assert.equal(namedRow("Papua New Guinea leads", ["Guinea", "Papua New Guinea", "Fiji"]), "Papua New Guinea");
+  assert.equal(namedRow("Goals rise in 2026", ["2018", "2022", "2026"]), "2026");
+  assert.equal(namedRow("Spain beats Italy", ["Spain", "Italy"]), null, "nothing to pick from between two");
+  assert.equal(namedRow("C++ (and more) wins", ["C++", "Rust", "Go"]), "C++", "signs in a name are harmless");
+});
+
+test("bars print their values, leave room for them and pick out the headline's row", () => {
+  type Layer = { mark: { type: string }; encoding: Record<string, { axis?: unknown; scale?: { domain: number[] }; value?: string; condition?: { value: string } }> };
+  const draw = (chart: "bar" | "column" | "line" | "log" | "dumbbell", rows: string, title = "", width = 360) => {
+    const f = { id: 1, ...buildFigure(chart, parseRows(rows, chart), "Name", "Amount") };
+    const stored = JSON.stringify(f), look = withLook(readableSpec(f), f, { width, title }) as { layer?: Layer[] };
+    assert.equal(JSON.stringify(f), stored, "the stored figure is not changed");
+    return look;
+  };
+  const bars = draw("bar", "Spain, 40\nItaly, 30\nPeru, -12", "Italy catches up").layer!;
+  assert.deepEqual(bars.map((l) => l.mark.type), ["bar", "rule", "text"]);
+  assert.equal(bars[0].encoding.x.axis, null, "no axis to read from");
+  assert.ok(bars[0].encoding.x.scale!.domain[0] < -12 && bars[0].encoding.x.scale!.domain[1] > 40, "room for both ends");
+  assert.deepEqual([bars[0].encoding.color.condition!.value, bars[0].encoding.color.value], [STRONG, SOFT]);
+  assert.equal(draw("bar", "Spain, 40\nItaly, 30\nPeru, 12", "Prices rise").layer![0].encoding.color, undefined, "one colour when no row is named");
+  assert.equal(draw("bar", Array.from({ length: 16 }, (_, i) => `Place ${i}, ${i + 1}`).join("\n")).layer, undefined, "too many bars keep the axis");
+  assert.equal(draw("column", "2021, 1000000\n2022, 2000000\n2023, 3000000", "", 120).layer, undefined, "values that don't fit keep the axis");
+  assert.deepEqual(draw("column", "2021, 10\n2022, 20\n2023, 30").layer!.map((l) => l.mark.type), ["bar", "text"]);
+  assert.deepEqual(draw("line", "2020, 1\n2021, 2\n2022, 3\n2023, 2").layer!.map((l) => l.mark.type), ["line", "text", "point", "text"], "the newest value is marked");
+  assert.ok(draw("log", "Mosquito, 760000\nSnake, 100\nLion, 22").layer![0]);
+  assert.equal(draw("dumbbell", "A, 1, 2020\nA, 3, 2025\nB, 2, 2020\nB, 5, 2025").layer!.length, 3);
 });
 
 test("numbers in the headline need support", () => {

@@ -20,19 +20,20 @@ type Prompt = {
 
 const DAYS_SHOWN = 21;
 
-export default function PromptsPage() {
+export default function PromptsPage({ searchParams }: PageProps<"/moderate/prompts">) {
   if (!supabaseConfigured) return <NotConfigured what="Creative prompts" />;
   return (
     <>
       <h1 className="mb-6 text-4xl font-bold">Moderation</h1>
       <ModerationTabs here="prompts" />
-      <Suspense fallback={<p role="status" className="text-muted">Loading prompts…</p>}><Prompts /></Suspense>
+      <Suspense fallback={<p role="status" className="text-muted">Loading prompts…</p>}><Prompts searchParams={searchParams} /></Suspense>
     </>
   );
 }
 
-async function Prompts() {
+async function Prompts({ searchParams }: Pick<PageProps<"/moderate/prompts">, "searchParams">) {
   const user = await requireStaff();
+  const { again } = await searchParams;
   const supabase = await createClient();
   const [list, limit, coming] = await Promise.all([
     supabase.rpc("creative_prompt_list"),
@@ -52,14 +53,15 @@ async function Prompts() {
 
   return (
     <div className="flex flex-col gap-12">
-      <section>
+      <section id="ask">
         <h2 className="text-2xl font-bold">Ask for a creative story</h2>
         <p className="mt-2 mb-6 max-w-prose text-muted">
-          The AI searches the web, collects numbers with their sources and makes a figure. It then waits for approval.
+          The AI looks in Wikipedia, open data and then the web, collects numbers with their sources and makes a figure. It then waits for approval.
           You can have {stories} creative stories in any {days} days, and one a day. Days without a prompt stay blank.
         </p>
         {!aiConfig() && <p className="mb-6 border-l-4 border-amber-500 bg-amber-50 px-4 py-3 text-sm text-amber-950">No AI model is set up, so prompts will wait until there is one.</p>}
-        <PromptForm days={open.map((d) => ({ value: d, label: label(d) }))} />
+        {/* The key starts the form afresh when another question is chosen below. */}
+        <PromptForm key={String(again)} start={prompts.find((p) => String(p.id) === again)?.prompt} days={open.map((d) => ({ value: d, label: label(d) }))} />
       </section>
 
       <section>
@@ -93,9 +95,9 @@ async function Prompts() {
               <li key={p.id} className="border border-neutral-400 p-4 sm:p-5">
                 <p className="font-serif text-lg leading-snug font-semibold">{p.prompt}</p>
                 <p className="mt-1 text-sm text-muted">
-                  {p.run_on <= today ? "Starts within about an hour" : longDate(p.run_on)}, asked by {p.asked_by ?? "a former moderator"}
+                  {p.run_on <= today ? "The AI answers it on its next run, usually within 6 hours" : longDate(p.run_on)}, asked by {p.asked_by ?? "a former moderator"}
                 </p>
-                {p.error && <p className="mt-2 text-sm text-amber-950">The first try didn&apos;t work: {p.error} It will try once more tomorrow.</p>}
+                {p.error && <p className="mt-2 text-sm text-amber-950">The first try didn&apos;t work: {reason(p.error)} It will try once more tomorrow.</p>}
                 {canEdit && (
                   <details className="mt-3 border-t border-rule text-sm">
                     <summary className="flex min-h-11 cursor-pointer items-center font-semibold">Change or cancel</summary>
@@ -120,7 +122,9 @@ async function Prompts() {
                 <p className="font-medium">{p.prompt}</p>
                 <p className="mt-1 text-muted">
                   {longDate(p.run_on)}, asked by {p.asked_by ?? "a former moderator"}.{" "}
-                  {p.status === "failed" ? <span className="text-red-800">The AI couldn&apos;t answer it: {p.error}</span> : <Outcome prompt={p} />}
+                  {p.status === "failed"
+                    ? <><span className="text-red-800">The AI couldn&apos;t answer it: {reason(p.error)}</span> <Link href={`/moderate/prompts?again=${p.id}#ask`} className="link">Ask it again</Link></>
+                    : <Outcome prompt={p} />}
                 </p>
               </li>
             ))}
@@ -130,6 +134,9 @@ async function Prompts() {
     </div>
   );
 }
+
+/** A service's own error text means nothing to a moderator. */
+const reason = (error: string | null) => (/^HTTP \d|limit is used up|can't be reached/.test(error ?? "") ? "the AI service wasn't working. Your question is fine." : error);
 
 function Outcome({ prompt: p }: { prompt: Prompt }) {
   if (p.story_status === "published") return <Link href={`/story/${p.story_id}`} className="link">{p.story_title}</Link>;

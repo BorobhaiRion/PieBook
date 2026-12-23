@@ -3,12 +3,12 @@
 import { useActionState, useState } from "react";
 import { savePrompt, type PromptState } from "./actions";
 
-type Props = { days: { value: string; label: string }[]; prompt?: { id: number; text: string; day: string } };
+type Props = { days: { value: string; label: string }[]; /** A question to start from. */ start?: string; prompt?: { id: number; text: string; day: string } };
 
 /** Books a new prompt, or edits one that is still waiting. */
-export default function PromptForm({ days, prompt }: Props) {
+export default function PromptForm({ days, prompt, start = "" }: Props) {
   // Controlled, so nothing typed is lost when a day turns out to be taken.
-  const [text, setText] = useState(prompt?.text ?? "");
+  const [text, setText] = useState(prompt?.text ?? start);
   const [day, setDay] = useState(prompt?.day ?? "");
   const [state, action, pending] = useActionState<PromptState, FormData>(async (previous, form) => {
     const next = await savePrompt(previous, form);
@@ -23,7 +23,7 @@ export default function PromptForm({ days, prompt }: Props) {
         Question for the AI
         <textarea name="prompt" required minLength={15} maxLength={500} rows={3} value={text} onChange={(e) => setText(e.target.value)} className="field"
           placeholder="Which 5 to 10 animals kill the most people each year, counting humans too?" />
-        <span className="text-xs font-normal text-muted">Ask one clear question that can be answered with numbers. Say what to compare and in what unit.</span>
+        <span className="text-xs font-normal text-muted">Ask one clear question that can be answered with numbers. Say what to compare and in what unit. Rankings work best: the most, the largest, the fastest.</span>
       </label>
       <label className="flex max-w-xs flex-col gap-1 text-sm font-medium">
         Day

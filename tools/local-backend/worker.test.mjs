@@ -154,17 +154,17 @@ test("a creative prompt becomes a story with proven sources, and an unanswerable
   await add("A question for next week, please", 7);
   const creative = async (extra) => (await runWorker({ ...env, ...extra })).at(-1);
 
-  assert.equal(await creative(), null, "no searching without a model that can");
   const done = await creative({ AI_SEARCH_MODEL: "search-model" });
-  assert.deepEqual([done.prompt, done.sources, searches], ["done", 3, ["search-model", "search-model"]]);
+  assert.deepEqual([done.prompt, done.sources, searches], ["done", 3, ["search-model"]], "one good page answers it; only the item it lacks is searched for");
   const { rows: [s] } = await be.db.query("select s.*, f.data, v.passed from stories s join figures f on f.story_id = s.id join verifications v on v.story_id = s.id where s.id = $1", [done.story]);
   assert.deepEqual([s.status, s.topic, s.prompt, s.passed, s.data.length], ["pending_review", "Creative", "Which animals kill the most people?", true, 3]);
-  assert.ok(!s.source_excerpt.includes("61651610"), "a number whose sentence isn't on the page is dropped");
+  assert.ok(!/61,?651,?610/.test(s.source_excerpt), "a number whose sentence isn't on the page is dropped");
   assert.equal(await creative({ AI_SEARCH_MODEL: "search-model" }), null, "next week's prompt waits");
 
   await add("How many people do unicorns kill?", 0);
   const failed = await creative({ AI_SEARCH_MODEL: "search-model" });
   assert.equal(failed.prompt, "waiting");
+  assert.ok(searches.length > 1, "the web is searched when free pages have nothing");
   assert.match(failed.errors[0], /Only 0 numbers could be confirmed/);
   assert.equal(await creative({ AI_SEARCH_MODEL: "search-model" }), null, "tries again tomorrow, not now");
 });

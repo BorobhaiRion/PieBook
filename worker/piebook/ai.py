@@ -58,14 +58,14 @@ class Ai:
     def configured(self) -> bool:
         return bool(self.base and self.model)
 
-    def _patiently(self, url: str, **kwargs) -> dict:
+    def _patiently(self, url: str, tries=BROKEN_TRIES, **kwargs) -> dict:
         """Waits when the host says to slow down, and rides out short connection losses."""
         problem = "The AI host's limit is used up for now"
         for attempt in range(6):
             try:
                 return request_json(url, **kwargs)
             except HttpError as e:
-                if e.status >= 500 and attempt + 1 < BROKEN_TRIES:
+                if e.status >= 500 and attempt + 1 < tries:
                     time.sleep(RECONNECT_WAIT * (attempt + 1))
                     continue
                 if e.status != 429:
@@ -82,7 +82,7 @@ class Ai:
                 time.sleep(RECONNECT_WAIT * (attempt + 1))
         raise AiUnavailable(problem)
 
-    def ask_json(self, purpose: str, system: str, user: str, model: str = "", max_tokens: int = 3000) -> dict:
+    def ask_json(self, purpose: str, system: str, user: str, model: str = "", max_tokens: int = 3000, effort: str = "") -> dict:
         if not self.configured:
             raise AiUnavailable("AI_BASE_URL and AI_MODEL are not set")
         if int(self.db.rpc("ai_tokens_this_month")) >= self.limit:
@@ -94,7 +94,9 @@ class Ai:
         res = None
         if not (self.first_is_down and has_backup):
             try:
-                res = self._chat(self.base, self.key, {**body, "model": used, "response_format": {"type": "json_object"}})
+                res = self._chat(self.base, self.key, {**body, "model": used, "response_format": {"type": "json_object"},
+                                                        # Less thinking for simple picking. Only this family of models knows the setting.
+                                                        **({"reasoning_effort": effort} if effort and "gpt-oss" in used else {})})
             except (AiUnavailable, HttpError) as e:
                 broken = isinstance(e, AiUnavailable) or e.status >= 500 or e.status in (401, 403)
                 if not (has_backup and broken):
@@ -118,6 +120,7 @@ class Ai:
             raise AiUnavailable("No AI model that can search the web is set up")
         res = self._patiently(
             f"{self.base}/chat/completions",
+            tries=1,  # a search that breaks the host breaks it every time
             method="POST",
             timeout=90,
             headers={"Authorization": f"Bearer {self.key}"} if self.key else {},

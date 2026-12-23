@@ -34,7 +34,7 @@ export async function renderCard(story: Story, format: CardFormat): Promise<Imag
   // On the tall card the figure takes whatever room the headline leaves.
   const lines = Math.ceil((story.title.length * titleSize * 0.52) / chartWidth);
   const chartHeight = wide ? 420 : Math.max(480, 930 - lines * titleSize * 1.12);
-  const [files, chart] = await Promise.all([loadFonts(), drawPng(figure, chartWidth, chartHeight, wide ? 1.5 : 2)]);
+  const [files, chart] = await Promise.all([loadFonts(), drawPng(figure, chartWidth, chartHeight, wide ? 1.5 : 2, story.title)]);
   const small = wide ? 21 : 29;
 
   const heading = (

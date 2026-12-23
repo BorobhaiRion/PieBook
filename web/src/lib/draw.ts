@@ -6,6 +6,7 @@ import * as vega from "vega";
 import type { TopLevelSpec } from "vega-lite";
 import { chartTheme, fitHeight, legendColumns } from "./chart-theme";
 import { compactSvg, visibleOnly } from "./figure-image";
+import { withLook } from "./figure-look";
 import { readableSpec } from "./figure-text";
 import { textWidth } from "./text-width";
 import type { Figure } from "./types";
@@ -31,7 +32,7 @@ const withPieNumbers = (figure: Figure): Figure["data"] =>
     ? figure.data.map((d) => ({ ...d, x: `${d.x}: ${Number(d.y).toLocaleString("en-GB")}` }))
     : figure.data;
 
-async function drawSvg(figure: Figure, width: number, maxHeight: number): Promise<string> {
+async function drawSvg(figure: Figure, width: number, maxHeight: number, title: string): Promise<string> {
   const data = withPieNumbers(figure);
   const spec = {
     $schema: "https://vega.github.io/schema/vega-lite/v6.json",
@@ -39,7 +40,7 @@ async function drawSvg(figure: Figure, width: number, maxHeight: number): Promis
     height: Math.round(fitHeight(figure, maxHeight)),
     autosize: { type: "fit", contains: "padding" },
     background: "transparent",
-    ...readableSpec(figure),
+    ...withLook(readableSpec(figure), figure, { width, title }),
     data: { values: data },
   } as unknown as TopLevelSpec;
   const view = new View(parse(compileChart(spec, chartTheme("Libre Franklin", legendColumns(data, width)) as never)), { renderer: "none", logLevel: Warn });
@@ -50,13 +51,13 @@ async function drawSvg(figure: Figure, width: number, maxHeight: number): Promis
   }
 }
 
-/** For share cards: a PNG, at the size it will have on the card. */
-export async function drawPng(figure: Figure, width: number, maxHeight: number, scale: number) {
-  const png = new Resvg(await drawSvg(figure, width / scale, maxHeight / scale), { fitTo: { mode: "width", value: width }, font: CHART_FONT }).render();
+/** For share cards: a PNG, at the size it will have on the card. `title`: the headline, whose subject is picked out. */
+export async function drawPng(figure: Figure, width: number, maxHeight: number, scale: number, title: string) {
+  const png = new Resvg(await drawSvg(figure, width / scale, maxHeight / scale, title), { fitTo: { mode: "width", value: width }, font: CHART_FONT }).render();
   return { src: `data:image/png;base64,${png.asPng().toString("base64")}`, width: png.width, height: png.height };
 }
 
 /** For pages. Letters become shapes, because a picture can't use the page's typeface. */
-export async function drawForPage(figure: Figure, width: number, maxHeight: number): Promise<string> {
-  return compactSvg(new Resvg(await drawSvg(figure, width, maxHeight), { font: CHART_FONT }).toString());
+export async function drawForPage(figure: Figure, width: number, maxHeight: number, title: string): Promise<string> {
+  return compactSvg(new Resvg(await drawSvg(figure, width, maxHeight, title), { font: CHART_FONT }).toString());
 }

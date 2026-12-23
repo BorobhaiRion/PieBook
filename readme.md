@@ -85,7 +85,7 @@ AI is **off until you set it up**, and then works with any open-source model ser
 | `AI_BASE_URL` | The host's API address, usually ending in `/v1` |
 | `AI_MODEL` | The model's name at that host |
 | `AI_API_KEY` | Your key, if the host needs one |
-| `AI_SEARCH_MODEL` | Optional. The model that searches the web for creative stories. On Groq it is `openai/gpt-oss-20b` unless you choose another. Other hosts need one with a `browser_search` tool |
+| `AI_SEARCH_MODEL` | Optional. The model that searches the web for creative stories when Wikipedia and open data don't have the answer. On Groq it is `openai/gpt-oss-20b` unless you choose another. Other hosts need one with a `browser_search` tool |
 | `AI_BACKUP_BASE_URL`, `AI_BACKUP_MODEL`, `AI_BACKUP_API_KEY` | Optional. A second host, asked only when the first is out of its free share or not answering |
 | `AI_MONTHLY_TOKEN_LIMIT` | AI stops for the month after this many tokens. Default 1,000,000 |
 
@@ -149,6 +149,7 @@ GitHub Actions runs all of these, plus the mobile type check, on every push to `
 - [x] **M15** Design pass: fuller front page, cards that line up and open anywhere, clearer figures, easier navigation
 - [x] **M16** Nine more open data sources: commodity prices, US debt, the taka, food prices in Bangladesh, conflict deaths, refugees, AI models, developers, US polls
 - [x] **M17** Code review fixes: safe sign-in links, private reader list, checked names at sign-up, fresh pictures for corrected columns
+- [x] **M18** Creative stories answered from free sources, with whole tables read by code; clearer figures with printed values and the headline's row picked out
 - [ ] Next: weekly email (needs a domain), columns in the app
 - [ ] Before earning money: Vercel Pro, and new terms for the Guardian and the news feeds
 - [ ] Ideas: several AI reporters, comments, dark mode, more languages

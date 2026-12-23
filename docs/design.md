@@ -67,6 +67,10 @@ Left out on purpose: maps (they need outside files, which stories may not load),
 - **Labels are about 12 pixels wherever they appear.** Each place on the site gets a drawing made for its width (`FRAMES` in `figure-image.ts`). `text-width.ts` holds the typeface's real letter widths, so names aren't cut short.
 - **Series colours** have a fixed order chosen to stay distinct for colour-blind readers. Don't reorder them.
 - **One measure, one colour.** Use several colours only to tell groups apart.
+- **The headline's row stands out.** The bar, column, dot or line that the headline names first has the full colour and a bold name; the others are a lighter tint of it, or thinner. When it names none, all look the same.
+- **Values are printed, not read off an axis,** on up to 15 bars or 12 columns, where they fit. More than that, the axis comes back.
+- **A line's newest value is marked** with a dot and its number.
+- **No icons beside labels.** Research on pictures in charts found no gain in that place, and many things have no fitting icon, which makes the others look more important.
 - **Lines may start above zero; bars always start at zero.**
 - **Forecasts** are dashed, orange and shaded, with a label and a note. They must never pass for reported facts.
 - **Everyone can read them:** each figure has a text label for screen readers, and story pages offer the data as a table.
