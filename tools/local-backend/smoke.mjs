@@ -61,7 +61,7 @@ try {
     "/archive": "lighthouses", "/archive?topic=sport": "Nothing here yet", [`/story/${ended}`]: "From the archive", "/search?q=lighthouse": "lighthouses", [`/api/stories/${ended}`]: "lighthouses",
     "/columns": "umbrellas", "/columns/1": "Why it matters", "/columns/999": "find that page", "/by/piebook-ai": "This is software, not a person", "/by/piebook-ai?show=columns": "umbrellas", "/columns/by/piebook-ai": "This is software", "/by/nobody": "find that page", "/following": "/login",
     "/write": "/login", "/write/1": "/login", "/moderate/columns": "/login", "/admin/readers": "/login", "/manifest.webmanifest": "PieBook",
-    "/api/stories/2": "commute", "/api/stories/999": "not found", "/submit": "/login", "/admin": "/login", "/admin/people": "/login", "/admin/people/1": "/login", "/admin/applications": "/login", "/admin/ai": "/login", "/moderate": "/login", "/moderate/prompts": "/login", "/topic/creative": "No Creative stories right now", "/submit/1": "/login", "/account": "/login", "/account/work": "/login", "/account/public": "/login", "/account/settings": "/login",
+    "/api/stories/2": "commute", "/api/stories/999": "not found", "/submit": "/login", "/admin": "/login", "/admin/people": "/login", "/admin/people/1": "/login", "/admin/applications": "/login", "/admin/ai": "/login", "/admin/log": "/login", "/moderate/history": "/login", "/moderate": "/login", "/moderate/prompts": "/login", "/topic/creative": "No Creative stories right now", "/submit/1": "/login", "/account": "/login", "/account/work": "/login", "/account/public": "/login", "/account/settings": "/login",
     "/account/password": "/login", "/auth/callback": "Sign in",
   };
   for (const [page, want] of Object.entries(pages)) {

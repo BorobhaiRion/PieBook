@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import Link from "next/link";
 import { Suspense } from "react";
+import ActivityList from "@/components/ActivityList";
 import { Numbers, TodoList, type Todo } from "@/components/Desk";
 import { NotConfigured } from "@/components/NotConfigured";
+import { listActivity } from "@/lib/activity";
 import { aiStatus } from "@/lib/ai-status";
 import { requireAdmin, type Role } from "@/lib/auth";
 import { newsTime } from "@/lib/dates";
@@ -32,13 +34,16 @@ export default function AdminPage() {
 async function Overview() {
   const user = await requireAdmin();
   const now = await clock(), supabase = await createClient();
-  const [counts, ai, oldest, published, visits, people] = await Promise.all([
+  const [counts, ai, oldest, published, visits, people, lately, usual] = await Promise.all([
     deskCounts(user),
     aiStatus(),
     supabase.from("stories").select("created_at").eq("status", "pending_review").order("created_at").limit(1),
     supabase.from("stories").select("id").eq("status", "published").gte("published_at", new Date(now - 7 * 24 * HOUR).toISOString()).limit(1000),
     supabase.rpc("reader_stats", { p_days: 14 }),
     supabase.from("profiles").select("id, display_name, role, created_at").neq("role", "ai_reporter").order("created_at", { ascending: false }).limit(5),
+    listActivity({ limit: 5 }),
+    // Hours. Null before the database has 0016, or when nothing was reviewed lately.
+    supabase.rpc("usual_wait"),
   ]);
   const waited = oldest.data?.[0] ? now - Date.parse(oldest.data[0].created_at) : 0;
   // Visitor counts are newer than the rest. Without them the page still works.
@@ -66,10 +71,19 @@ async function Overview() {
         <Numbers items={[
           { label: "Visits in 7 days", value: thisWeek, note: change === null ? undefined : change === 0 ? "Same as the 7 days before" : `${Math.abs(change)}% ${change > 0 ? "more" : "fewer"} than the 7 days before` },
           { label: "Stories published in 7 days", value: published.data?.length ?? 0 },
-          { label: "Longest wait for review", value: counts.review ? wait(waited) : "None" },
+          { label: "Longest wait for review", value: counts.review ? wait(waited) : "None", note: typeof usual.data === "number" ? `Usually ${wait(usual.data * HOUR).toLowerCase()}` : undefined },
           { label: "AI allowance used this month", value: ai?.share != null ? `${Math.round(ai.share * 100)}%` : "Not set" },
         ]} />
       </section>
+
+      {!!lately?.length && (
+        <section className="panel">
+          <div className="flex items-baseline justify-between gap-4">
+            <h2 className="text-2xl font-bold">Lately</h2><Link href="/admin/log" className="link text-sm">See the activity log</Link>
+          </div>
+          <div className="mt-2"><ActivityList items={lately} now={now} compact /></div>
+        </section>
+      )}
 
       <section className="panel">
         <div className="flex items-baseline justify-between gap-4">

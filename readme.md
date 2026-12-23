@@ -35,6 +35,7 @@
 - **Moderation:** nothing goes live until a moderator approves it. They can send a story back with feedback; the AI or the reporter fixes and resubmits it.
 - **Creative stories:** a moderator asks a question, the AI researches it on the web, and the figure waits for approval with a source for every number. At most two in any five days.
 - **One workspace:** profile, moderation and admin tools share a menu that shows each person only their own parts, with counts of what waits for them. Steps that are hard to undo ask first.
+- **Activity log:** every decision and change of access is recorded by the database, with who made it. Moderators see the ones about stories and columns.
 - **Mobile app** for iOS and Android with the same sections, figures and voting. Swipe for the next story. Columns are only on the website for now.
 - **Installable:** phones can add the website to the home screen.
 
@@ -157,7 +158,7 @@ GitHub Actions runs all of these, plus the mobile type check, on every push to `
 - [x] **M22** Workspace, step 1: shared menu, profile split into overview, work, public page and settings, clearer buttons that ask before big steps
 - [x] **M23** Workspace, step 2: reviewing one story at a time, ready-made feedback, a checklist, keyboard shortcuts and the review pie
 - [x] **M24** Workspace, step 3: admin overview, applications, people with search, and the AI reporter's health. Columns became a feed of posts
-- [ ] Workspace, next step: history and an activity log
+- [x] **M25** Workspace, step 4: history for moderators, an activity log for admins, and each writer's approval rate and score
 - [ ] Next: weekly email (needs a domain), columns in the app
 - [ ] Before earning money: Vercel Pro, and new terms for the Guardian and the news feeds
 - [ ] Ideas: several AI reporters, comments, dark mode, more languages

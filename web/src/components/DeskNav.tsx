@@ -23,7 +23,7 @@ export default function DeskNav({ groups }: { groups: DeskGroup[] }) {
 
   return (
     <>
-      <nav aria-label="Your workspace" className="hidden flex-col gap-7 text-sm lg:sticky lg:top-17 lg:flex">
+      <nav aria-label="Your workspace" className="hidden flex-col gap-7 text-sm lg:sticky lg:top-17 lg:flex lg:max-h-[calc(100dvh-5rem)] lg:overflow-y-auto lg:[scrollbar-width:thin]">
         {groups.map((g) => (
           <div key={g.label}>
             <p className="border-t-2 border-ink pt-2 pb-1 font-serif text-base font-bold">{g.label}</p>

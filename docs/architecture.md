@@ -17,7 +17,7 @@
 | Folder | Job |
 |---|---|
 | `web/src/app/(site)` | Pages: front, latest, topic, forecasts, search, story, archive, columns, profiles (`by`), following, about, login, submit, write |
-| `web/src/app/(site)/(desk)` | The pages behind the sign-in, with one shared menu: account (overview, work, public, settings), moderate, admin (overview, applications, people, AI reporter, visitors). The folder name is not part of the address. The menu only hides links; each page and the database check who is asking |
+| `web/src/app/(site)/(desk)` | The pages behind the sign-in, with one shared menu: account (overview, work, public, settings), moderate, admin (overview, applications, people, AI reporter, visitors, activity log). The folder name is not part of the address. The menu only hides links; each page and the database check who is asking |
 | `web/src/app/api`, `embed` | Public JSON and single figures, used by the mobile app |
 | `web/src/app/figure`, `card` | Figures drawn as pictures: for pages, and to share |
 | `web/src/lib` | Logic: `front.ts` layout, `figure.ts` data to figure, `verify.ts` source check, `stories.ts` and `columns.ts` reading, `draw.ts` figures as pictures |
@@ -187,6 +187,7 @@ Topics are listed in three places that must match: `0004_news_site.sql` (which e
 - **Table access** is spelled out in `0008_table_access.sql`: each role gets only the actions it needs. A new table is private until a migration grants access.
 - **Row-level security** is on for every table. Roles, publishing and scores change only through database functions that check who is asking.
 - **Feedback is private** to the writer and the moderators.
+- **Decisions are recorded** in `activity` (`0016_activity.sql`): reviews, roles, invitations, applications and changes to the AI's page. Database triggers write it, so no way of making a decision skips it, and the API can't change it. `activity_list()` shows moderators decisions on stories and columns, and admins everything. Names are looked up, not copied, so they disappear when someone leaves.
 - **The service key** bypasses those rules. Only the website's server and the worker have it.
 - **Public pages read as a signed-out visitor**, so shared responses can't contain anyone's votes.
 - **Fetching sources:** only `https` pages on trusted hosts, and every redirect is checked again, so a link can't reach internal systems.

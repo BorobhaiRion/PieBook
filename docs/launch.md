@@ -68,13 +68,14 @@ When a push brings a new file in `supabase/migrations`, run it once in Supabase 
 Get-Content supabase/migrations/0014_review_fixes.sql -Raw -Encoding UTF8 | Set-Clipboard
 ```
 
-`0011` to `0014` can each be run before or after the push that brings them. Until one has run, its parts stay empty and everything else works. Run them in order.
+`0011` to `0016` can each be run before or after the push that brings them. Until one has run, its parts stay empty and everything else works. Run them in order.
 
 ## After launch
 
 - **Moderation:** open `/moderate` daily. No story goes live without it. Columns have their own page in the same menu.
 - **Column writers:** they sign up as normal, then you find them at `/admin/people` and press Invite. Start with a few people you trust.
 - **Each day:** `/admin` lists what needs you, and says when the AI reporter has a problem.
+- **Who did what:** `/admin/log`. Moderators see story and column decisions at `/moderate/history`.
 - **Visitors:** `/admin/readers`.
 - **The AI's page:** name it, and choose what it shows, at `/admin/ai`. Its latest runs and monthly allowance are there too.
 - **Corrections:** open the story while signed in as a moderator. "Take down and ask for changes" sends it back to its writer; "Take down for good" rejects it.

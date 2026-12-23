@@ -115,6 +115,7 @@ The pages behind the sign-in: Profile, Moderate and Admin.
 - **What is known, and what isn't:** a tick for checks that passed, an exclamation mark for ones to look at, a question mark for what only a person can judge.
 - **The review pie** fills a slice for each decision someone makes that day. The count stays in their own browser.
 - **The ring around someone's initials is a pie of their own work:** the filled part is published. The page says the numbers in words too.
+- **The history is a list of sentences** under the day they happened: who, what, whom, and the feedback that was given.
 - **No scores for speed and no ranking of moderators.** They would reward careless approvals.
 
 ## Motion

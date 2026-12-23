@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import ActivityList from "@/components/ActivityList";
 import { Numbers } from "@/components/Desk";
 import { NotConfigured } from "@/components/NotConfigured";
 import Portrait from "@/components/Portrait";
+import { listActivity } from "@/lib/activity";
 import { requireAdmin, type Role } from "@/lib/auth";
 import { longDate } from "@/lib/dates";
 import { STATUS_LABEL, type Work } from "@/lib/my-work";
@@ -33,11 +35,12 @@ async function Person({ params }: Pick<PageProps<"/admin/people/[id]">, "params"
   const { id } = await params;
   if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id)) notFound();
   const supabase = await createClient();
-  const [person, work, writers, applied] = await Promise.all([
+  const [person, work, writers, applied, activity] = await Promise.all([
     supabase.from("profiles").select("id, display_name, role, reporter_verified, created_at, handle, bio").eq("id", id).maybeSingle(),
     supabase.from("stories").select("id, title, status, created_at").eq("author_id", id).order("created_at", { ascending: false }).limit(1000),
     supabase.rpc("active_columnists"),
     supabase.from("reporter_applications").select("id, status, created_at, review_note").eq("user_id", id).order("created_at", { ascending: false }).limit(5),
+    listActivity({ person: id, limit: SHOWN }),
   ]);
   if (person.error) throw new Error(person.error.message);
   if (!person.data) notFound();
@@ -109,6 +112,14 @@ async function Person({ params }: Pick<PageProps<"/admin/people/[id]">, "params"
               </li>
             ))}
           </ul>
+        </section>
+      )}
+
+      {!!activity?.length && (
+        <section className="panel">
+          <h2 className="text-2xl font-bold">What happened</h2>
+          <p className="mt-1 text-sm text-muted">Decisions they made, and ones about them.</p>
+          <div className="mt-2"><ActivityList items={activity} compact /></div>
         </section>
       )}
     </div>

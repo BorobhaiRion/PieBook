@@ -525,3 +525,72 @@ test("admins name the AI, and hide its model or provider if they want", async ()
   for (const table of ["ai_models", "ai_page"]) assert.equal((await call("GET", `/rest/v1/${table}?select=*`)).status, 403, table);
   await save({ p_name: "PieBook AI", p_handle: "piebook-ai" });
 });
+
+test("every decision is recorded once, and nobody can rewrite the record", async () => {
+  const log = async (body = {}, token = users.admin.token) => (await rpc("activity_list", body, token)).body;
+  const { body: before } = await rpc("activity_list", { p_limit: 1 }, users.admin.token);
+  const since = async (body, token) => (await log(body, token)).filter((a) => a.id > (before[0]?.id ?? 0));
+
+  // A new person applies, is approved, becomes a moderator, is invited and stopped.
+  const { body: { user: { id }, access_token: token } } = await call("POST", "/auth/v1/signup", { email: "log@test.invalid", password: "test-password", data: { display_name: "Logan" } });
+  await call("POST", "/rest/v1/reporter_applications", { user_id: id, full_name: "Logan L", statement: "I would like to report on trade figures." }, token);
+  const { rows: [{ id: application }] } = await be.db.query("select id from reporter_applications where user_id = $1", [id]);
+  assert.equal((await rpc("review_reporter_application", { application_id: application, approve: true, note: "Welcome" }, users.admin.token)).status, 204);
+  const { body: storyId } = await rpc("submit_story", story({ p_url: "https://www.bbc.com/news/log", p_title: "Lanterns sold in the harbour towns" }), token);
+  assert.equal((await rpc("review_story", { p_story: storyId, p_decision: "changes", p_feedback: "Please name the towns." }, users.mod.token)).status, 204);
+  assert.equal((await rpc("review_story", { p_story: storyId, p_decision: "publish" }, users.mod.token)).status, 204);
+  assert.equal((await rpc("review_story", { p_story: storyId, p_decision: "reject", p_feedback: "The source was withdrawn." }, users.admin.token)).status, 204);
+  assert.equal((await rpc("set_columnist", { p_user: id, p_on: true }, users.admin.token)).status, 204);
+  assert.equal((await rpc("set_columnist", { p_user: id, p_on: true }, users.admin.token)).status, 204);
+  assert.equal((await rpc("set_columnist", { p_user: id, p_on: false }, users.admin.token)).status, 204);
+  assert.equal((await rpc("set_user_role", { target: id, new_role: "reader" }, users.admin.token)).status, 204);
+
+  const mine = await since({ p_person: id });
+  assert.deepEqual(mine.map((a) => a.action), ["role", "columns_off", "columns_on", "story_reject", "story_publish", "story_changes", "application_approve"], "newest first, each once");
+  assert.deepEqual(mine[0].detail, { from: "reporter", to: "reader" });
+  assert.deepEqual([mine[3].detail, mine[4].detail], [{ taken_down: true }, {}], "taking down is told apart from rejecting");
+  assert.deepEqual([mine[5].actor, mine[5].person, mine[5].title, mine[5].note, mine[5].published], ["mod", "Logan", "Lanterns sold in the harbour towns", "Please name the towns.", false]);
+
+  // Moderators see stories and columns, without anyone's id. Everyone else sees nothing.
+  const team = await since({}, users.mod.token);
+  assert.deepEqual(team.map((a) => a.action), ["story_reject", "story_publish", "story_changes"]);
+  assert.ok(team.every((a) => a.person_id === null && a.actor_id === null));
+  assert.deepEqual((await since({ p_mine: true }, users.mod.token)).length, 2);
+  assert.deepEqual(await since({ p_show: "people" }, users.mod.token), []);
+  assert.deepEqual((await since({ p_show: "reviews" })).map((a) => a.id), team.map((a) => a.id), "admins can ask for the same list");
+  assert.equal((await rpc("activity_list", { p_person: id }, users.mod.token)).status, 403);
+  assert.equal((await rpc("activity_list", {}, users.reader.token)).status, 403);
+  assert.equal((await rpc("activity_list", {})).status, 403);
+  assert.equal((await rpc("activity_list", { p_before: mine[5].id, p_person: id }, users.admin.token)).body.length, 1, "older pages go on from there");
+
+  for (const t of [users.admin.token, users.mod.token, be.anonKey]) {
+    assert.equal((await call("GET", "/rest/v1/activity?select=id", undefined, t)).status, 403);
+    assert.equal((await call("DELETE", `/rest/v1/activity?id=eq.${mine[0].id}`, undefined, t)).status, 403);
+    assert.equal((await rpc("log_activity", { p_action: "ai_page", p_item: null, p_person: null, p_title: null, p_note: null }, t)).status, 403);
+  }
+  // The numbers built on it.
+  assert.deepEqual((await rpc("my_numbers", {}, token)).body, { score: 0, decided: 1, first_time: 0 });
+  assert.equal(typeof (await rpc("usual_wait", {}, users.mod.token)).body, "number");
+  assert.equal((await rpc("usual_wait", {}, users.reader.token)).status, 403);
+
+  // Someone who leaves takes their name along. What was decided stays.
+  await be.db.query("delete from stories where author_id = $1", [id]);
+  await be.db.query("delete from auth.users where id = $1", [id]);
+  await be.db.query("delete from profiles where id = $1", [id]);
+  assert.ok((await since({})).every((a) => a.person !== "Logan"));
+});
+
+test("running the activity update again changes nothing", async () => {
+  const count = async () => Number((await be.db.query("select count(*) as n from activity")).rows[0].n);
+  const before = await count();
+  const { readFileSync } = await import("node:fs");
+  const sql = readFileSync(new URL("../../supabase/migrations/0016_activity.sql", import.meta.url), "utf8");
+  await be.db.exec(sql);
+  assert.equal(await count(), before);
+  // On a site that already has reviews, the first run fills in the past, in order.
+  await be.db.exec("delete from activity");
+  await be.db.exec(sql);
+  const { rows } = await be.db.query("select a.id, a.at, a.action from activity a order by a.id");
+  assert.equal(rows.length, Number((await be.db.query("select (select count(*) from reviews) + (select count(*) from reporter_applications where status <> 'pending') as n")).rows[0].n));
+  assert.ok(rows.every((r, i) => !i || r.at >= rows[i - 1].at));
+});

@@ -38,6 +38,7 @@ async function Menu() {
       { href: "/moderate?tab=sent-back", label: "Being fixed", count: waiting.fixing, quiet: true },
       { href: "/moderate/columns", label: "Columns", count: waiting.columns },
       { href: "/moderate/prompts", label: "Ask the AI" },
+      { href: "/moderate/history", label: "History" },
     ],
   });
   if (user.role === "admin") groups.push({
@@ -48,6 +49,7 @@ async function Menu() {
       { href: "/admin/people", label: "People" },
       { href: "/admin/ai", label: "AI reporter" },
       { href: "/admin/readers", label: "Visitors" },
+      { href: "/admin/log", label: "Activity log" },
     ],
   });
   return <DeskNav groups={groups} />;

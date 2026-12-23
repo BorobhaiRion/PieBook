@@ -28,7 +28,9 @@ export default function AccountPage() {
 
 async function Overview() {
   const user = await requireUser("/account");
-  const [mine, waiting, following] = await Promise.all([myWork(user), deskCounts(user), followedWriters()]);
+  const [mine, waiting, following, counted] = await Promise.all([myWork(user), deskCounts(user), followedWriters(), (await createClient()).rpc("my_numbers")]);
+  // Null until the database has 0016.
+  const own = counted.data as { score: number; decided: number; first_time: number } | null;
   const publishes = mine.reports || mine.columnist;
   const writer = mine.page?.public ? await getWriter(mine.page.handle) : null;
   const published = mine.work.filter((w) => w.status === "published").length;
@@ -42,10 +44,17 @@ async function Overview() {
     ...(waiting.columns ? [{ key: "columns", text: `${waiting.columns === 1 ? "1 column is" : `${waiting.columns} columns are`} waiting for a decision`, href: "/moderate/columns", action: "Review" }] : []),
   ];
 
+  const sent = (kind: "story" | "column") => {
+    const n = mine.work.filter((w) => w.kind === kind && w.status === "pending_review").length;
+    return n ? `${n} waiting for a moderator` : undefined;
+  };
   const numbers = [
-    ...(mine.reports ? [{ label: "Stories published", value: writer?.stories ?? 0 }] : []),
-    ...(mine.columnist ? [{ label: "Columns published", value: writer?.columns ?? 0 }] : []),
-    { label: "Waiting for a moderator", value: mine.work.filter((w) => w.status === "pending_review").length },
+    ...(mine.reports ? [{ label: "Stories published", value: writer?.stories ?? 0, note: sent("story") }] : []),
+    ...(mine.reports && own?.decided ? [
+      { label: "Approved first time", value: `${Math.round((own.first_time / own.decided) * 100)}%`, note: `${own.first_time} of ${own.decided} reviewed` },
+      { label: "Score from readers", value: own.score, note: "Upvotes minus downvotes" },
+    ] : []),
+    ...(mine.columnist ? [{ label: "Columns published", value: writer?.columns ?? 0, note: sent("column") }] : []),
     { label: "Followers", value: writer?.followers ?? 0 },
   ];
 
