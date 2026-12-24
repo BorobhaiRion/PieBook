@@ -74,8 +74,8 @@ Get-Content supabase/migrations/0017_guesses_and_readers.sql -Raw -Encoding UTF8
 
 The goal is 100 readers a month, first of all in Bangladesh. Telling people matters more than new features.
 
-1. **Before you start:** make a Facebook page. Ask three writers for one column each: "The number about Bangladesh that surprised me", about 400 words and one figure. Send them `/write-for-us`.
-2. **Every day, 15 minutes:** write a question at `/moderate/guess`, then post it from `/moderate/post`. Answer comments. Share it in one group whose rules allow it.
+1. **Before you start:** make an Instagram account whose profile link is the front page with `?from=share`. Ask three writers for one column each: "The number about Bangladesh that surprised me", about 400 words and one figure. Send them `/write-for-us`.
+2. **Every day, 15 minutes:** write a question at `/moderate/guess`, then post it from `/moderate/post`. Share the post to your Story with a link sticker, because links in captions can't be tapped. Answer comments. Words for Facebook and WhatsApp are on the same page; on Facebook the link goes in the first comment.
 3. **Each writer** shares their own column with their own friends.
 4. **Every week:** look at `/admin/readers` and do more of what brought people.
 

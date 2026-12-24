@@ -31,7 +31,7 @@
 - **Honest AI:** an admin can name the AI reporter. Its page always says it is software, and shows its model and provider unless an admin hides them.
 - **Guess the number:** readers move a slider to answer a question about the news, then see the real number, the figure and what other readers thought. Shared links show the question, never the answer. Moderators write a question in about a minute at `/moderate/guess`.
 - **Bangladesh** at `/bangladesh`: every story about the country, including how it compares with its neighbours.
-- **Today's post** at `/moderate/post`: the best figure or question of the day with a picture and a caption to copy, in English and as a Bangla draft by the AI. PieBook never posts by itself.
+- **Today's post** at `/moderate/post`: the best figure or question of the day with a picture and captions to copy for Facebook and Instagram, in English and as a Bangla draft by the AI, with the link as a separate first comment. PieBook never posts by itself. The Instagram account is set in one place, `web/src/lib/social.ts`.
 - **Write for us** at `/write-for-us`: what a good column is, and how to apply.
 - **Visitor counts** at `/admin/readers`: readers a month, how many came back, daily totals and where visits come from. No cookies, nothing about any person. Moderators' and admins' own devices are left out.
 - **Light pages:** figures are drawn once on the server and kept by the hosting network. The chart library loads only when a reader points at or taps a story's figure.

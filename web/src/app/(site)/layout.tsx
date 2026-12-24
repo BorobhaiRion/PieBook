@@ -2,6 +2,7 @@ import { connection } from "next/server";
 import Link from "next/link";
 import { Suspense } from "react";
 import CountView from "@/components/CountView";
+import InstagramLink from "@/components/InstagramLink";
 import { Logo, Mark } from "@/components/Logo";
 import SectionNav, { SectionLinks } from "@/components/SectionNav";
 import UserMenu from "@/components/UserMenu";
@@ -55,6 +56,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
             <p className="mt-3 max-w-sm text-sm leading-relaxed text-neutral-300">
               International news told in figures. Every figure names its source and is checked before it is published.
             </p>
+            <p className="mt-5"><InstagramLink /></p>
           </div>
           <nav aria-label="All sections">
             <ul className="grid grid-cols-2 gap-x-6 text-sm">

@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { arrangeFront } from "../src/lib/front.ts";
 import { candidates, closerThan, middleGuess, roundUp, sliderProblem, suggestSlider, tellsAnswer, valueAt, verdict, withUnit } from "../src/lib/guess.ts";
 import { buildFigure } from "../src/lib/figure.ts";
-import { bestToPost, opening, strayNumbers } from "../src/lib/post.ts";
+import { banglaCaption, bestToPost, englishCaption, firstComment, instagramCaption, opening, questionCaption, strayNumbers, toldBy } from "../src/lib/post.ts";
 import { isStaffPage, readerCount, sharedLink, visitSource } from "../src/lib/visit.ts";
 import type { Story } from "../src/lib/types.ts";
 
@@ -59,6 +59,17 @@ test("the post to share prefers Bangladesh, and drafts are checked for stray num
   assert.deepEqual(best.map((s) => s.id), [2, 1, 3]);
   assert.equal(opening("Prices rose 3.5% in May. Oil led. Data: World Bank, CC BY 4.0."), "Prices rose 3.5% in May. Oil led.");
   assert.deepEqual(strayNumbers("দাম ৩.৫% বেড়েছে, ২০২৬ সালে ১,২০০ টাকা", "Up 3.5% in 2026"), ["1200"]);
+});
+
+test("links stay out of the captions and stand in the first comment", () => {
+  const link = "https://a.b/guess/1?from=share";
+  const words = [englishCaption({ ...story({}), source_name: "WFP" }), questionCaption("How much?"), banglaCaption("কত?", true), instagramCaption({ title: "How much?" }, "কত?"), instagramCaption(toldBy({ ...story({}), source_name: "WFP" }))];
+  assert.ok(words.every((w) => !w.includes("http")));
+  assert.ok([true, false].every((asks) => firstComment(link, asks).endsWith(link)));
+  assert.ok(words[3].startsWith("কত?\n\nHow much?") && words[3].includes("link in bio"));
+  assert.ok(words[4].includes("Data: WFP") && words[4].includes("surprised you") && words[4].includes("#Economy"));
+  assert.ok(!instagramCaption(toldBy({ ...story({ topic: "War & conflict", title: "Ukraine had the most deaths" }), source_name: "UCDP" })).includes("surprised"), "no chatty question under grave news");
+  assert.ok(words.every((w) => (w.match(/#/g) ?? []).length <= 5));
 });
 
 test("shared links count as social, and a device counts once a month", () => {

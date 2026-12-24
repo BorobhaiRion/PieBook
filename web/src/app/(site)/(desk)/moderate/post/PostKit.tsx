@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { banglaCaption, instagramCaption, type Told } from "@/lib/post";
 import { draftBangla } from "./actions";
 
-export type Post = { kind: "story" | "guess"; id: number; label: string; title: string; image: string; english: string; link: string };
+export type Post = { kind: "story" | "guess"; id: number; label: string; title: string; image: string; english: string; comment: string; link: string; told: Told };
 
 /** One thing to post: its picture, and the words in English and Bangla. */
 export default function PostKit({ post, first }: { post: Post; first?: boolean }) {
@@ -11,12 +12,14 @@ export default function PostKit({ post, first }: { post: Post; first?: boolean }
   const [note, setNote] = useState<{ text: string; bad?: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const asks = post.kind === "guess";
+
   async function draft() {
     setBusy(true); setNote(null);
     const answer = await draftBangla(post.kind, post.id).catch(() => ({ error: "That didn't work. Try again in a moment." }) as Awaited<ReturnType<typeof draftBangla>>);
     setBusy(false);
     if (answer.error) return setNote({ text: answer.error, bad: true });
-    setBangla(`${answer.text}\n\n${post.link}`);
+    setBangla(answer.text!);
     setNote({ text: answer.warning ?? "Read it and correct it before you post. The AI can sound stiff in Bangla.", bad: !!answer.warning });
   }
 
@@ -29,17 +32,24 @@ export default function PostKit({ post, first }: { post: Post; first?: boolean }
       </div>
       <div className="flex min-w-0 flex-col gap-5">
         <div><p className="text-sm font-semibold text-brand">{post.label}</p><h3 className="mt-1 text-xl leading-snug font-semibold">{post.title}</h3></div>
-        <Words label="English" initial={post.english} />
-        {bangla ? <Words key={bangla} label="Bangla" initial={bangla} lang="bn" /> : (
-          <div><button type="button" onClick={draft} disabled={busy} className="btn-quiet">{busy ? "Writing…" : "Write a Bangla draft"}</button></div>
-        )}
+        <Words key={`i${bangla}`} label="Instagram caption" copy="caption" initial={instagramCaption(post.told, bangla)} rows={14} />
+        {!bangla && <div><button type="button" onClick={draft} disabled={busy} className="btn-quiet">{busy ? "Writing…" : "Add a Bangla draft"}</button></div>}
         {note && <p role={note.bad ? "alert" : "status"} className={`text-sm ${note.bad ? "text-red-700" : "text-muted"}`}>{note.text}</p>}
+        <Words label="Link for your Story" copy="link" initial={post.link} rows={1} />
+        <details className="border-y border-rule text-sm">
+          <summary className="flex min-h-11 cursor-pointer items-center font-semibold">Words for Facebook and WhatsApp</summary>
+          <div className="flex flex-col gap-5 py-4">
+            <Words label="English" copy="English" initial={post.english} />
+            {bangla && <Words key={bangla} label="Bangla" copy="Bangla" initial={banglaCaption(bangla, asks)} lang="bn" />}
+            <Words label="First comment on Facebook" copy="first comment" initial={post.comment} rows={2} />
+          </div>
+        </details>
       </div>
     </article>
   );
 }
 
-function Words({ label, initial, lang }: { label: string; initial: string; lang?: string }) {
+function Words({ label, copy: what, initial, lang, rows = 6 }: { label: string; copy: string; initial: string; lang?: string; rows?: number }) {
   const [text, setText] = useState(initial);
   const [copied, setCopied] = useState("");
   async function copy() {
@@ -48,9 +58,9 @@ function Words({ label, initial, lang }: { label: string; initial: string; lang?
   return (
     <div className="flex flex-col gap-2">
       <label className="flex flex-col gap-1 text-sm font-medium">{label}
-        <textarea lang={lang} rows={lang ? 6 : 8} value={text} onChange={(e) => { setText(e.target.value); setCopied(""); }} className="field font-normal" />
+        <textarea lang={lang} rows={rows} value={text} onChange={(e) => { setText(e.target.value); setCopied(""); }} className="field font-normal" />
       </label>
-      <div className="flex items-center gap-3"><button type="button" onClick={copy} className="btn">Copy {label}</button><p role="status" className="text-sm text-muted">{copied}</p></div>
+      <div className="flex items-center gap-3"><button type="button" onClick={copy} className="btn">Copy {what}</button><p role="status" className="text-sm text-muted">{copied}</p></div>
     </div>
   );
 }

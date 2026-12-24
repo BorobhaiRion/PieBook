@@ -13,6 +13,7 @@ import { pictureVersion } from "@/lib/figure-image";
 import { richness } from "@/lib/front";
 import { keyNumber, numberContext } from "@/lib/key-number";
 import { SITE_URL } from "@/lib/site";
+import { INSTAGRAM_URL } from "@/lib/social";
 import { getStory, listStories, recentArchive } from "@/lib/stories";
 import { topicByName } from "@/lib/topics";
 import type { Story } from "@/lib/types";
@@ -177,7 +178,7 @@ function StructuredData({ story }: { story: Story }) {
     articleSection: story.topic,
     mainEntityOfPage: `${SITE_URL}/story/${story.id}`,
     author: { "@type": story.by_ai ? "Organization" : "Person", name: story.author_name, ...(story.author_handle && { url: `${SITE_URL}/by/${story.author_handle}` }) },
-    publisher: { "@type": "Organization", name: "PieBook", url: SITE_URL },
+    publisher: { "@type": "Organization", name: "PieBook", url: SITE_URL, sameAs: [INSTAGRAM_URL] },
     isBasedOn: story.source_url,
   }).replace(/</g, "\\u003c"); // story text must not be able to close the script tag
   return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: json }} />;

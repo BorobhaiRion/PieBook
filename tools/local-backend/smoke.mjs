@@ -89,6 +89,8 @@ try {
   const preview = await (await fetch(`${SITE}/guess/1`, { headers: { "user-agent": "facebookexternalhit/1.1" } })).text();
   check(preview.includes(`property="og:image" content="${SITE}/card/g1/wide.png"`) && !/commute/i.test(preview), "a shared question shows its own card");
   check((await fetch(`${SITE}/card/g1/post.png`)).ok && (await fetch(`${SITE}/card/g99/wide.png`)).status === 404, "questions have share cards");
+  const reading = await (await fetch(`${SITE}/story/1`)).text();
+  check([front, reading].every((t) => t.includes('aria-label="PieBook on Instagram"') && t.includes("Follow on Instagram")), "every page leads to Instagram");
   check(front.includes('name="google-site-verification"'), "Google can verify the site");
   check(front.includes("Weather today") && front.includes("World weather, next 24 hours:") && !front.includes("In Dhaka") && front.includes("in the next 24 hours"), "the front page has the weather");
   check(asked <= 40 && /^PieBook\/1\.0 https:\/\//.test(agent), `the forecast is kept, not asked for on every visit (${asked} requests)`);
