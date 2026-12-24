@@ -1,6 +1,8 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { LeadStory, SectionHeading, StoryCard, StoryLine } from "@/components/StoryCard";
+import GuessNumber from "@/components/GuessNumber";
 import NumberStrip from "@/components/NumberStrip";
 import Quiz from "@/components/Quiz";
 import WeatherToday, { WeatherLine } from "@/components/WeatherToday";
@@ -8,11 +10,15 @@ import TopNews from "@/components/TopNews";
 import { ColumnCard } from "@/components/ColumnCard";
 import { listColumns } from "@/lib/columns";
 import { arrangeFront, fillUp, numbersFrom } from "@/lib/front";
+import { currentGuess } from "@/lib/guesses";
 import { keyNumber } from "@/lib/key-number";
 import { makeQuiz } from "@/lib/quiz";
 import { listStories, recentArchive } from "@/lib/stories";
 import { topicByName } from "@/lib/topics";
+import type { Story } from "@/lib/types";
 import { loadVotes } from "@/lib/votes";
+
+export const metadata: Metadata = { alternates: { canonical: "/", types: { "application/rss+xml": "/feed.xml" } } };
 
 export default function Home() {
   return (
@@ -27,12 +33,15 @@ export default function Home() {
 
 async function Front() {
   // The front page still works when ended stories can't be read.
-  const [live, ended] = await Promise.all([listStories({ limit: 50 }), recentArchive().catch(() => [])]);
+  const [all, old, question] = await Promise.all([listStories({ limit: 50 }), recentArchive().catch(() => []), currentGuess().catch(() => null)]);
+  // The story behind today's question stays off the page, because its headline has the answer.
+  const secret = question?.story, open = (list: Story[]) => list.filter((s) => s.id !== secret);
+  const live = open(all), ended = open(old);
   const earlier = fillUp(live, ended);
   // On a day without new stories, the newest ended ones take the whole page.
   const stories = live.length ? live : earlier;
   const votes = await loadVotes(live);
-  const { lead, beside, second, latest, popular, sections } = arrangeFront(stories);
+  const { lead, beside, second, latest, popular, sections } = arrangeFront(live.length ? all : earlier, secret);
   const numbers = numbersFrom(stories, lead?.id, (s) => !!keyNumber(s));
   const day = new Date().toISOString().slice(0, 10);
   const quiz = makeQuiz([...live, ...ended.filter((s) => !live.some((l) => l.id === s.id))], day);
@@ -86,6 +95,8 @@ async function Front() {
       ) : (
         <p className="border-t-2 border-ink pt-4 text-muted">No stories are up right now. New ones arrive every day. Until then, read <Link href="/archive" className="link">the archive</Link>.</p>
       )}
+
+      {question && <GuessNumber key={question.guess.id} guess={question.guess} />}
 
       {second.length > 0 && (
         <section>

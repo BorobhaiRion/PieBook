@@ -37,6 +37,8 @@ async function Menu() {
       { href: "/moderate", label: "Review", count: waiting.review },
       { href: "/moderate?tab=sent-back", label: "Being fixed", count: waiting.fixing, quiet: true },
       { href: "/moderate/columns", label: "Columns", count: waiting.columns },
+      { href: "/moderate/post", label: "Today's post" },
+      { href: "/moderate/guess", label: "Guess the number" },
       { href: "/moderate/prompts", label: "Ask the AI" },
       { href: "/moderate/history", label: "History" },
     ],

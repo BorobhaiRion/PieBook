@@ -14,6 +14,8 @@ export const metadata: Metadata = {
   description,
   openGraph: { siteName: "PieBook", type: "website", locale: "en_GB", description },
   twitter: { card: "summary_large_image" },
+  // The code from Google Search Console, which proves the site is ours. Not a secret: it stands in every page.
+  verification: { google: process.env.GOOGLE_SITE_VERIFICATION || "2LuTFFMSyts2WntKZuEv-q4dActvQ9YKenEEsHeRVPI" },
   alternates: { types: { "application/rss+xml": "/feed.xml" } },
 };
 

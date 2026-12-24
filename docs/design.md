@@ -125,6 +125,12 @@ The pages behind the sign-in: Profile, Moderate and Admin.
 - **Always optional.** Everything stops when a device asks for less motion.
 - **In the app:** a small vibration for votes and new pages, grey blocks while loading, and a swipe to the next story.
 
+## Guess the number
+
+- Grey band, black rule on top, one very large number that follows the slider. The button works only once the slider has moved, so nobody sends the starting value by accident.
+- After the guess: the real number is orange, the reader's guess black, and the readers' middle guess a ring. Each is named with its value below, so colour is never the only sign.
+- The share card is black with a question mark on the slider. It never shows the answer.
+
 ## Share cards
 
 - Same parts in the same order as a story: section, headline, what is measured, figure, source.

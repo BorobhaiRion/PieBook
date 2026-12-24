@@ -153,15 +153,49 @@ def limits_drawn_as_exact(rows: list[dict], text: str) -> list[str]:
     return out
 
 
+NUM = r"(?P<{0}>[$\u20ac\u00a3\u09f3]?\d[\d,]*(?:\.\d+)?)(?!\d|st\b|nd\b|rd\b|th\b)\s?(?P<{0}_unit>%|percent\b|thousand\b|million\b|billion\b|trillion\b)?"
+DOWN = r"falls?|fell|fallen|falling|drops?|dropped|dropping|declines?|declined|declining|decreases?|decreased|slides?|slid|slips?|slipped|sinks?|sank|plunges?|plunged|tumbles?|tumbled|down"
+UP = r"rises?|rose|risen|rising|climbs?|climbed|climbing|increases?|increased|increasing|jumps?|jumped|grows?|grew|grown|soars?|soared|surges?|surged|up"
+# "fell to 91.01 a barrel, down from 83.10" and "rose from 2.1 million to 11 million".
+MOVES = [re.compile(rf"\b(?P<way>{DOWN}|{UP})\b(?P<gap>[^;\d$\u20ac\u00a3\u09f3]{{0,40}}?)\b{one} {NUM.format(a)}(?P<between>[^;\d]{{0,40}}?)\b{two} {NUM.format(b)}", re.I)
+         for one, two, a, b in (("to", "from", "now", "before"), ("from", "to", "before", "now"))]
+SHIFT = re.compile(rf"\b(?:{DOWN}|{UP})\b", re.I)
+
+
+def wrong_way(text: str) -> str | None:
+    """Words that contradict their own numbers: "fell to $91.01 a barrel, down from $83.10". None when all is well or unclear."""
+    for sentence in re.split(r"(?<=[.!?])\s+", re.sub(r"[\u00a0\u202f\u2009]", " ", text)):
+        for m in (m for move in MOVES for m in move.finditer(sentence)):
+            falls = bool(re.fullmatch(DOWN, m["way"], re.I))
+            # "rises to 5 after falling from 7" speaks of two moves.
+            if any(bool(re.fullmatch(DOWN, w, re.I)) != falls for w in SHIFT.findall(m["gap"] + m["between"])):
+                continue
+            size = lambda k: float(re.sub(r"[^\d.]", "", m[k]))
+            unit = lambda k: (m[f"{k}_unit"] or "").lower().replace("percent", "%")
+            now, before = size("now"), size("before")
+            year = lambda k: not m[f"{k}_unit"] and re.fullmatch(r"(19|20)\d\d", m[k])
+            if year("now") or year("before") or ("%" in (unit("now"), unit("before")) and unit("now") != unit("before") and unit("now") and unit("before")):
+                continue
+            # "from 1.2 to 3 million": a number without a scale shares the other's.
+            if unit("now") and unit("before"):
+                now, before = now * SCALES.get(unit("now"), 1), before * SCALES.get(unit("before"), 1)
+            elif max(now, before) >= 1000 and (unit("now") or unit("before")):
+                continue  # "from 900,000 to 1.2 million"
+            if now != before and (now < before) != falls:
+                return m[0]
+    return None
+
+
 def analyze(ai, item: dict) -> dict | None:
     answer = ai.ask_json("analyze", SYSTEM, json.dumps(
         {"outlet": item["outlet"], "published": item["published_at"], "article": item["text"]}, ensure_ascii=False))
     story = to_story(item, answer)
     if story:
         refuse_weak(story, str(answer["y_title"]))
+        backwards = wrong_way(f"{story['title']}. {story['summary']}")
+        if backwards:
+            raise ValueError(f"The words contradict the numbers: {backwards!r}")
     return story
-
-
 
 
 class CannotFix(Exception):
@@ -208,6 +242,9 @@ def verify(ai, item: dict, story: dict) -> tuple[bool, str]:
         "title": story["title"], "summary": story["summary"], "spec": story["figure"]["chart_spec"],
         "data": story["figure"]["data"], "source_text": source}, ensure_ascii=False))
     passed, reasons = answer.get("passed") is True, str(answer.get("reasons", "No reason given."))
+    backwards = wrong_way(f"{story['title']}. {story['summary']}")
+    if backwards:
+        passed, reasons = False, f"The words contradict the numbers: \u201c{backwards}\u201d. {reasons}"
     limits = limits_drawn_as_exact(reported_rows(story["figure"]["data"]), item["text"])
     if limits:
         passed, reasons = False, f"The source gives limits, but the figure draws them as exact numbers: {', '.join(limits[:4])}. {reasons}"

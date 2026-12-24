@@ -65,10 +65,28 @@ Limits read on 22 December 2026.
 When a push brings a new file in `supabase/migrations`, run it once in Supabase → SQL Editor. Copy just that file, for example:
 
 ```powershell
-Get-Content supabase/migrations/0014_review_fixes.sql -Raw -Encoding UTF8 | Set-Clipboard
+Get-Content supabase/migrations/0017_guesses_and_readers.sql -Raw -Encoding UTF8 | Set-Clipboard
 ```
 
-`0011` to `0016` can each be run before or after the push that brings them. Until one has run, its parts stay empty and everything else works. Run them in order.
+`0011` to `0017` can each be run before or after the push that brings them. Until one has run, its parts stay empty and everything else works. Run them in order.
+
+## Finding readers
+
+The goal is 100 readers a month, first of all in Bangladesh. Telling people matters more than new features.
+
+1. **Before you start:** make a Facebook page. Ask three writers for one column each: "The number about Bangladesh that surprised me", about 400 words and one figure. Send them `/write-for-us`.
+2. **Every day, 15 minutes:** write a question at `/moderate/guess`, then post it from `/moderate/post`. Answer comments. Share it in one group whose rules allow it.
+3. **Each writer** shares their own column with their own friends.
+4. **Every week:** look at `/admin/readers` and do more of what brought people.
+
+| Day after launch | If | Then |
+|---|---|---|
+| 14 | Fewer than 25 readers | Change the posts and groups, not the website |
+| 30 | 100 readers | Invite three more writers |
+| 30 | People come but don't guess | Try other kinds of question |
+| 30 | People guess but don't return | Consider a weekly email, which needs a domain |
+
+**Google:** add the site in [Search Console](https://search.google.com/search-console) as a "URL prefix", choose "HTML tag" and press Verify, then send in `sitemap.xml`. The code for pie-book.vercel.app is in `web/src/app/layout.tsx`; another address needs its own, as `GOOGLE_SITE_VERIFICATION` in Vercel. Google News needs no application, but asks sites to say who runs them and how to reach them: set `PUBLISHER_NAME` and `CONTACT_EMAIL` in Vercel, with an address you don't mind making public.
 
 ## After launch
 

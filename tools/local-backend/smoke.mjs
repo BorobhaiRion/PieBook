@@ -31,6 +31,8 @@ await be.db.query("insert into columnists (user_id) select author_id from storie
 await be.db.query(`insert into columns (author_id, title, body, source_url, kind, chart_spec, data, status, published_at)
   select s.author_id, 'A column about umbrellas', repeat('Umbrellas say a lot about a city. ', 12) || E'\n\n## Why it matters\n\n<script>alert(1)</script>', 'https://example.com/umbrellas', f.kind, f.chart_spec, f.data, 'published', now()
     from stories s join figures f on f.story_id = s.id where s.id = 1`);
+// A question about the commute story, which must then stay off the front page.
+await be.db.query("insert into guesses (story_id, question, answer, low, high, step, unit, day) values (2, 'How long is the way to work, in minutes?', 40, 0, 100, 1, 'minutes', current_date)");
 
 let failed = false, server;
 const check = (ok, what) => { console.log(ok ? "ok  " : "FAIL", what); failed ||= !ok; };
@@ -62,6 +64,8 @@ try {
     "/columns": "umbrellas", "/columns/1": "Why it matters", "/columns/999": "find that page", "/by/piebook-ai": "This is software, not a person", "/by/piebook-ai?show=columns": "umbrellas", "/columns/by/piebook-ai": "This is software", "/by/nobody": "find that page", "/following": "/login",
     "/write": "/login", "/write/1": "/login", "/moderate/columns": "/login", "/admin/readers": "/login", "/manifest.webmanifest": "PieBook",
     "/api/stories/2": "commute", "/api/stories/999": "not found", "/submit": "/login", "/admin": "/login", "/admin/people": "/login", "/admin/people/1": "/login", "/admin/applications": "/login", "/admin/ai": "/login", "/admin/log": "/login", "/moderate/history": "/login", "/moderate": "/login", "/moderate/prompts": "/login", "/topic/creative": "No Creative stories right now", "/submit/1": "/login", "/account": "/login", "/account/work": "/login", "/account/public": "/login", "/account/settings": "/login",
+    "/guess": "How long is the way to work", "/guess/1": "How long is the way to work", "/guess/99": "find that page", "/guess/x": "find that page", "/bangladesh": "No stories about Bangladesh yet", "/write-for-us": "Apply to write",
+    "/moderate/guess": "/login", "/moderate/post": "/login",
     "/account/password": "/login", "/auth/callback": "Sign in",
   };
   for (const [page, want] of Object.entries(pages)) {
@@ -79,6 +83,13 @@ try {
   }
   check((await fetch(`${SITE}/figure/1/huge-0.svg`)).status === 404 && (await fetch(`${SITE}/figure/999/card-0.svg`)).status === 404, "unknown figures are refused");
   const front = await (await fetch(SITE)).text();
+  for (const [page, text] of [["/", front], ["/guess", await (await fetch(`${SITE}/guess`)).text()], ["/guess/1", await (await fetch(`${SITE}/guess/1`)).text()]]) {
+    check(text.includes("How long is the way to work") && !/commute/i.test(text) && !text.includes("story_id"), `${page} asks the question and never gives the answer away`);
+  }
+  const preview = await (await fetch(`${SITE}/guess/1`, { headers: { "user-agent": "facebookexternalhit/1.1" } })).text();
+  check(preview.includes(`property="og:image" content="${SITE}/card/g1/wide.png"`) && !/commute/i.test(preview), "a shared question shows its own card");
+  check((await fetch(`${SITE}/card/g1/post.png`)).ok && (await fetch(`${SITE}/card/g99/wide.png`)).status === 404, "questions have share cards");
+  check(front.includes('name="google-site-verification"'), "Google can verify the site");
   check(front.includes("Weather today") && front.includes("World weather, next 24 hours:") && !front.includes("In Dhaka") && front.includes("in the next 24 hours"), "the front page has the weather");
   check(asked <= 40 && /^PieBook\/1\.0 https:\/\//.test(agent), `the forecast is kept, not asked for on every visit (${asked} requests)`);
   check(!front.includes("lighthouses") && front.includes("umbrellas"), "the front page has the column but not the ended story");

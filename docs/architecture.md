@@ -94,6 +94,19 @@ Longer pieces by writers an admin invites at `/admin/people`. They follow the sa
 
 The reader's browser calls `count_view()` in the database directly, so counting uses none of Vercel's allowance. It sends the page's address and one word for where the visit came from. The database keeps one total per day, page and source. It ignores pages that don't exist, which keeps the table small. Anyone can call it, so treat the numbers as an estimate.
 
+**Readers a month** (`0017_guesses_and_readers.sql`, `reader_months`): the reader's own browser remembers that it was counted this month and calls `count_reader()` once, and once more when it returns on another day. The database only adds one to a total. A person with two devices counts twice. A device that has opened `/moderate` or `/admin` is never counted again, for pages either.
+
+Links that PieBook hands out end in `?from=share`, because WhatsApp and most apps don't say where a visit came from. Those visits count as social, and so do visits with Facebook's own `fbclid` mark.
+
+## Guess the number
+
+A moderator picks a live story, one number from its figure, a question and a slider (`/moderate/guess`). `save_guess()` checks that the figure really shows the number and that the day is free. The newest question stays on for up to a week.
+
+- **The answer stays in the database.** `guess_question()` gives a reader the question and slider only. `make_guess()` counts the guess and then returns the answer with the story. `current_guess()` also names the story, so that the front page can leave it out: its headline has the answer. That number is never sent to the reader's browser, though someone who calls the API directly can find it.
+- **Only totals are kept:** one row for each place on the slider, in `guess_counts`. They stay hidden until there are 20 guesses. The page shows the middle guess, which a few wild or false guesses can't move much. Nothing stops one person from guessing many times, so the page says that it is not a scientific poll.
+- **Never a game:** war, deaths, disease and disasters, by the same rule as "Which is higher?" (`fairGame()` in `quiz.ts`).
+- The browser calls the database directly, so guessing uses none of the website's own allowance.
+
 ## Creative stories
 
 A moderator or admin books a question at `/moderate/prompts`. The database allows **at most 2 in any 5 days, and 1 a day** (`creative_limit()` in `0010_creative.sql`). Failed and cancelled prompts don't count. Moderators can change their own waiting prompts; admins can change any, and swap two days.
@@ -138,6 +151,8 @@ After each run, `worker/piebook/notify.py` looks at the queue. The first waiting
 
 Besides the checks on sources, code refuses a news figure when the headline's number isn't in it, or when it doesn't say what it measures ("Count"). When the source only gives a limit, such as "over 73%", the moderator gets a warning, because a chart draws it as exactly 73. These rules cost no AI tokens.
 
+Words must agree with numbers too. `wrong_way()` in `analyze.py` refuses "fell to $91.01, down from $83.10". The AI's own check once passed exactly that. It only speaks up when both numbers stand in the same sentence, so moderators still need to read.
+
 ## Weather
 
 `web/src/lib/weather.ts` reads twenty cities from MET Norway and keeps one summary for an hour in the host's shared cache (`use cache: remote`). A plain `use cache` would live in one server's memory, and each new server would ask again. When MET Norway is down, the block hides and the next try comes ten minutes later. `forecast.ts` does the sums: the next 24 hours, so that every city is compared over the same hours, and up to seven days by each city's own clock. To change the cities, edit `CITIES` there. Everyone sees the same general weather. People with an account can choose a city when they sign up, on their account page or on `/weather`. It is kept in Supabase's own sign-in record (`user_metadata.city`), which other readers can't see, so it needed no new table. People can write there themselves, so it is checked against `CITIES` each time. Nobody's location is looked up.
@@ -174,6 +189,8 @@ A straight line fitted to the past, with a 95% prediction band. It needs 6 or mo
 | `follows` | Who follows whom. Private |
 | `ai_page`, `ai_models` | What the AI's page shows, and what it has run on |
 | `page_views` | Visitor totals per day, page and source |
+| `reader_months` | Readers, and readers who came back, per month |
+| `guesses`, `guess_counts` | Questions with their answers, and how many readers chose each place on the slider |
 | `reporter_applications` | Requests to become a reporter |
 | `headlines` | Seven days of outlet headlines |
 | `pipeline_runs`, `ai_usage` | Worker history and AI tokens. Server only |

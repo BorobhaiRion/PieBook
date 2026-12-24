@@ -322,6 +322,9 @@ def _conflicts(t):
 
 # Within a section, the newest and liveliest figures come first.
 STORIES = [
+    # Bangladesh first: PieBook's first readers live there. Each section still gets at most one of these a day.
+    *(Official("World Bank", about[4], lambda code=code: worldbank.fetch_home(code)) for code, about in worldbank.AT_HOME.items()),
+    Official("UNHCR", "World", opendata.refugees_in_bangladesh),
     Official("Eurostat", "Economy", eu_trend(INFLATION, "EU inflation", "Inflation (% per year)")),
     Official("Eurostat", "Economy", eu_trend(("prc_hicp_minr", "unit=RCH_A&coicop18=CP01"), "EU food price inflation", "Food prices (% change in a year)", "&coicop18=CP01")),
     Official("European Central Bank", "Economy", euro_rate),

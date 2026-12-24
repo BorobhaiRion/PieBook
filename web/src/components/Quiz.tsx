@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Question } from "@/lib/quiz";
+import ShareLinks from "./ShareLinks";
 
 type Record = { day: string; score: number; of: number; streak: number };
 const KEY = "piebook-quiz";
@@ -26,7 +27,6 @@ export default function Quiz({ questions, day }: { questions: Question[]; day: s
   const [picked, setPicked] = useState<number | null>(null);
   const [score, setScore] = useState(0);
   const [finished, setFinished] = useState<Record | null>(null);
-  const [note, setNote] = useState("");
   const next = useRef<HTMLButtonElement>(null), result = useRef<HTMLParagraphElement>(null);
 
   const started = at > 0 || picked !== null;
@@ -50,15 +50,6 @@ export default function Quiz({ questions, day }: { questions: Question[]; day: s
     try { localStorage.setItem(KEY, JSON.stringify(record)); } catch { /* private window: the game works, only the streak is lost */ }
     setFinished(record);
   }
-  async function share(r: Record) {
-    const text = `I got ${r.score} of ${r.of} in PieBook's daily "Which is higher?"`, url = location.origin;
-    try {
-      if (navigator.share) await navigator.share({ text, url });
-      else { await navigator.clipboard.writeText(`${text} ${url}`); setNote("Copied. Paste it anywhere."); }
-    } catch (e) {
-      if ((e as Error).name !== "AbortError") setNote("Sharing didn't work on this device.");
-    }
-  }
 
   return (
     <section aria-labelledby="quiz" className="bg-ink px-4 py-7 text-white sm:px-8 lg:py-10">
@@ -75,8 +66,8 @@ export default function Quiz({ questions, day }: { questions: Question[]; day: s
             <p className="mt-4 text-neutral-200">
               {done.streak > 1 ? `You have played ${done.streak} days in a row. ` : ""}New questions tomorrow, from the figures on this site.
             </p>
-            <button type="button" onClick={() => share(done)} className="btn-light mt-5">Share your score</button>
-            <p role="status" className="mt-2 min-h-5 text-sm text-neutral-300">{note}</p>
+            <p className="mt-5 mb-2 text-sm font-semibold">Share your score</p>
+            <ShareLinks dark path="/" text={`I got ${done.score} of ${done.of} in PieBook's daily "Which is higher?"`} />
           </div>
         ) : (
           <>

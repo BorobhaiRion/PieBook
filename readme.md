@@ -29,7 +29,11 @@
 - **Columns:** writers an admin invites send in one longer piece a week, always built around a figure with a source. A moderator approves each one.
 - **Profiles:** everyone who publishes has a page at `/by/<name>` with a nickname, a few words and everything they have written. That includes the AI reporter. Readers can follow each of them and see their newest work at `/following`. People who only read have no page, and nobody can see who follows whom.
 - **Honest AI:** an admin can name the AI reporter. Its page always says it is software, and shows its model and provider unless an admin hides them.
-- **Visitor counts** at `/admin/readers`: daily totals and where visits come from. No cookies, nothing about any person.
+- **Guess the number:** readers move a slider to answer a question about the news, then see the real number, the figure and what other readers thought. Shared links show the question, never the answer. Moderators write a question in about a minute at `/moderate/guess`.
+- **Bangladesh** at `/bangladesh`: every story about the country, including how it compares with its neighbours.
+- **Today's post** at `/moderate/post`: the best figure or question of the day with a picture and a caption to copy, in English and as a Bangla draft by the AI. PieBook never posts by itself.
+- **Write for us** at `/write-for-us`: what a good column is, and how to apply.
+- **Visitor counts** at `/admin/readers`: readers a month, how many came back, daily totals and where visits come from. No cookies, nothing about any person. Moderators' and admins' own devices are left out.
 - **Light pages:** figures are drawn once on the server and kept by the hosting network. The chart library loads only when a reader points at or taps a story's figure.
 - **Motion:** figures uncover as you scroll and grow from their card into the story. All of it stops for readers who ask their device for less motion.
 - **Moderation:** nothing goes live until a moderator approves it. They can send a story back with feedback; the AI or the reporter fixes and resubmits it.
@@ -159,6 +163,7 @@ GitHub Actions runs all of these, plus the mobile type check, on every push to `
 - [x] **M23** Workspace, step 2: reviewing one story at a time, ready-made feedback, a checklist, keyboard shortcuts and the review pie
 - [x] **M24** Workspace, step 3: admin overview, applications, people with search, and the AI reporter's health. Columns became a feed of posts
 - [x] **M25** Workspace, step 4: history for moderators, an activity log for admins, and each writer's approval rate and score
+- [x] **M26** The road to 100 readers a month: Guess the number, a Bangladesh page and data, ready-made posts, WhatsApp sharing, readers counted by month, and stories refused when their words contradict their numbers
 - [ ] Next: weekly email (needs a domain), columns in the app
 - [ ] Before earning money: Vercel Pro, and new terms for the Guardian and the news feeds
 - [ ] Ideas: several AI reporters, comments, dark mode, more languages

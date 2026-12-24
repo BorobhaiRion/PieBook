@@ -126,6 +126,17 @@ class WeakFigures(unittest.TestCase):
                 self.refuse("Hack exposes 30,000 people", rows, vague)
         self.refuse("Hack exposes 30,000 people", rows, "People affected")
 
+    def test_words_must_agree_with_the_numbers(self):
+        """The first was published on 24 December 2026."""
+        for wrong in ("The price fell to $91.01 a barrel, down from $83.10 a week earlier.", "Donations rose from $11 million to $2.1 million.",
+                      "Inflation falls to 4.0% from 3.7%", "Sales climbed from 3 to 1.2 million.", "Rents are up from 900 to 800 euros"):
+            self.assertIsNotNone(analyze.wrong_way(wrong), wrong)
+        for right in ("The price rose to $91.01 a barrel, up from $83.10 a week earlier.", "Inflation fell to 3.7% in November 2026, down from 4.0% in October 2026.",
+                      "Donations rose from $2.1 million to $11 million over 12 months.", "The rate rises to 5% after falling from 7%.", "The price fell from 2024 to 2025 by 10%.",
+                      "Bangladesh fell from 3rd to 5th.", "Visitors rose from 900,000 to 1.2 million.", "Sales grew from 1.2 to 3 million.",
+                      "World inflation was 3.2% in 2025, up from 3.1% in 2024.", "Deaths fell to 20. Injuries rose from 5 to 9."):
+            self.assertIsNone(analyze.wrong_way(right), right)
+
     def test_limits_are_pointed_out_to_moderators(self):
         rows = [{"x": "Early 1990s", "y": 73}, {"x": "2025", "y": 60}]
         text = "It was over 73% in the early 1990s and fell to under 60% by 2025."
@@ -471,6 +482,26 @@ class WorldBank(unittest.TestCase):
         self.assertFalse(worldbank.make_story("FP.CPI.TOTL.ZG", noisy, self.NOW)["figure"]["is_prediction"])
         gap = [(str(2005 + i + (i > 7)), 15 + 3 * i) for i in range(15)]
         self.assertFalse(worldbank.make_story("IT.NET.USER.ZS", gap, self.NOW)["figure"]["is_prediction"])
+
+
+class Bangladesh(unittest.TestCase):
+    def test_beside_its_neighbours(self):
+        years = [str(y) for y in range(2015, 2025)]
+        lines = {name: [(y, start + i) for i, y in enumerate(years)] for name, start in (("Bangladesh", 60), ("India", 58), ("Pakistan", 50), ("Nepal", 55), ("Sri Lanka", 70))}
+        lines["India"].append(("2025", 90))  # only one country has 2025, so 2024 is compared
+        story = worldbank.home_story(lines, "SP.DYN.LE00.IN", today=date(2026, 12, 24))
+        self.assertEqual(story["title"], "Life expectancy in Bangladesh was 69.0 years in 2024, against 67.0 years in India")
+        self.assertIn("Sri Lanka had the highest", story["summary"])
+        self.assertIn("Bangladesh was at 60.0 years in 2015", story["summary"])
+        with self.assertRaises(ValueError):
+            worldbank.home_story({k: v for k, v in lines.items() if k != "Bangladesh"}, "SP.DYN.LE00.IN", today=date(2026, 12, 24))
+
+    def test_refugees_from_myanmar(self):
+        points = [(str(y), 200_000 + 50_000 * i) for i, y in enumerate(range(2015, 2027))]
+        story = opendata.rohingya_story(points, date(2026, 12, 24))
+        self.assertEqual(story["title"], "Bangladesh sheltered 0.75 million refugees from Myanmar in mid-2026")
+        self.assertIn("middle of the year", story["summary"])
+        self.assertFalse(story["figure"]["is_prediction"])
 
 
 class Official(unittest.TestCase):

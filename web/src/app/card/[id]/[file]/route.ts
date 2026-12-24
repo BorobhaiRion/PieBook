@@ -1,15 +1,19 @@
-import { CARD_SIZES, renderCard, type CardFormat } from "@/lib/card";
+import { CARD_SIZES, renderCard, renderQuestionCard, type CardFormat } from "@/lib/card";
 import { getDrawable } from "@/lib/drawable";
+import { getGuess } from "@/lib/guesses";
 
-/** /card/12/wide.png and /card/12/post.png: a story's figure as a picture to share. "c12" is a column. */
+/** /card/12/wide.png and /card/12/post.png: a story's figure as a picture to share. "c12" is a column, "g12" a question. */
 export async function GET(_: Request, { params }: { params: Promise<{ id: string; file: string }> }) {
   const { id, file } = await params;
   const format = file.replace(/\.png$/, "");
   const known = file.endsWith(".png") && Object.hasOwn(CARD_SIZES, format);
-  const story = known ? await getDrawable(id) : null;
-  if (!story?.figure) return new Response("Card not found", { status: 404 });
+  const asked = known ? id.match(/^g(\d{1,15})$/)?.[1] : undefined;
+  const guess = asked ? await getGuess(Number(asked)) : null;
+  const story = known && !asked ? await getDrawable(id) : null;
+  if (!story?.figure && !guess) return new Response("Card not found", { status: 404 });
 
-  const image = await (await renderCard(story, format as CardFormat)).arrayBuffer();
+  const card = guess ? renderQuestionCard(guess, format as CardFormat) : renderCard(story!, format as CardFormat);
+  const image = await (await card).arrayBuffer();
   return new Response(image, {
     headers: {
       "content-type": "image/png",

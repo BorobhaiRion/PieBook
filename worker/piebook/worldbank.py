@@ -1,8 +1,9 @@
 """Official statistics from the World Bank's open data (CC BY 4.0, no key needed)."""
 from datetime import date
 
+from .figure import build_figure
 from .http import request_json
-from .stats import race_story, trend_story
+from .stats import check_fresh, check_plausible, race_story, trend_story
 
 # code: (what it measures, axis title, text after a value, decimals, topic)
 INDICATORS = {
@@ -53,6 +54,18 @@ RACES = {
     "SP.DYN.TFRT.IN": ("The number of births per woman", "Births per woman", " births per woman", 1, "Society", REGIONS, 1),
 }
 
+# Bangladesh beside its neighbours: what (as it starts a headline), axis title, text after a value, decimals, topic, divide by
+NEIGHBOURS = {"BGD": "Bangladesh", "IND": "India", "PAK": "Pakistan", "NPL": "Nepal", "LKA": "Sri Lanka"}
+AT_HOME = {
+    "NY.GDP.PCAP.CD": ("Income per person in Bangladesh", "GDP per person (US dollars)", " dollars", 0, "Economy", 1),
+    "SP.DYN.LE00.IN": ("Life expectancy in Bangladesh", "Life expectancy (years)", " years", 1, "Health", 1),
+    "BX.TRF.PWKR.CD.DT": ("Money sent home to Bangladesh by workers abroad", "Remittances received (billion US dollars)", " billion dollars", 1, "Economy", 1e9),
+    "SL.TLF.CACT.FE.ZS": ("The share of women in Bangladesh who work or look for work", "Women aged 15 and over in the labour force (%)", "%", 1, "Society", 1),
+    "IT.NET.USER.ZS": ("Internet use in Bangladesh", "Internet users (% of population)", "%", 1, "Science & tech", 1),
+    "SP.DYN.TFRT.IN": ("The number of births per woman in Bangladesh", "Births per woman", "", 1, "Society", 1),
+    "EN.GHG.CO2.PC.CE.AR5": ("CO\u2082 per person in Bangladesh", "CO\u2082 emissions (tonnes per person)", " tonnes", 2, "Climate & disasters", 1),
+}
+
 
 def make_story(code: str, series: list[tuple[str, float]], today=None) -> dict:
     """Builds a story from (year, value) pairs, oldest first."""
@@ -84,3 +97,35 @@ def fetch_race(code: str) -> dict:
     end = max((points[-1][0] for points in lines.values()), default="")
     return race_story(lines, what=what, axis=axis, unit=unit, digits=digits, topic=topic, source="the World Bank", note=REGION_NOTE if places is REGIONS else "",
                       url=f"https://data.worldbank.org/indicator/{code}?locations={'-'.join(places)}&end={end}", excerpt=f"World Bank indicator {code}, since 2000: {', '.join(lines)}.")
+
+
+def home_story(lines: dict[str, list[tuple[str, float]]], code: str, today=None) -> dict:
+    """Bangladesh against its neighbours, in the newest year all of them have."""
+    what, axis, unit, digits, topic, _ = AT_HOME[code]
+    shared = sorted(set.intersection(*({year for year, _ in points} for points in lines.values())))
+    if len(lines) < 4 or "Bangladesh" not in lines or len(shared) < 5:
+        raise ValueError("not enough data")
+    first, last = shared[0], shared[-1]
+    check_fresh(last, today or date.today())
+    at = {name: {year: round(value, digits) for year, value in points if year in shared} for name, points in lines.items()}
+    check_plausible([v for years in at.values() for v in years.values()])
+    show = lambda v: f"{v:,.{digits}f}{unit}"
+    order = sorted(at, key=lambda n: -at[n][last])
+    here, rival = at["Bangladesh"][last], at["India"][last] if "India" in at else None
+    beside = f", against {show(rival)} in India" if rival is not None else ""
+    return {
+        "topic": topic, "title": f"{what} was {show(here)} in {last}{beside}",
+        "summary": f"{order[0]} had the highest figure of the {len(order)} South Asian countries compared, at {show(at[order[0]][last])}, and {order[-1]} the lowest, at {show(at[order[-1]][last])}. "
+                   f"Bangladesh was at {show(at['Bangladesh'][first])} in {first}. Data: World Bank, CC BY 4.0.",
+        "url": f"https://data.worldbank.org/indicator/{code}?locations=BD-IN-PK-NP-LK&end={last}", "excerpt": f"World Bank indicator {code}, {first} to {last}: {', '.join(at)}.",
+        "figure": build_figure("line", [{"x": year, "y": at[name][year], "series": name} for name in at for year in shared], "Year", axis),
+    }
+
+
+def fetch_home(code: str) -> dict:
+    res = request_json(f"https://api.worldbank.org/v2/country/{';'.join(NEIGHBOURS)}/indicator/{code}?format=json&per_page=900&date=2000:{date.today().year}", timeout=40)
+    lines = {name: [] for name in NEIGHBOURS.values()}
+    for r in res[1] or []:
+        if r["value"] is not None and r["countryiso3code"] in NEIGHBOURS:
+            lines[NEIGHBOURS[r["countryiso3code"]]].append((r["date"], float(r["value"]) / AT_HOME[code][5]))
+    return home_story({name: sorted(points) for name, points in lines.items() if len(points) >= 5}, code)

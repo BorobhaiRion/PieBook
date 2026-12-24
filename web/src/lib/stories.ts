@@ -126,6 +126,12 @@ export async function searchStories(text: string, limit = 20, offset = 0): Promi
   return (data as unknown as Row[]).map(toStory).sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
 }
 
+/** Live and ended stories about Bangladesh, newest first. */
+export async function bangladeshStories(): Promise<Story[]> {
+  const found = await searchStories("bangladesh or bangladeshi or dhaka or rohingya", 50);
+  return found.sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at));
+}
+
 /** Stories that have ended, newest first. */
 export async function listArchive({ topic, limit = 20, offset = 0 }: Pick<ListOptions, "topic" | "limit" | "offset"> = {}): Promise<Story[]> {
   if (!supabaseConfigured) return [];

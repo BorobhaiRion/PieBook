@@ -594,3 +594,71 @@ test("running the activity update again changes nothing", async () => {
   assert.equal(rows.length, Number((await be.db.query("select (select count(*) from reviews) + (select count(*) from reporter_applications where status <> 'pending') as n")).rows[0].n));
   assert.ok(rows.every((r, i) => !i || r.at >= rows[i - 1].at));
 });
+
+test("readers guess a number before they see it", async () => {
+  const { rows: [{ id: story }] } = await be.db.query(`insert into stories (author_id, source_url, title, summary, status, content_hash, published_at)
+    values ($1, 'https://example.com/guess', 'Rice costs 12% more than a year ago', 'A summary with the answer in it: 12%.', 'published', 'guess', now()) returning id`, [users.rep.id]);
+  await be.db.query("insert into figures (story_id, kind, chart_spec, data) values ($1, 'comparison', $2, $3)", [story, SPEC, JSON.stringify([{ x: "Rice", y: 12 }, { x: "Oil", y: 9 }])]);
+  const today = new Date().toISOString().slice(0, 10);
+  const ask = (o = {}, token = users.mod.token) => rpc("save_guess", { p_story: story, p_question: "How much more does rice cost than a year ago?", p_answer: 12, p_low: 0, p_high: 50, p_step: 1, p_unit: "%", p_day: today, ...o }, token);
+
+  for (const token of [users.reader.token, users.rep.token, be.anonKey]) assert.equal((await ask({}, token)).status, 403);
+  for (const [bad, why] of [[{ p_answer: 13 }, "not in the figure"], [{ p_low: 20 }, "answer off the slider"], [{ p_step: 0.1 }, "too many steps"], [{ p_step: 0 }, "no step"], [{ p_step: 3 }, "an uneven end"],
+    [{ p_question: "Rice?" }, "too short"], [{ p_day: "2020-01-01" }, "in the past"], [{ p_story: 999999 }, "no such story"]]) assert.ok((await ask(bad)).status >= 400, why);
+  const { status, body: id } = await ask();
+  assert.equal(status, 200);
+  assert.equal((await ask()).status, 409, "one question a story");
+
+  const open = (await rpc("current_guess", {})).body;
+  assert.deepEqual([open.id, open.story_id, open.high], [id, story, 50]);
+  assert.deepEqual(Object.keys((await rpc("guess_question", { p_id: id })).body).sort(), ["day", "high", "id", "low", "question", "step", "unit"], "nothing gives the answer away");
+  assert.deepEqual((await rpc("past_guesses", {})).body, [], "today's question is not among the old ones");
+
+  for (const value of [-1, 51, "NaN"]) assert.ok((await rpc("make_guess", { p_id: id, p_value: value })).status >= 400, String(value));
+  let r = await rpc("make_guess", { p_id: id, p_value: 30 });
+  assert.deepEqual(r.body, { answer: 12, counts: null, story: { id: story, title: "Rice costs 12% more than a year ago" } });
+  for (let i = 0; i < 18; i++) await rpc("make_guess", { p_id: id, p_value: 40 });
+  assert.equal((await rpc("make_guess", { p_id: id })).body.counts, null, "19 guesses stay hidden, and looking doesn't count");
+  r = await rpc("make_guess", { p_id: id, p_value: 5 });
+  assert.deepEqual(r.body.counts, { 5: 1, 30: 1, 40: 18 });
+
+  for (const table of ["guesses", "guess_counts", "reader_months"]) for (const token of [be.anonKey, users.reader.token, users.admin.token]) {
+    assert.equal((await call("GET", `/rest/v1/${table}?select=*`, undefined, token)).status, 403, table);
+  }
+  assert.equal((await rpc("guess_list", {}, users.reader.token)).status, 403);
+  const [mine] = (await rpc("guess_list", {}, users.mod.token)).body;
+  assert.deepEqual([mine.answer, mine.guesses, mine.published], [12, 20, true]);
+
+  // A week later it is over, and the answers can be shown.
+  await be.db.query("update guesses set day = current_date - 8");
+  assert.equal((await rpc("current_guess", {})).body, null);
+  assert.equal((await rpc("past_guesses", {})).body[0].answer, 12);
+  assert.equal((await rpc("make_guess", { p_id: id, p_value: 5 })).status, 200, "a shared link still works");
+  await be.db.query("update guesses set day = current_date + 1");
+  assert.equal((await rpc("guess_question", { p_id: id })).body, null, "tomorrow's question is not out yet");
+  await be.db.query("update guesses set day = current_date");
+  await be.db.query("update stories set status = 'rejected' where id = $1", [story]);
+  assert.equal((await rpc("current_guess", {})).body, null);
+  assert.ok((await rpc("make_guess", { p_id: id, p_value: 5 })).status >= 400, "a story that was taken down");
+
+  assert.equal((await rpc("remove_guess", { p_id: id }, users.reader.token)).status, 403);
+  assert.equal((await rpc("remove_guess", { p_id: id }, users.mod.token)).status, 204);
+  await be.db.query("delete from stories where id = $1", [story]);
+});
+
+test("readers are counted by month, without knowing who they are", async () => {
+  await rpc("count_reader", {});
+  await rpc("count_reader", {});
+  await rpc("count_reader", { p_again: true });
+  assert.deepEqual((await rpc("monthly_readers", {}, users.admin.token)).body.map((m) => [m.readers, m.returned]), [[2, 1]]);
+  for (const token of [be.anonKey, users.reader.token, users.mod.token]) assert.equal((await rpc("monthly_readers", {}, token)).status, 403);
+  for (const p_path of ["/weather", "/bangladesh", "/guess", "/guess/3"]) await rpc("count_view", { p_path, p_source: "social" });
+  const { rows } = await be.db.query("select page, views from page_views where source = 'social' and page in ('/weather', '/bangladesh', '/guess') order by page");
+  assert.deepEqual(rows, [{ page: "/bangladesh", views: 1 }, { page: "/guess", views: 2 }, { page: "/weather", views: 1 }]);
+});
+
+test("running the guesses update again changes nothing", async () => {
+  const { readFileSync } = await import("node:fs");
+  await be.db.exec(readFileSync(new URL("../../supabase/migrations/0017_guesses_and_readers.sql", import.meta.url), "utf8"));
+  assert.equal((await rpc("monthly_readers", {}, users.admin.token)).body.length, 1);
+});

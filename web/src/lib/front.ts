@@ -36,9 +36,10 @@ export function numbersFrom(stories: Story[], leadId: number | undefined, tells:
 /**
  * Lays out the front page. A story with 3 votes or more leads; otherwise the richest figure of the newest day does.
  * Two cards from other sections sit under it, next to the side column. No story appears twice.
+ * `hidden`: the story whose number readers are guessing, because its headline gives it away.
  */
-export function arrangeFront(stories: Story[]) {
-  const sorted = byDate(stories);
+export function arrangeFront(stories: Story[], hidden?: number) {
+  const everything = byDate(stories), sorted = everything.filter((s) => s.id !== hidden);
   if (!sorted.length) return { lead: null, beside: [], second: [], latest: [], popular: [], sections: [] };
   const newest = Date.parse(sorted[0].published_at), since = (days: number) => sorted.filter((s) => newest - Date.parse(s.published_at) <= days * DAY);
   // reduce keeps the earlier (newer) story on a tie.
@@ -50,9 +51,9 @@ export function arrangeFront(stories: Story[]) {
   const take = (chosen: Story[]) => { rest = rest.filter((s) => !chosen.includes(s)); return chosen; };
 
   // Chosen before the cards, so the best-voted story can't go missing from its own ranking. The lead is not repeated,
-  // but it keeps its place: when it is the most upvoted, the list starts at 2.
-  const ranking = sorted.filter((s) => s.score > 0).sort((a, b) => b.score - a.score);
-  const liked = ranking.map((story, i) => ({ story, rank: i + 1 })).filter(({ story }) => story !== lead).slice(0, 5);
+  // but it keeps its place: when it is the most upvoted, the list starts at 2. A hidden story keeps its place too.
+  const ranking = everything.filter((s) => s.score > 0).sort((a, b) => b.score - a.score);
+  const liked = ranking.map((story, i) => ({ story, rank: i + 1 })).filter(({ story }) => story !== lead && story.id !== hidden).slice(0, 5);
   const popular = liked.length >= 3 ? liked : [];
   take(popular.map((p) => p.story));
 

@@ -29,7 +29,10 @@ const SECTIONS: [string, string[]][] = [
     "Columns are longer pieces by writers we have invited. Each one is built around a figure with a named source, and a moderator reads it before it appears. The views in a column are its writer's own.",
   ]],
   ["What we know about visitors", [
-    "We count how often each page is opened, and roughly where visits come from, such as a search engine or a social network. We keep only daily totals. Counting uses no cookies, and we store nothing that could identify you.",
+    "We count how often each page is opened, and roughly where visits come from, such as a search engine or a social network. We also count how many devices visit in a month. Your browser remembers that it was counted, and tells us once when you first come and once more if you return on another day. We keep only totals. Counting uses no cookies, and we store nothing that could identify you.",
+  ]],
+  ["How “Guess the number” works", [
+    "A moderator chooses a number from a published figure and asks what readers think it is. We add up how many readers chose each place on the slider, and never keep who chose what. The totals appear after 20 guesses. The middle guess is the one with as many guesses below it as above. Anyone can take part, as often as they like, so it shows what our readers thought and is not a scientific poll. War, deaths, disease and disasters are never used.",
   ]],
   ["What a forecast means", [
     "Our forecasts extend a past trend in a straight line. The shaded band shows where values would fall 95 times out of 100 if that trend continued. They cannot foresee sudden events, so treat them as estimates and not as facts.",
@@ -39,6 +42,9 @@ const SECTIONS: [string, string[]][] = [
     "Votes from readers rank the “Most upvoted” list, help choose the lead story and keep the top three up for longer. They never change what a figure says.",
   ]],
 ];
+
+/** Who is behind the site and how to reach them. Google News asks for both. Hidden until they are set. */
+const PUBLISHER = process.env.PUBLISHER_NAME?.trim(), CONTACT = process.env.CONTACT_EMAIL?.trim();
 
 export default function AboutPage() {
   return (
@@ -50,9 +56,16 @@ export default function AboutPage() {
           {paragraphs.map((p) => <p key={p} className="prose-news mb-4">{p}</p>)}
         </section>
       ))}
-      <p className="border-t border-rule pt-5">
-        <Link href="/account#apply" className="link">Apply to become a reporter</Link>
-      </p>
+      {(PUBLISHER || CONTACT) && (
+        <section id="contact" className="mb-10">
+          <h2 className="mb-2 text-2xl font-bold">Who runs PieBook</h2>
+          <p className="prose-news">
+            {PUBLISHER && <>PieBook is published by {PUBLISHER}. </>}
+            {CONTACT && <>To report a mistake or ask a question, write to <a href={`mailto:${CONTACT}`} className="link">{CONTACT}</a>.</>}
+          </p>
+        </section>
+      )}
+      <p className="border-t border-rule pt-5"><Link href="/write-for-us" className="link">Write for PieBook</Link></p>
     </div>
   );
 }

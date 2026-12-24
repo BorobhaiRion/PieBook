@@ -13,7 +13,7 @@ No key and no AI needed. Each day files up to four new stories, each for a diffe
 | [US Geological Survey](https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits) | The strongest earthquakes of each month | Public domain. Credit requested |
 | [Our World in Data](https://ourworldindata.org/faqs) | The newest month's world temperature against every year since 1940, warming, CO₂, democracies, armed conflicts and their deaths, meat | CC BY 4.0, plus each original provider's own licence |
 | [Copernicus](https://cds.climate.copernicus.eu/licences/licence-to-use-copernicus-products), through Our World in Data | Monthly temperature | Free for any lawful purpose, with credit |
-| [World Bank](https://data.worldbank.org) | World indicators, and comparisons of regions or countries since 2000 | CC BY 4.0 |
+| [World Bank](https://data.worldbank.org) | World indicators, comparisons of regions or countries since 2000, and Bangladesh beside India, Pakistan, Nepal and Sri Lanka | CC BY 4.0 |
 | [Cricsheet](https://cricsheet.org/licensing/) | The biggest recent cricket matches, men's and women's, over by over, and the month's top scorers | Open Data Commons Attribution License. The credit is added to each story |
 | [International football results](https://github.com/martj42/international_results) | Wins this year, World Cup goals, home advantage, goals per match since 1908 | Public domain (CC0) |
 | Wikipedia league tables | Leaders' points, and goals for and against, in five leagues | CC BY-SA 4.0, with credit. A table whose sums don't agree is refused, because anyone can edit it |
@@ -23,7 +23,7 @@ No key and no AI needed. Each day files up to four new stories, each for a diffe
 | [Frankfurter](https://frankfurter.dev/) | Bangladeshi taka per US dollar, each month | Blended rates may be used commercially. Never call it the official rate |
 | [World Food Programme](https://data.humdata.org/dataset/wfp-food-prices-for-bangladesh) | Food prices in Bangladesh against a year earlier, in the same markets | CC BY-IGO |
 | [Uppsala Conflict Data Program](https://ucdp.uu.se/downloads/) | Deaths in organised violence by country last month | CC BY 4.0. Monthly numbers are provisional |
-| [UNHCR](https://www.unhcr.org/terms-use-datasets) | Where refugees come from, twice a year | CC BY 4.0, credited as "UNHCR Refugee Population Statistics Database" |
+| [UNHCR](https://www.unhcr.org/terms-use-datasets) | Where refugees come from, and refugees from Myanmar in Bangladesh, twice a year | CC BY 4.0, credited as "UNHCR Refugee Population Statistics Database" |
 | [Epoch AI](https://epoch.ai/data/ai-models) | Notable AI models by country this year | CC BY 4.0 |
 | [GitHub Innovation Graph](https://github.com/github/innovationgraph) | Software developers by country, each quarter | Public domain (CC0) |
 | [VoteHub](https://votehub.com/polls/api/) | US presidential approval, each month | CC BY 4.0 |

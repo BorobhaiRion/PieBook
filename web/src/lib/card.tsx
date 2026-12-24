@@ -3,6 +3,7 @@ import { ImageResponse } from "next/og";
 import { longDate } from "./dates";
 import { drawPng, loadFonts } from "./draw";
 import { figureMeasure } from "./figure-text";
+import { withUnit, type Guess } from "./guess";
 import { SITE_URL } from "./site";
 import type { Story } from "./types";
 
@@ -10,15 +11,21 @@ import type { Story } from "./types";
 export const CARD_SIZES = { wide: { width: 1200, height: 630 }, post: { width: 1080, height: 1350 } } as const;
 export type CardFormat = keyof typeof CARD_SIZES;
 
-const Logo = ({ size }: { size: number }) => (
+const Logo = ({ size, light }: { size: number; light?: boolean }) => (
   <div style={{ display: "flex", alignItems: "center", gap: size * 0.25, fontFamily: "Serif", fontSize: size }}>
     <svg width={size * 0.85} height={size * 0.85} viewBox="0 0 32 32">
-      <path d="M15 3a14 14 0 1 0 14 14H15z" fill="#121212" />
+      <path d="M15 3a14 14 0 1 0 14 14H15z" fill={light ? "#ffffff" : "#121212"} />
       <path d="M19 1a12 12 0 0 1 12 12H19z" fill="#c2410c" />
     </svg>
     PieBook
   </div>
 );
+
+const fontList = (files: Awaited<ReturnType<typeof loadFonts>>) => [
+  { name: "Sans", data: files.medium, weight: 500 as const },
+  { name: "Sans", data: files.semibold, weight: 600 as const },
+  { name: "Serif", data: files.serif, weight: 700 as const },
+];
 
 /** Longer headlines get smaller type, so they always fit. */
 const step = (text: string, sizes: [number, number][]) => sizes.find(([length]) => text.length <= length)?.[1] ?? sizes[sizes.length - 1][1];
@@ -84,11 +91,40 @@ export async function renderCard(story: Story, format: CardFormat): Promise<Imag
     ),
     {
       ...size,
-      fonts: [
-        { name: "Sans", data: files.medium, weight: 500 },
-        { name: "Sans", data: files.semibold, weight: 600 },
-        { name: "Serif", data: files.serif, weight: 700 },
-      ],
+      fonts: fontList(files),
     },
+  );
+}
+
+/** "Guess the number": the question over an empty slider. Never the answer. */
+export async function renderQuestionCard(guess: Guess, format: CardFormat): Promise<ImageResponse> {
+  const size = CARD_SIZES[format], wide = format === "wide", pad = wide ? 64 : 84, small = wide ? 26 : 36;
+  const type = wide ? step(guess.question, [[60, 68], [100, 58], [140, 50]]) : step(guess.question, [[60, 104], [100, 88], [140, 74]]);
+  const knob = wide ? 44 : 60;
+  const files = await loadFonts();
+  return new ImageResponse(
+    (
+      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", background: "#121212", color: "#ffffff", fontFamily: "Sans", fontWeight: 500, padding: pad }}>
+        <div style={{ display: "flex", flexDirection: "column" }}>
+          <div style={{ fontSize: small + 4, fontWeight: 600, color: "#ff9a6b" }}>Guess the number</div>
+          <div style={{ display: "block", fontFamily: "Serif", fontSize: type, lineHeight: 1.12, marginTop: wide ? 18 : 28, lineClamp: wide ? 4 : 7 }}>{guess.question}</div>
+        </div>
+        <div style={{ display: "flex", flexDirection: "column" }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", position: "relative", height: knob }}>
+            <div style={{ position: "absolute", left: 0, right: 0, top: knob / 2 - 3, height: 6, background: "#6b6b6b" }} />
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: knob * 1.6, height: knob, borderRadius: knob, background: "#ff9a6b", color: "#121212", fontWeight: 600, fontSize: knob * 0.62 }}>?</div>
+          </div>
+          <div style={{ display: "flex", justifyContent: "space-between", marginTop: 14, fontSize: small, color: "#d4d4d4" }}>
+            <div style={{ display: "flex" }}>{withUnit(guess.low, guess.unit)}</div>
+            <div style={{ display: "flex" }}>{withUnit(guess.high, guess.unit)}</div>
+          </div>
+        </div>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <Logo light size={wide ? 38 : 54} />
+          <div style={{ display: "flex", fontSize: small - 2, color: "#d4d4d4" }}>{new URL(SITE_URL).host}</div>
+        </div>
+      </div>
+    ),
+    { ...size, fonts: fontList(files) },
   );
 }

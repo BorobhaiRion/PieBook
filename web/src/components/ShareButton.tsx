@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { sharedLink } from "@/lib/visit";
 
 const FORMATS = {
   post: { label: "Tall, for Instagram", width: 1080, height: 1350 },
@@ -47,7 +48,7 @@ function SharePanel({ id, version, path, title, onClose }: { id: string; version
   const [files, setFiles] = useState<Partial<Record<Format, File>>>({});
   const [failed, setFailed] = useState(false);
   const [note, setNote] = useState("");
-  const link = `${location.origin}${path}`;
+  const link = sharedLink(`${location.origin}${path}`);
   const image = `/card/${id}/${format}.png?v=${version}`;
   const file = files[format];
   // Phones can hand the picture straight to Instagram and other apps.
@@ -114,6 +115,7 @@ function SharePanel({ id, version, path, title, onClose }: { id: string; version
         <div className="flex flex-col gap-2">
           {canShareFile && <button type="button" onClick={shareFile} className="btn">Share to Instagram and more</button>}
           <a href={image} download={`piebook-${id}-${format}.png`} className={canShareFile ? "btn-quiet" : "btn"}>Save picture</a>
+          <a href={`https://wa.me/?text=${q(`${title} ${link}`)}`} target="_blank" rel="noopener noreferrer" className="btn-quiet">Send on WhatsApp</a>
           <a href={`https://x.com/intent/post?text=${q(title)}&url=${q(link)}`} target="_blank" rel="noopener noreferrer" className="btn-quiet">Post on X</a>
           <a href={`https://www.facebook.com/sharer/sharer.php?u=${q(link)}`} target="_blank" rel="noopener noreferrer" className="btn-quiet">Share on Facebook</a>
           <button type="button" onClick={copy} className="btn-quiet">Copy link</button>

@@ -225,6 +225,23 @@ def refugee_story(rows: list[dict], today: date) -> dict:
                          url=f"https://www.unhcr.org/refugee-statistics?at={'mid' if middle else 'end'}-{year}", excerpt=f"UNHCR Refugee Population Statistics Database, refugees by country of origin, {when}.")
 
 
+def refugees_in_bangladesh():
+    rows = request_json(f"https://api.unhcr.org/population/v1/population/?limit=100&yearFrom=2005&yearTo={date.today().year}&coo=MMR&coa=BGD&cf_type=ISO", timeout=40)["items"]
+    return rohingya_story([(str(r["year"]), int(r["refugees"])) for r in rows if str(r["refugees"]).isdigit() and int(r["refugees"])], date.today())
+
+
+def rohingya_story(points: list[tuple[str, int]], today: date) -> dict:
+    points = sorted(points)
+    middle = today < date(int(points[-1][0]) + 1, 6, 1)  # see refugee_story
+    when = f"{'in mid-' if middle else 'at the end of '}{points[-1][0]}"
+    return trend_story([(year, n / 1e6) for year, n in points], name="The number of refugees from Myanmar in Bangladesh", axis="Refugees from Myanmar in Bangladesh (million)",
+                       unit=" million", digits=2, topic="World", source="the UN refugee agency", today=today, project=False,
+                       headline=lambda value, _: f"Bangladesh sheltered {value} refugees from Myanmar {when}",
+                       url=f"https://www.unhcr.org/refugee-statistics?origin=myanmar&asylum=bangladesh&at={'mid' if middle else 'end'}-{points[-1][0]}",
+                       excerpt=f"UNHCR Refugee Population Statistics Database, refugees from Myanmar in Bangladesh, {points[0][0]} to {points[-1][0]}.",
+                       credit=("The newest number is from the middle of the year, the others from the end. " if middle else "") + "Data: UNHCR Refugee Population Statistics Database, CC BY 4.0.")
+
+
 # ------------------------------------------------------------------- Epoch AI
 # CC BY 4.0: https://epoch.ai/data/ai-models
 def ai_models():

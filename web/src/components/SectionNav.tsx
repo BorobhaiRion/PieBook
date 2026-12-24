@@ -7,6 +7,7 @@ import { TOPICS } from "@/lib/topics";
 
 const LINKS: { href: string; label: string; special?: { rest: string; here: string } }[] = [
   { href: "/latest", label: "Latest" },
+  { href: "/bangladesh", label: "Bangladesh" },
   ...TOPICS.filter((t) => t.slug !== "creative").map((t) => ({ href: `/topic/${t.slug}`, label: t.short })),
   { href: "/forecasts", label: "Forecasts" },
   // Not the news of the day, so they come last, each on a line of its own colour. It is pale until the page is open.
@@ -34,7 +35,7 @@ export function SectionLinks({ current }: { current?: string }) {
         return (
           <li key={l.href}>
             <Link
-              // Not preloaded: thirteen requests on every first visit, for pages most readers don't open.
+              // Not preloaded: fourteen requests on every first visit, for pages most readers don't open.
               prefetch={false}
               href={l.href}
               aria-current={here ? "page" : undefined}

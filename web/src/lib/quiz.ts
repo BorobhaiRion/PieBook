@@ -12,6 +12,8 @@ export const ROUNDS = 5, FEWEST = 3;
 const FAIR_TOPICS = ["Economy", "Science & tech", "Sport", "Society", "Politics"];
 const GRAVE = /death|dead|die[sd]?\b|dying|kill|murder|homicid|suicid|refugee|displace|asylum|victim|abuse|rape|assault|violen|injur|wound|casualt|disease|cancer|infect|outbreak|poverty|hunger|famine|starv|bomb|attack|\bwars?\b|conflict|hostage|slave|traffick|disaster|earthquake|flood|crash/i;
 
+export const fairGame = ({ topic, title, summary }: Pick<Story, "topic" | "title" | "summary">) => FAIR_TOPICS.includes(topic) && !GRAVE.test(`${title} ${summary}`);
+
 /** Small repeatable random numbers. */
 function dice(seed: string) {
   let h = 2166136261;
@@ -26,7 +28,7 @@ type Row = { x: string; y: number; series?: string; type?: string };
 
 function questionsFrom(story: Story, roll: () => number): Question[] {
   const { figure, title } = story;
-  if (!figure || !FAIR_TOPICS.includes(story.topic) || GRAVE.test(`${title} ${story.summary}`)) return [];
+  if (!figure || !fairGame(story)) return [];
   const chart = chartOf(figure), measure = figureMeasure(figure);
   let rows = (figure.data as Row[]).filter((r) => r.type !== "Projected");
   if (!measure || rows.some((r) => r.series || typeof r.y !== "number")) return [];
