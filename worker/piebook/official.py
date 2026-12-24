@@ -373,7 +373,12 @@ STORIES = [
     Official("Eurostat", "Society", eu_seasons(("tour_occ_nim", "unit=NR&c_resid=TOTAL&nace_r2=I551-I553"), "Nights spent in EU tourist accommodation", "Nights (million)", "Society", 1e6, 0, " million")),
     Official("Our World in Data", "Society", owid_trend("global-meat-production", "World meat production", "Meat (million tonnes)", " million tonnes", 0, "Society", 1e6)),
     Official("Cricsheet", "Sport", sport.cricket_match("male")),
+    # Players and rivalries first, tables and averages later.
+    Official("Wikipedia", "Sport", sport.europe_scorers),
+    Official("International football results", "Sport", sport.bangladesh_year),
+    *(Official("Wikipedia", "Sport", make(league)) for league in ("en.1", "es.1") for make in (sport.top_scorers, sport.title_race)),
     *(Official("Wikipedia and openfootball", "Sport", sport.best_start(league)) for league in sport.LEAGUES),
+    *(Official("Wikipedia", "Sport", make(league)) for league in ("it.1", "de.1", "fr.1") for make in (sport.top_scorers, sport.title_race)),
     Official("International football results", "Sport", sport.most_wins),
     Official("Cricsheet", "Sport", sport.cricket_match("female")),
     Official("International football results", "Sport", sport.world_cup_goals),
@@ -386,3 +391,11 @@ STORIES = [
     *(Official("World Bank", race[4], lambda code=code: worldbank.fetch_race(code)) for code, race in worldbank.RACES.items()),
     *(Official("World Bank", about[4], lambda code=code: worldbank.fetch_story(code)) for code, about in worldbank.INDICATORS.items()),
 ]
+
+
+def in_turn(stories: list[Official], today: date) -> list[Official]:
+    """Cricket and other sport go first on alternate days, so a busy cricket season doesn't keep football out."""
+    if today.toordinal() % 2:
+        return stories
+    late = [s for s in stories if s.topic == "Sport" and s.provider == "Cricsheet"]
+    return [s for s in stories if s not in late] + late

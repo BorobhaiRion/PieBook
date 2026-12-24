@@ -15,8 +15,8 @@ No key and no AI needed. Each day files up to four new stories, each for a diffe
 | [Copernicus](https://cds.climate.copernicus.eu/licences/licence-to-use-copernicus-products), through Our World in Data | Monthly temperature | Free for any lawful purpose, with credit |
 | [World Bank](https://data.worldbank.org) | World indicators, comparisons of regions or countries since 2000, and Bangladesh beside India, Pakistan, Nepal and Sri Lanka | CC BY 4.0 |
 | [Cricsheet](https://cricsheet.org/licensing/) | The biggest recent cricket matches, men's and women's, over by over, and the month's top scorers | Open Data Commons Attribution License. The credit is added to each story |
-| [International football results](https://github.com/martj42/international_results) | Wins this year, World Cup goals, home advantage, goals per match since 1908 | Public domain (CC0) |
-| Wikipedia league tables | Leaders' points, and goals for and against, in five leagues | CC BY-SA 4.0, with credit. A table whose sums don't agree is refused, because anyone can edit it |
+| [International football results](https://github.com/martj42/international_results) | Bangladesh's wins year by year, most wins this year, World Cup goals, home advantage, goals per match since 1908 | Public domain (CC0) |
+| Wikipedia league pages | Top scorers, title races, leaders' points, and goals for and against, in five leagues | CC BY-SA 4.0, with credit. A table whose sums don't agree, or a scorer with more goals than their club, is refused, because anyone can edit it |
 | [openfootball](https://github.com/openfootball/football.json) | Earlier seasons, to compare this one with | Public domain (CC0) |
 | [World Bank commodity prices](https://www.worldbank.org/en/research/commodity-markets) | Oil, rice, gold and coffee, each month for ten years | CC BY 4.0 |
 | [US Treasury](https://fiscaldata.treasury.gov/api-documentation/) | US national debt, each month | Free, also commercially |

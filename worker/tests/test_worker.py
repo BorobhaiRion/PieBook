@@ -781,6 +781,22 @@ class Sport(unittest.TestCase):
             sport.most_wins(matches, date(2027, 6, 1))
 
 
+    def test_bangladesh_by_year(self):
+        row = lambda day, a, h, w, b, cup="SAFF Cup": {"date": day, "home_team": a, "away_team": b, "home": h, "away": w, "neutral": "FALSE", "tournament": cup}
+        matches = [row("2024-06-01", "Bangladesh", 1, 0, "Nepal"), row("2025-06-01", "Bangladesh", 1, 1, "Nepal"), row("2026-03-01", "Nepal", 0, 2, "Bangladesh"), row("2026-06-01", "Bangladesh", 0, 1, "India"),
+                   row("2026-07-01", "Bangladesh", 3, 1, "Bhutan"), row("2026-11-01", "Pakistan", 1, 0, "Bangladesh", "Friendly"), row("2026-11-20", "Peru", 1, 0, "Chad")]
+        story = sport.bangladesh_year(matches, self.TODAY)
+        self.assertEqual(story["title"], "Bangladesh's men have won 2 of their 4 football matches in 2026")
+        self.assertIn("on 1 November 2026, they lost to Pakistan 1–0 in a friendly", story["summary"])
+        self.assertEqual([(r["x"], r["y"]) for r in story["figure"]["data"]], [("2024", 1), ("2025", 0), ("2026", 2)])
+
+    def test_cricket_and_football_take_turns(self):
+        first = lambda day: next(s.provider for s in official.in_turn(official.STORIES, day) if s.topic == "Sport")
+        self.assertEqual({first(date(2026, 12, 24)), first(date(2026, 12, 25))}, {"Cricsheet", "Wikipedia"})
+        self.assertEqual(len(official.in_turn(official.STORIES, date(2026, 12, 24))), len(official.STORIES))
+        self.assertEqual(len(official.in_turn(official.STORIES, date(2026, 12, 25))), len(official.STORIES))
+
+
 class ClubFootball(unittest.TestCase):
     TODAY = date(2026, 12, 22)
 
@@ -806,6 +822,26 @@ class ClubFootball(unittest.TestCase):
                 sport.read_table(self.page(change), self.TODAY)
         with self.assertRaisesRegex(ValueError, "is from"):
             sport.read_table(self.page(), date(2027, 3, 1))
+
+    LIST = "\n".join(["Top scorers", "[edit]", "| Rank | Player | Club | Goals [5]", "| 1 | Ann | Team 0 | 9", "| 2 | Bea [a] | Team 1 | 6", "| 3 | Cat | Team 2 | 5", "| 3 | Dee | Team 3 | 5", "| 5 | Eve | Team 0 | 4", "Hat-tricks"])
+
+    def test_top_scorers_must_fit_their_clubs(self):
+        teams, updated = sport.read_table(self.page(), self.TODAY)
+        scorers, _ = sport.read_scorers(self.LIST, teams, updated)
+        self.assertEqual(sport.read_scorers("As of 18 December 2026\n" + self.LIST, teams, updated)[1], "2026-12-18", "the list's own date")
+        self.assertEqual([(p["player"], p["goals"]) for p in scorers], [("Ann", 9), ("Bea", 6), ("Cat", 5), ("Dee", 5), ("Eve", 4)])
+        self.assertEqual(sport.scorers_story(scorers, "the League", updated, "https://x.org/a", 10)["title"], "Ann leads the League's scorers with 9 goals, 3 more than Bea")
+        for old, new in (("Team 0 | 9", "Team 0 | 10"), ("Team 1 | 6", "Team 1 | 3"), ("| Dee", "| Cat"), ("| Rank", "| Place")):  # more than the club has, out of order, twice, no list
+            with self.assertRaises(ValueError):
+                sport.read_scorers(self.LIST.replace(old, new, 1), teams, updated)
+        self.assertEqual([p["player"] for p in sport._whole(scorers, 3)], ["Ann", "Bea", "Cat"], "at least three")
+        self.assertEqual(len(sport._whole(scorers + [{"player": "Fay", "club": "Team 1", "goals": 4}], 5)), 4, "level players stay together")
+
+    def test_title_race(self):
+        teams, updated = sport.read_table(self.page(), self.TODAY)
+        race = lambda **change: sport.race_to_title([{**teams[0], **change}, *teams[1:]], "the League", updated, "https://x.org/a")["title"]
+        self.assertEqual(race(), "Team 0 and Team 1 are level at the top of the League, with 27 points each")
+        self.assertEqual(race(points=28), "Team 0 are 1 point clear of Team 1 at the top of the League")
 
     def test_start_is_compared_with_the_same_stage(self):
         games = [{"date": f"2020-01-{d:02d}", "team1": "A FC", "team2": "B", "score": {"ft": [1, 0]} if d < 4 else [0, 2]} for d in range(1, 7)]

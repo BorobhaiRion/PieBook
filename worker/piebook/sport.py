@@ -147,6 +147,30 @@ def most_wins(matches=None, today=None) -> dict:
                          url=f"{FOOTBALL_PAGE}?wins={last[:7]}", excerpt=f"International results of {year} up to {last}.")
 
 
+def bangladesh_year(matches=None, today=None) -> dict:
+    """How often Bangladesh's men win, year by year."""
+    today = today or date.today()
+    mine = sorted((m for m in matches or _football() if "Bangladesh" in (m["home_team"], m["away_team"])), key=lambda m: m["date"])
+    last = _newest(mine, today)
+    year, won, played = last[:4], Counter(), Counter()
+    for m in mine:
+        own, other = (m["home"], m["away"]) if m["home_team"] == "Bangladesh" else (m["away"], m["home"])
+        played[m["date"][:4]] += 1
+        won[m["date"][:4]] += own > other
+    if played[year] < 4:
+        raise ValueError("too few matches this year")
+    newest = mine[-1]
+    # Years without a match are left out, because no wins would look like defeats.
+    years = [y for y in sorted(played) if int(year) - 15 <= int(y)]
+    rival = newest["away_team"] if newest["home_team"] == "Bangladesh" else newest["home_team"]
+    outcome = "beat" if own > other else "drew with" if own == other else "lost to"
+    return {"topic": "Sport", "url": f"{FOOTBALL_PAGE}?bangladesh={last[:7]}", "excerpt": f"Bangladesh's men's international matches up to {last}.",
+            "title": f"Bangladesh's men have won {won[year]} of their {played[year]} football matches in {year}",
+            "summary": f"In the latest one, on {spoken_date(last)}, they {outcome} {the(rival)} {max(own, other)}–{min(own, other)} in the {newest['tournament']}. "
+                       f"The figure shows how many they won each year. The number of matches differs from year to year, friendlies count too, and years without a match are left out. {FOOTBALL_CREDIT}".replace("in the Friendly", "in a friendly"),
+            "figure": build_figure("column", [{"x": y, "y": won[y]} for y in years], "Year", "Matches won")}
+
+
 def goals_per_match(matches=None, today=None) -> dict:
     """Goals in an average match, every year since 1900."""
     matches, today = matches or _football(), today or date.today()
@@ -237,11 +261,17 @@ def read_table(page: str, today: date) -> tuple[list[dict], str]:
     return teams, updated.isoformat()
 
 
-def _table(league: str) -> tuple[list[dict], str, str]:
+@lru_cache(maxsize=len(LEAGUES))
+def _page(league: str) -> tuple[str, str]:
     url = "https://en.wikipedia.org/wiki/" + quote(f"{season(_this_season(date.today()), '–')}_{LEAGUES[league][1]}")
     page = fetch_text(url)
     if not page:
         raise ValueError("Wikipedia could not be read")
+    return page, url
+
+
+def _table(league: str) -> tuple[list[dict], str, str]:
+    page, url = _page(league)
     return *read_table(page, date.today()), url
 
 
@@ -307,3 +337,105 @@ def goals_story(teams: list[dict], league: str, updated: str, url: str) -> dict:
             "summary": f"{defence['team']} have the best defence, with {defence['conceded']} goals conceded. In the figure, strong teams are at the bottom right: they score many and concede few. "
                        f"The table is up to date to {spoken_date(updated)}. {CLUB_CREDIT}",
             "figure": build_figure("scatter", rows, "Goals scored", "Goals conceded")}
+
+
+def read_scorers(page: str, teams: list[dict], updated: str) -> tuple[list[dict], str]:
+    """The top scorers on a Wikipedia season page, most goals first, and the day the list was updated. Goals are checked against each club's own total."""
+    lines = page.split("\n")
+    head = next((i for i, line in enumerate(lines) if re.fullmatch(r"\| Rank \| Player \| (Club|Team) \| Goals\s*(\[\w+\])*\s*\|?", line.strip())), None)
+    if head is None:
+        raise ValueError("no list of top scorers")
+    scorers = []
+    for line in lines[head + 1:]:
+        cells = [re.sub(r"\s*\[\w+\]", "", c).strip() for c in line.strip("| ").split(" | ")]
+        if not line.startswith("|") or len(cells) != 4 or not cells[0].isdigit() or not cells[3].isdigit():
+            break
+        scorers.append({"player": cells[1], "club": cells[2], "goals": int(cells[3])})
+    scored = {t["team"]: t["scored"] for t in teams}
+    goals = [p["goals"] for p in scorers]
+    if len(scorers) < 5 or goals != sorted(goals, reverse=True) or len({p["player"] for p in scorers}) != len(scorers) \
+            or any(p["goals"] > scored.get(p["club"], max(scored.values())) for p in scorers) or sum(p["club"] in scored for p in scorers) < len(scorers) / 2:
+        raise ValueError("the list of top scorers does not add up")
+    # The list has its own date, just above it. Without one, the league table's counts.
+    own = re.findall(r"As of (?:matches played (?:on )?)?(\d{1,2}) (\w+) (\d{4})", "\n".join(lines[max(0, head - 10):head]))
+    if own and own[-1][1] in MONTHS:
+        updated = min(updated, date(int(own[-1][2]), MONTHS.index(own[-1][1]) + 1, int(own[-1][0])).isoformat())
+    return scorers, updated
+
+
+def _whole(scorers: list[dict], most: int) -> list[dict]:
+    """The first few, without cutting through players who are level."""
+    if len(scorers) <= most:
+        return scorers
+    kept = [p for p in scorers[:most] if p["goals"] > scorers[most]["goals"]]
+    return kept if len(kept) >= 3 else scorers[:most]
+
+
+def _goals(n: int) -> str:
+    return f"{n} goal{'' if n == 1 else 's'}"
+
+
+def scorers_story(scorers: list[dict], league: str, updated: str, url: str, games: int) -> dict:
+    first, second = scorers[:2]
+    ahead = first["goals"] - second["goals"]
+    level = [p["player"] for p in scorers if p["goals"] == first["goals"]]
+    title = f"{first['player']} leads {league}'s scorers with {first['goals']} goals, {ahead} more than {second['player']}" if ahead else \
+        f"{level[0]} and {level[1]} lead {league}'s scorers with {first['goals']} goals each" if len(level) == 2 else f"{len(level)} players share the lead among {league}'s scorers, with {first['goals']} goals"
+    return ranking_story([(p["player"], p["goals"]) for p in _whole(scorers, 10)], axis="Goals this season", label="Player", digits=0, topic="Sport", title=lambda _: title,
+                         summary=lambda _: f"{first['player']} plays for {first['club']}, who have played {games} league games. The list is from Wikipedia (CC BY-SA 4.0), as it stood after the matches of {spoken_date(updated)}.",
+                         url=f"{url}?scorers={updated}", excerpt=f"Top scorers of {league}, updated to {updated}.")
+
+
+def top_scorers(league: str):
+    """The race to be a league's top scorer."""
+    def make():
+        teams, updated, url = _table(league)
+        scorers, updated = read_scorers(_page(league)[0], teams, updated)
+        if (date.today() - date.fromisoformat(updated)).days > 21:
+            raise ValueError(f"the list of scorers is from {updated}")
+        games = next((t["played"] for t in teams if t["team"] == scorers[0]["club"]), teams[0]["played"])
+        return scorers_story(scorers, LEAGUES[league][0], updated, url, games)
+    return make
+
+
+def europe_scorers() -> dict:
+    """The best scorers of the five big leagues in one list."""
+    found, dates = [], []
+    for league in LEAGUES:
+        teams, updated, _ = _table(league)
+        scorers, updated = read_scorers(_page(league)[0], teams, updated)
+        dates.append(updated)
+        found += scorers
+    if (date.today() - date.fromisoformat(min(dates))).days > 21:
+        raise ValueError(f"one list of scorers is from {min(dates)}")
+    return europe_story(found, min(dates))
+
+
+def europe_story(found: list[dict], updated: str) -> dict:
+    top = _whole(sorted(found, key=lambda p: -p["goals"]), 10)
+    first, second = top[:2]
+    lead = f"{first['player']} of {first['club']} is the top scorer in Europe's five big leagues, with {first['goals']} goals" if first["goals"] > second["goals"] else \
+        f"{first['player']} and {second['player']} top the scorers in Europe's five big leagues, with {first['goals']} goals"
+    return ranking_story([(f"{p['player']}, {p['club']}", p["goals"]) for p in top], axis="League goals this season", label="Player", digits=0, topic="Sport", title=lambda _: lead,
+                         summary=lambda _: f"{second['player']} of {second['club']} is next with {second['goals']}. The leagues are England's, Spain's, Italy's, Germany's and France's, and they have not all played the same number of games. "
+                                           f"The lists are from Wikipedia (CC BY-SA 4.0), complete up to {spoken_date(updated)} or later.",
+                         url=f"https://en.wikipedia.org/wiki/European_Golden_Shoe?until={updated}", excerpt=f"Top scorers of five leagues, updated to {updated}.")
+
+
+def title_race(league: str):
+    """How far the leaders are ahead."""
+    def make():
+        teams, updated, url = _table(league)
+        return race_to_title(teams, LEAGUES[league][0], updated, url)
+    return make
+
+
+def race_to_title(teams: list[dict], league: str, updated: str, url: str) -> dict:
+    first, second = teams[:2]
+    gap = first["points"] - second["points"]
+    title = f"{first['team']} are {gap} point{'' if gap == 1 else 's'} clear of {second['team']} at the top of {league}" if gap else f"{first['team']} and {second['team']} are level at the top of {league}, with {first['points']} points each"
+    games = f"Both have played {first['played']} games." if first["played"] == second["played"] else f"{first['team']} have played {first['played']} games and {second['team']} {second['played']}."
+    return ranking_story([(t["team"], t["points"]) for t in teams[:8]], axis="Points", label="Team", digits=0, topic="Sport", title=lambda _: title,
+                         summary=lambda _: f"{first['team']} have {first['points']} points and {second['team']} {second['points']}. {games} The figure shows the first eight teams. The table is up to date to {spoken_date(updated)}. {CLUB_CREDIT}",
+                         url=f"{url}?race={updated}", excerpt=f"League table updated to {updated}.")
+

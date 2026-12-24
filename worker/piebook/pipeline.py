@@ -1,6 +1,6 @@
 """One worker run: fix sent-back stories, then headlines (every 6 hours) and new stories (once a day)."""
 from collections import Counter
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from . import analyze, creative, feeds, official
 from .ai import AiUnavailable
@@ -195,7 +195,7 @@ def run_stories(db, ai) -> dict:
         # Official data comes straight from the publisher's API, so it needs no AI check. A moderator still approves it.
         filed = 0
         done = Counter()
-        for source in by_need(official.STORIES, lambda s: s.topic, have):
+        for source in by_need(official.in_turn(official.STORIES, date.today()), lambda s: s.topic, have):
             if filed == OFFICIAL_PER_RUN:
                 break
             if done[source.topic]:

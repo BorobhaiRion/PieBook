@@ -21,7 +21,7 @@
 - **Thirteen kinds of figure:** line, area, column, bar, stacked, before and after, pie, scatter, heatmap, histogram, timeline, forecast and huge gaps. "Best fit" picks one from the data.
 - **Reporter tools:** live figure preview and a check against the source.
 - **New numbers against their history:** this November beside every November since 1940, or this year's months beside the last three years.
-- **Live sport from open data:** cricket matches over by over, and league leaders compared with every season since 2015–16.
+- **Fresh sport from open data:** cricket matches over by over, football's top scorers and title races in five leagues, Bangladesh's own football year, and league leaders compared with every season since 2015–16. Cricket and football go first on alternate days.
 - **Every section gets its turn:** the emptiest ones go first each day.
 - **Official numbers** from Eurostat, the European Central Bank, the US Geological Survey, Our World in Data, the World Bank, UNHCR, the US Treasury and others ([full list](docs/sources.md)). They need no key and no AI.
 - **Fresh by design:** a story stays in the news for a week after approval. The three most upvoted can stay for up to 9 days.
