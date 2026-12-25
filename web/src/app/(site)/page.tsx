@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { LeadStory, SectionHeading, StoryCard, StoryLine } from "@/components/StoryCard";
 import GuessNumber from "@/components/GuessNumber";
@@ -32,6 +33,7 @@ export default function Home() {
 }
 
 async function Front() {
+  await connection(); // the page depends on the time, also without a database
   // The front page still works when ended stories can't be read.
   const [all, old, question] = await Promise.all([listStories({ limit: 50 }), recentArchive().catch(() => []), currentGuess().catch(() => null)]);
   // The story behind today's question stays off the page, because its headline has the answer.
