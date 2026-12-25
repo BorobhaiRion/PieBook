@@ -55,10 +55,9 @@ Limits read on 22 December 2026.
    ```
 5. **Choose moderators:** they sign up as normal, then you find them at `/admin/people` and set their role to Moderator. Until you have one, you approve stories yourself.
 6. **Worker:** in GitHub → Settings → Secrets and variables → Actions, add the secrets `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`, optionally `GUARDIAN_API_KEY` and `AI_API_KEY`, and the variables `WORKER_ENABLED` = `true`, `AI_BASE_URL` and `AI_MODEL`. For a backup AI host, add the secret `AI_BACKUP_API_KEY` and the variables `AI_BACKUP_BASE_URL` and `AI_BACKUP_MODEL`, here and in Vercel. It runs every hour, which is free for public repos. A private repo includes about 2,000 minutes a month; the worker uses about 1,200 of them. GitHub pauses schedules in public repos after 60 days without activity.
-7. **License:** paste the official text into [`LICENSE`](../LICENSE).
-8. **News terms:** read [Sources](sources.md), then each outlet's RSS and API terms. Several limit commercial use, which matters once PieBook earns money.
-9. **App stores:** building and publishing needs an Expo account, plus paid Apple and Google developer accounts. Replace the placeholder icons in `mobile/assets` and settle the app ID `com.piebook.app`, which can't change after release.
-10. **Legal pages:** write a privacy policy and terms before you accept real accounts. PieBook stores emails, display names, votes and reporter applications.
+7. **News terms:** read [Sources](sources.md), then each outlet's RSS and API terms. Several limit commercial use, which matters once PieBook earns money.
+8. **App stores:** building and publishing needs an Expo account, plus paid Apple and Google developer accounts. Replace the placeholder icons in `mobile/assets` and settle the app ID `com.piebook.app`, which can't change after release.
+9. **Legal pages:** write a privacy policy and terms before you accept real accounts. PieBook stores emails, display names, votes and reporter applications.
 
 ## Working with a developer
 
