@@ -53,6 +53,7 @@ async function Overview() {
   const change = lastWeek ? Math.round(((thisWeek - lastWeek) / lastWeek) * 100) : null;
 
   const todo: Todo[] = [
+    ...(counts.asks ? [{ key: "asks", text: counts.asks === 1 ? "A moderator asks for your permission" : `Moderators ask for your permission ${counts.asks} times`, note: counts.asks === 1 ? "This question for the AI can go over your free tier limit." : "These questions for the AI can go over your free tier limit.", href: "/moderate/prompts#permission", action: "Decide" }] : []),
     ...(counts.applications ? [{ key: "people", text: counts.applications === 1 ? "1 person wants to become a reporter" : `${counts.applications} people want to become reporters`, href: "/admin/applications", action: "Review" }] : []),
     ...(counts.review ? [{ key: "stories", text: `${counts.review > 99 ? "Over 99 stories wait" : counts.review === 1 ? "1 story waits" : `${counts.review} stories wait`} for a decision`, note: waited > 24 * HOUR ? `The oldest has waited ${wait(waited)}.` : null, href: "/moderate", action: "Review" }] : []),
     ...(counts.columns ? [{ key: "columns", text: `${counts.columns === 1 ? "1 column waits" : `${counts.columns} columns wait`} for a decision`, href: "/moderate/columns", action: "Review" }] : []),

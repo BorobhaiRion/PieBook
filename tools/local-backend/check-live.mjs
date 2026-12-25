@@ -46,6 +46,9 @@ check(r.status === 200, "writers have pages", `${r.note} (has 0012_profiles.sql 
 r = await call(anon, "POST", "/rest/v1/rpc/past_guesses", {});
 check(r.status === 200, "readers can guess the number", `${r.note} (has 0017_guesses_and_readers.sql been run?)`);
 
+r = await call(secret, "POST", "/rest/v1/rpc/creative_fits_now", {});
+check(r.status === 200, "the AI's free allowance is watched", `${r.note} (has 0018_ask_permission.sql been run?)`);
+
 // What strangers must not do
 r = await call(anon, "GET", "/rest/v1/profiles?select=role&role=eq.reader&limit=1");
 check(r.status === 200 && r.body.length === 0, "strangers can't list readers", `${r.note} (has 0014_review_fixes.sql been run?)`);
@@ -58,6 +61,7 @@ for (const [what, method, where, body] of [
   ["submit as the AI", "POST", "/rest/v1/rpc/submit_ai_story", { p_url: "x", p_title: "x", p_summary: "x", p_excerpt: "x", p_kind: "comparison", p_spec: {}, p_data: [] }],
   ["see who follows whom", "GET", "/rest/v1/follows?select=user_id"], ["rename the AI", "POST", "/rest/v1/rpc/save_ai_page", { p_name: "x", p_handle: "x", p_bio: "", p_show_model: true, p_show_provider: true }],
   ["read visitor counts", "POST", "/rest/v1/rpc/reader_stats", {}], ["read visitor totals", "GET", "/rest/v1/page_views?select=views"],
+  ["let their own questions through", "POST", "/rest/v1/rpc/decide_creative", { p_id: 1, p_allow: true }],
   ["read a guess's answer", "GET", "/rest/v1/guesses?select=answer"], ["see the list of questions", "POST", "/rest/v1/rpc/guess_list", {}], ["read the number of readers", "POST", "/rest/v1/rpc/monthly_readers", {}],
   ["send in a column", "POST", "/rest/v1/rpc/submit_column", { p_title: "x", p_body: "x", p_url: "x", p_kind: "comparison", p_spec: {}, p_data: [] }], ["invite writers", "POST", "/rest/v1/rpc/set_columnist", { p_user: "00000000-0000-0000-0000-000000000000", p_on: true }],
   ["read the AI's to-do list", "POST", "/rest/v1/rpc/ai_revision_queue", {}],

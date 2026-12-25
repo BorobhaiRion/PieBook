@@ -21,7 +21,7 @@ export default function PromptForm({ days, prompt, start = "" }: Props) {
   const [day, setDay] = useState(prompt?.day ?? "");
   const [state, action, pending] = useActionState<PromptState, FormData>(async (previous, form) => {
     const next = await savePrompt(previous, form);
-    if (next.done && !prompt) setText("");
+    if ((next.done || next.asking) && !prompt) setText("");
     return next;
   }, {});
 
@@ -57,6 +57,14 @@ export default function PromptForm({ days, prompt, start = "" }: Props) {
       </label>
       {state.error && <p role="alert" className="text-sm text-red-700">{state.error}</p>}
       {state.done && <p role="status" className="text-sm font-semibold text-green-800">{state.done}</p>}
+      {state.asking && <p role="status" className="border-l-4 border-amber-500 bg-amber-50 px-4 py-3 text-sm text-amber-950">{state.asking}</p>}
+      {state.confirm && (
+        <div role="alert" className="border-l-4 border-amber-500 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+          <p className="font-semibold">This can go over your free AI limit.</p>
+          <p className="mt-1">{state.confirm.reason} It never costs money, but the AI may stop until the next day.</p>
+          <button name="sure" value="yes" disabled={pending} className="btn-quiet mt-3">Send it anyway</button>
+        </div>
+      )}
       <div className="flex gap-3">
         <button disabled={pending} className="btn">{pending ? "Saving…" : prompt ? "Save" : "Send to the AI"}</button>
         {prompt && (

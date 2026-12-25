@@ -121,6 +121,19 @@ On its day, `worker/piebook/creative.py` answers it after the daily news is done
 6. **Build.** The main model chooses the facts and writes the words. Code copies the values, so they can't be mistyped or swapped. It refuses a ranking that skips anyone above its last row, and any number that isn't in the facts. The AI then gets one more try, with the reason.
 7. **Check, then moderate.** Moderators see each number with its sentence and link. They can't approve their own prompts; admins can.
 
+### Staying inside the free allowance
+
+`0018_ask_permission.sql` keeps moderators inside the AI host's free limit. The numbers stand in one place, `ai_allowance()`: 200,000 free tokens a day for one model, of which PieBook plans with 160,000, and up to 20,000 for one question.
+
+- `creative_over_limit()` says why a question could be too much: too many tokens on that day, or more than 2 in 5 days. For today it counts the last 24 hours, for later days an average day of the last week, always of the busiest model.
+- **A moderator's** question over the limit gets the status `asking`. It shows up on the admin's overview, menu and email. Only `decide_creative()` lets it through, and only an admin may call that. At most three can wait per moderator.
+- **An admin's** own question over the limit has to be confirmed first.
+- Permission is for that question. A moderator can cancel it, but no longer change it.
+- When a day turns out busier than expected, a booked question waits, unless an admin allowed it.
+- Moderators' Bangla drafts stop as well when the day's share is nearly used up.
+
+The AI host itself refuses anything over its limit, so none of this can cost money. If you change the AI plan, change `ai_allowance()` in a new migration.
+
 ### Questions that compare
 
 `worker/piebook/compare.py` answers questions about countries that need more than one ranking. A short first request sorts the question; anything else goes the way above.

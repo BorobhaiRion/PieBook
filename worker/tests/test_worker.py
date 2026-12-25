@@ -150,12 +150,12 @@ class WeakFigures(unittest.TestCase):
 
 
 class Notify(unittest.TestCase):
-    def run_with(self, waiting, issues, new):
+    def run_with(self, waiting, issues, new, asks=0):
         calls = []
         def answer(url, method="GET", headers=None, body=None):
             calls.append((method, url.split("/issues")[1].split("?")[0], body))
             return issues if method == "GET" else {}
-        db = mock.Mock(select=lambda *_, **__: [{"id": i} for i in range(waiting)])
+        db = mock.Mock(select=lambda table, **__: [{"id": i} for i in range(asks if table == "creative_prompts" else waiting)])
         with mock.patch.dict("os.environ", {"GITHUB_TOKEN": "t", "GITHUB_REPOSITORY": "someone/site", "SITE_URL": "https://site.test"}), mock.patch.object(notify, "request_json", answer):
             notify.tell(db, new)
         return calls[1:]
@@ -170,6 +170,16 @@ class Notify(unittest.TestCase):
         self.assertEqual([c[:2] for c in self.run_with(9, [mine], 3)], [("PATCH", "/4"), ("POST", "/4/comments")])
         self.assertEqual(self.run_with(0, [other, mine], 0), [("PATCH", "/4", {"state": "closed"})])
         self.assertEqual(self.run_with(0, [other], 0), [])
+
+    def test_questions_that_need_permission_are_told_too(self):
+        (method, _, body), = self.run_with(0, [], 0, asks=1)
+        self.assertEqual((method, body["title"]), ("POST", "1 question for the AI needs your permission"))
+        self.assertIn("/moderate/prompts", body["body"])
+        mine = {"number": 4, "title": "6 stories are waiting for your approval", "body": notify.MARK}
+        calls = self.run_with(6, [mine], 0, asks=2)
+        self.assertEqual(calls[0][2]["title"], "6 stories are waiting for your approval, and 2 questions for the AI need your permission")
+        self.assertEqual(calls[1][:2], ("POST", "/4/comments"), "which GitHub sends as an email")
+        self.assertEqual(self.run_with(6, [{**mine, "title": calls[0][2]["title"]}], 0, asks=2), [], "nobody is told twice")
 
     def test_does_nothing_away_from_github(self):
         with mock.patch.dict("os.environ", {"GITHUB_TOKEN": ""}):

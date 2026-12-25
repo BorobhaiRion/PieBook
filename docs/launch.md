@@ -65,10 +65,10 @@ Limits read on 22 December 2026.
 When a push brings a new file in `supabase/migrations`, run it once in Supabase → SQL Editor. Copy just that file, for example:
 
 ```powershell
-Get-Content supabase/migrations/0017_guesses_and_readers.sql -Raw -Encoding UTF8 | Set-Clipboard
+Get-Content supabase/migrations/0018_ask_permission.sql -Raw -Encoding UTF8 | Set-Clipboard
 ```
 
-`0011` to `0017` can each be run before or after the push that brings them. Until one has run, its parts stay empty and everything else works. Run them in order.
+`0011` to `0018` can each be run before or after the push that brings them. Until one has run, its parts stay empty and everything else works. Run them in order.
 
 ## Finding readers
 

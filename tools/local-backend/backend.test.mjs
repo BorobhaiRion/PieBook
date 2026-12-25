@@ -662,3 +662,107 @@ test("running the guesses update again changes nothing", async () => {
   await be.db.exec(readFileSync(new URL("../../supabase/migrations/0017_guesses_and_readers.sql", import.meta.url), "utf8"));
   assert.equal((await rpc("monthly_readers", {}, users.admin.token)).body.length, 1);
 });
+
+test("a moderator's question that can go over the free AI limit waits for an admin", async () => {
+  await be.db.query("delete from ai_usage"); await be.db.query("update creative_prompts set status = 'cancelled'");
+  const day = async (n) => (await be.db.query("select (current_date + $1::int)::text d", [n])).rows[0].d;
+  const ask = async (n, who = "mod", more = {}) => (await rpc("ask_creative", { p_prompt: `Which animals kill the most people, ${n}?`, p_day: n === null ? null : await day(n), ...more }, users[who].token));
+  const list = async (who = "admin") => (await rpc("creative_prompt_list", {}, users[who].token)).body;
+  const next = async () => (await rpc("next_creative_prompt", {}, be.serviceKey)).body;
+  const use = (tokens, purpose = "analyze") => be.db.query("insert into ai_usage (purpose, model, input_tokens, output_tokens) values ($2, 'big', $1, 0)", [tokens, purpose]);
+  for (const who of ["rep", "reader"]) assert.equal((await ask(0, who)).status, 403, who);
+
+  // Inside the limit: booked at once.
+  assert.deepEqual((await ask(0)).body, { status: "waiting", day: await day(0), reason: null });
+  // A second one on the same day, or a third in five days: up to the admin.
+  let r = (await ask(0)).body;
+  assert.equal(r.status, "asking"); assert.match(r.reason, /more than 2 creative stories in 5 days/);
+  assert.equal((await rpc("creative_asking", {}, users.admin.token)).body, 1);
+  assert.equal((await rpc("creative_asking", {}, users.mod.token)).body, 0, "only counted for admins");
+  assert.equal((await next())[0].id, (await list()).find((c) => c.status === "waiting").id);
+  const [held] = (await list()).filter((c) => c.status === "asking");
+
+  // Nobody but an admin can let it through.
+  for (const who of ["mod", "rep", "reader"]) assert.equal((await rpc("decide_creative", { p_id: held.id, p_allow: true }, users[who].token)).status, 403, who);
+  assert.equal((await rpc("update_creative", { p_id: held.id, p_prompt: "Slip through as another question?", p_day: await day(6) }, users.mod.token)).status, 400);
+  assert.equal((await call("PATCH", `/rest/v1/creative_prompts?id=eq.${held.id}`, { status: "waiting" }, users.mod.token)).status, 403);
+  assert.equal((await rpc("decide_creative", { p_id: held.id, p_allow: true }, users.admin.token)).body, await day(0));
+  assert.equal((await rpc("decide_creative", { p_id: held.id, p_allow: true }, users.admin.token)).status, 400, "only once");
+  assert.equal((await rpc("update_creative", { p_id: held.id, p_prompt: "Now something quite different?", p_day: await day(0) }, users.mod.token)).status, 400, "permission was for that question");
+  assert.equal((await rpc("cancel_creative", { p_id: held.id }, users.mod.token)).status, 204);
+
+  // A refusal says why.
+  await ask(0);
+  const again = (await list()).find((c) => c.status === "asking");
+  await rpc("decide_creative", { p_id: again.id, p_allow: false, p_note: "Next week, please" }, users.admin.token);
+  assert.deepEqual((await list("mod")).filter((c) => c.id === again.id).map((c) => [c.status, c.error, c.allowed]), [["refused", "Next week, please", false]]);
+
+  // A busy day: 145,000 tokens gone leaves no safe room for 20,000 more.
+  await be.db.query("update creative_prompts set status = 'cancelled'");
+  await use(145000); await use(90000, "creative-write");
+  r = (await ask(0)).body;
+  assert.equal(r.status, "asking"); assert.match(r.reason, /255,000 of its 200,000 free tokens/);
+  assert.equal((await ask(10)).body.status, "waiting", "an average day has room");
+  assert.equal((await ask(1, "admin")).body.status, "waiting");
+  // Admins are warned, and may go on.
+  assert.equal((await ask(0, "admin")).body.status, "confirm");
+  assert.ok(!(await list()).some((c) => c.is_own && c.run_on === r.day), "nothing is saved until they are sure");
+  assert.equal((await ask(0, "admin", { p_sure: true })).body.status, "waiting");
+  assert.equal((await ask(0, "mod", { p_sure: true })).body.status, "asking", "a moderator can't be sure for them");
+  assert.equal((await next()).length, 1, "allowed by the admin, so it runs on a busy day");
+
+  // One booked in time still waits when the day turns out busy, and three open requests are enough.
+  await be.db.query("update creative_prompts set status = 'cancelled'"); await be.db.query("delete from ai_usage");
+  assert.equal((await ask(0)).body.status, "waiting");
+  await use(150000);
+  assert.deepEqual(await next(), []);
+  assert.equal((await list()).find((c) => c.status === "waiting").held, true);
+  for (let i = 0; i < 3; i++) assert.equal((await ask(0)).status, 200);
+  assert.match((await ask(0)).body.message, /Three of your questions/);
+  assert.equal((await rpc("request_creative", { p_prompt: "The older way to ask, on a busy day", p_day: null }, users.mod.token)).status, 200, "a later day has room");
+  for (const fn of ["creative_over_limit", "ai_tokens_on"]) assert.equal((await rpc(fn, { p_day: await day(0) }, users.mod.token)).status, 403, fn);
+  await be.db.query("delete from ai_usage"); await be.db.query("update creative_prompts set status = 'cancelled'");
+});
+
+test("nothing a writer makes appears without a moderator's or admin's approval", async () => {
+  // Only the two review functions can publish, so a new way in would show up here.
+  const { rows } = await be.db.query(`select proname from pg_proc where pronamespace = 'public'::regnamespace
+     and prosrc ~* '(status\\s*=[^;]*''published''[^;]*::story_status|set\\s+status\\s*=\\s*''published'')' order by 1`);
+  assert.deepEqual(rows.map((r) => r.proname), ["review_column", "review_story"]);
+
+  // The writers: a reporter, a moderator who also writes columns, and the AI's own account through the server.
+  await be.db.query("update profiles set role = 'reporter', reporter_verified = true where id = $1", [users.rep.id]);
+  for (const who of ["rep", "mod"]) await be.db.query("insert into columnists (user_id) values ($1) on conflict (user_id) do update set active = true", [users[who].id]);
+  await be.db.query("delete from columns where author_id = any($1)", [[users.rep.id, users.mod.id]]);
+  const column = (o = {}) => ({ p_title: "What a loaf of bread costs now", p_body: "Bread tells a story about a town. ".repeat(20), p_url: "https://www.bbc.com/news/bread", p_kind: "comparison", p_spec: SPEC, p_data: [{ a: "x", b: 5 }], ...o });
+  const news = await rpc("submit_story", story({ p_url: "https://npr.org/bread", p_title: "Bread costs five in one small town" }), users.rep.token);
+  const mine = await rpc("submit_column", column(), users.rep.token), theirs = await rpc("submit_column", column({ p_url: "https://www.bbc.com/news/bread2" }), users.mod.token);
+  for (const r of [news, mine, theirs]) assert.equal(r.status, 200, JSON.stringify(r.body));
+  const ai = await rpc("submit_ai_story", story({ p_url: "https://npr.org/ai-bread", p_title: "Robots bake bread in seven countries" }), be.serviceKey);
+  assert.equal(ai.status, 200, JSON.stringify(ai.body));
+  await rpc("record_verification", { p_story: ai.body, p_verifier: "official-data", p_passed: true, p_reasons: "" }, be.serviceKey);
+
+  const state = async () => (await be.db.query("select (select array_agg(status::text order by id) from stories where id = any($1)) s, (select array_agg(status::text order by id) from columns where id = any($2)) c", [[news.body, ai.body], [mine.body, theirs.body]])).rows[0];
+  const waiting = { s: ["pending_review", "pending_review"], c: ["pending_review", "pending_review"] };
+  assert.deepEqual(await state(), waiting, "all of them wait, also when the check passed");
+
+  // Every shortcut: approving yourself, writing the status, and asking for it while sending something in.
+  assert.equal((await rpc("review_story", { p_story: news.body, p_decision: "publish" }, users.rep.token)).status, 403);
+  assert.equal((await rpc("review_column", { p_column: mine.body, p_decision: "publish" }, users.rep.token)).status, 403);
+  assert.equal((await rpc("review_column", { p_column: theirs.body, p_decision: "publish" }, users.mod.token)).status, 403, "moderators can't approve their own");
+  for (const who of ["rep", "mod", "admin", "reader"]) for (const [table, id] of [["stories", news.body], ["columns", mine.body]]) {
+    await call("PATCH", `/rest/v1/${table}?id=eq.${id}`, { status: "published", published_at: new Date().toISOString() }, users[who].token);
+    await call("POST", `/rest/v1/${table}`, { author_id: users[who].id, title: "Straight onto the page", body: "x".repeat(500), summary: "Skipping everybody here.", source_url: "https://bbc.com/z", status: "published", content_hash: `z${who}`, kind: "comparison", chart_spec: SPEC, data: [] }, users[who].token);
+  }
+  assert.notEqual((await rpc("submit_column", { ...column(), p_status: "published" }, users.rep.token)).status, 200);
+  assert.deepEqual(await state(), waiting, "nothing slipped through");
+  assert.equal(Number((await be.db.query("select (select count(*) from stories where title like 'Straight onto%') + (select count(*) from columns where title like 'Straight onto%') n")).rows[0].n), 0);
+  for (const fn of [["published_story", { p_story: news.body }], ["published_column", { p_column: mine.body }]]) assert.equal((await rpc(...fn)).body, null, "readers can't see it either");
+
+  // With approval, by either of them, it appears.
+  assert.equal((await rpc("review_story", { p_story: news.body, p_decision: "publish" }, users.mod.token)).status, 204);
+  assert.equal((await rpc("review_column", { p_column: theirs.body, p_decision: "publish" }, users.admin.token)).status, 204);
+  assert.deepEqual((await state()), { s: ["published", "pending_review"], c: ["pending_review", "published"] });
+  // And once it is out, its writer can't quietly change it.
+  assert.notEqual((await rpc("submit_column", column({ p_column: theirs.body, p_title: "Something else altogether now" }), users.mod.token)).status, 200);
+});

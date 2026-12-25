@@ -37,7 +37,7 @@
 - **Light pages:** figures are drawn once on the server and kept by the hosting network. The chart library loads only when a reader points at or taps a story's figure.
 - **Motion:** figures uncover as you scroll and grow from their card into the story. All of it stops for readers who ask their device for less motion.
 - **Moderation:** nothing goes live until a moderator approves it. They can send a story back with feedback; the AI or the reporter fixes and resubmits it.
-- **Creative stories:** a moderator asks a question, the AI researches it, and the figure waits for approval with a source for every number. It can rank things, set two measures against each other for 160 countries, such as air pollution and life expectancy, or follow countries over the years. At most two in any five days.
+- **Creative stories:** a moderator asks a question, the AI researches it, and the figure waits for approval with a source for every number. It can rank things, set two measures against each other for 160 countries, such as air pollution and life expectancy, or follow countries over the years. At most two in any five days, and only while the free AI allowance has room. A moderator who asks for more needs an admin's permission.
 - **One workspace:** profile, moderation and admin tools share a menu that shows each person only their own parts, with counts of what waits for them. Steps that are hard to undo ask first.
 - **Activity log:** every decision and change of access is recorded by the database, with who made it. Moderators see the ones about stories and columns.
 - **Mobile app** for iOS and Android with the same sections, figures and voting. Swipe for the next story. Columns are only on the website for now.
@@ -165,6 +165,7 @@ GitHub Actions runs all of these, plus the mobile type check, on every push to `
 - [x] **M25** Workspace, step 4: history for moderators, an activity log for admins, and each writer's approval rate and score
 - [x] **M26** The road to 100 readers a month: Guess the number, a Bangladesh page and data, ready-made posts, WhatsApp sharing, readers counted by month, and stories refused when their words contradict their numbers
 - [x] **M27** Livelier football, Instagram, and creative stories that compare: two measures against each other, or several over the years, with code doing the maths
+- [x] **M28** Moderators' questions stay inside the free AI allowance; anything over it waits for an admin's permission
 - [ ] Next: weekly email (needs a domain), columns in the app
 - [ ] Before earning money: Vercel Pro, and new terms for the Guardian and the news feeds
 - [ ] Ideas: several AI reporters, comments, dark mode, more languages

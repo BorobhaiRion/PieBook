@@ -20,21 +20,27 @@ def tell(db, new: int) -> str:
     call = lambda method, url, body=None: request_json(url, method=method, headers=headers, body=body)
 
     waiting = len(db.select("stories", select="id", status="eq.pending_review"))
+    # Moderators' questions that could go over the free AI limit.
+    asks = len(db.select("creative_prompts", select="id", status="eq.asking"))
     issue = next((i for i in call("GET", f"{api}?state=open&creator=github-actions%5Bbot%5D&per_page=100") if MARK in (i.get("body") or "")), None)
-    if not waiting:
+    if not waiting and not asks:
         if issue:
             call("PATCH", f"{api}/{issue['number']}", {"state": "closed"})
         return "nothing waiting"
 
-    title = "1 story is waiting for your approval" if waiting == 1 else f"{waiting} stories are waiting for your approval"
+    title = "1 story is waiting for your approval" if waiting == 1 else f"{waiting} stories are waiting for your approval" if waiting else ""
+    if asks:
+        questions = "1 question for the AI needs" if asks == 1 else f"{asks} questions for the AI need"
+        title += f"{', and ' if title else ''}{questions} your permission"
     if not issue:
         site = os.environ.get("SITE_URL", "").rstrip("/")
         call("POST", api, {"title": title, "assignees": [repo.split("/")[0]],
-                           "body": f"Read and approve them at {site}/moderate\n\nThis issue closes by itself once nothing is waiting.\n\n{MARK}"})
+                           "body": f"Read and approve them at {site}/moderate\n{f'Allow or refuse questions that can go over your free AI limit at {site}/moderate/prompts' if asks else ''}\n\nThis issue closes by itself once nothing is waiting.\n\n{MARK}"})
         return "issue opened"
     if issue["title"] != title:
         call("PATCH", f"{api}/{issue['number']}", {"title": title})
-    if new:  # a changed title sends no email, a comment does
-        call("POST", f"{api}/{issue['number']}/comments", {"body": f"{new} new today. {title}."})
+    asked_more = asks and questions not in issue["title"]
+    if new or asked_more:  # a changed title sends no email, a comment does
+        call("POST", f"{api}/{issue['number']}/comments", {"body": f"{f'{new} new today. ' if new else ''}{title}."})
         return "comment added"
     return "already told"

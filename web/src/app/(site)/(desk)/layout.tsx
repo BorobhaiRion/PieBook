@@ -39,7 +39,7 @@ async function Menu() {
       { href: "/moderate/columns", label: "Columns", count: waiting.columns },
       { href: "/moderate/post", label: "Today's post" },
       { href: "/moderate/guess", label: "Guess the number" },
-      { href: "/moderate/prompts", label: "Ask the AI" },
+      { href: "/moderate/prompts", label: "Ask the AI", count: waiting.asks },
       { href: "/moderate/history", label: "History" },
     ],
   });
