@@ -8,7 +8,7 @@ type Props = { days: { value: string; label: string }[]; /** A question to start
 
 /** What the AI is good at. Pressing one fills the box, to be changed before it is sent. */
 const EXAMPLES = [
-  { kind: "Two things against each other", text: "Do people live longer in countries with cleaner air? Highlight the 3 with the highest life expectancy." },
+  { kind: "Two things against each other", text: "Life expectancy against air quality, with the best 3 and the worst 3 countries highlighted" },
   { kind: "One country over the years", text: "How have income, life expectancy and births per woman changed together in Bangladesh since 1990?" },
   { kind: "Countries over the years", text: "How has internet use grown in Bangladesh, India and Pakistan since 2000?" },
   { kind: "A ranking", text: "Which 5 to 10 animals kill the most people each year, counting humans too?" },

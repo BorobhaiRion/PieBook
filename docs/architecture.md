@@ -140,7 +140,7 @@ The AI host itself refuses anything over its limit, so none of this can cost mon
 
 | Kind | Example | Figure |
 |---|---|---|
-| `against` | Life expectancy of the top 3 countries against their air quality | One dot per country, those in the question in orange |
+| `against` | Life expectancy of the top 3 countries against their air quality | One dot per country, those in the question in orange. For "the best 3 and the worst 3", the best are blue |
 | `together` | Income, life expectancy and births per woman in Bangladesh since 1990 | One line per measure, all starting at 100 when their units differ |
 | `years` | Internet use in Bangladesh, India and Pakistan since 2000 | One line per country |
 

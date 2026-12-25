@@ -60,6 +60,19 @@ Limits read on 22 December 2026.
 9. **App stores:** building and publishing needs an Expo account, plus paid Apple and Google developer accounts. Replace the placeholder icons in `mobile/assets` and settle the app ID `com.piebook.app`, which can't change after release.
 10. **Legal pages:** write a privacy policy and terms before you accept real accounts. PieBook stores emails, display names, votes and reporter applications.
 
+## Working with a developer
+
+They work in a fork and never get write access, so they can't merge anything. [CONTRIBUTING.md](../CONTRIBUTING.md) is their guide.
+
+1. They open a pull request to `test`. GitHub runs all the tests.
+2. The owner reads it and merges it into `test`. Vercel builds a test address for that branch.
+3. The owner tries it there, then merges `test` into `main`, which goes live.
+
+- **Rules:** a ruleset on `test` and `main` lets only the repository's admin update them. GitHub's free plan has rulesets for public repositories only.
+- **Merge with "Create a merge commit"**, never squash or rebase. Vercel's free plan refuses commits whose author isn't the owner of the Vercel account.
+- **Keep the live keys out of test:** in Vercel, every setting with a key belongs to Production only. Without a database the test address shows the built-in sample stories. For testing sign-in and moderation there, give Preview the keys of a second Supabase project, never the live one.
+- Never share the logins of GitHub, Vercel, Supabase or Groq, or the secret keys.
+
 ## Updating
 
 When a push brings a new file in `supabase/migrations`, run it once in Supabase → SQL Editor. Copy just that file, for example:

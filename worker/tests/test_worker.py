@@ -507,7 +507,7 @@ class Compare(unittest.TestCase):
 
     def test_plans_are_tidied_or_refused(self):
         ok = compare.valid({"kind": "against", "measures": ["a", "b", "c"], "places": ["India", "India"], "top": {"by": 9, "order": "lowest", "count": 99}, "since": 5})
-        self.assertEqual(ok, {"kind": "against", "measures": ["a", "b"], "places": ["India"], "top": {"by": 1, "lowest": True, "count": 10}, "since": None})
+        self.assertEqual(ok, {"kind": "against", "measures": ["a", "b"], "places": ["India"], "top": {"by": 1, "lowest": True, "both": False, "count": 10}, "since": None})
         for bad in (None, "x", {"kind": "other"}, {"kind": "against", "measures": ["a"]}, {"kind": "together", "measures": ["a", "b"]}, {"kind": "years", "measures": ["a"]}, {"kind": "years", "measures": [], "places": ["India"]}):
             self.assertIsNone(compare.valid(bad), bad)
 
@@ -515,7 +515,7 @@ class Compare(unittest.TestCase):
         dirt, life = self.table("Dirt", "grams", lambda i, y: 100 - i), self.table("Life", "years", lambda i, y: 50 + i)
         life.values["C28"] = {self.YEAR - 9: 78.0}  # too long ago to stand beside the others
         life.values["C27"] = {self.YEAR - 2: 77.0}
-        ask = {"kind": "against", "measures": [], "places": [], "top": {"by": 2, "lowest": False, "count": 3}, "since": None}
+        ask = {"kind": "against", "measures": [], "places": [], "top": {"by": 2, "lowest": False, "both": False, "count": 3}, "since": None}
         result = compare.against(ask, dirt, life, tiny={"C29"})
         said = " ".join(result["found"])
         self.assertIn("almost always have a lower one for life", said)
@@ -530,10 +530,25 @@ class Compare(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "no recent year"):
             compare.against(ask, dirt, self.table("Old", "", lambda i, y: i, years=(1990, 1991)), set())
 
+    def test_the_best_and_the_worst_in_one_figure(self):
+        dirt, life = self.table("Dirt", "", lambda i, y: 100 - i), self.table("Life", "", lambda i, y: 50 + i)
+        top = compare.valid({"kind": "against", "measures": ["dirt", "life"], "top": {"by": 2, "order": "both", "count": 3}})["top"]
+        result = compare.against({"places": [], "top": top, "since": None}, dirt, life, set())
+        groups = {}
+        for r in result["figure"]["data"]:
+            groups.setdefault(r["series"], set()).add(r["label"])
+        self.assertEqual(groups["Highest life"], {"Land 29", "Land 28", "Land 27"})
+        self.assertEqual(groups["Lowest life"], {"Land 0", "Land 1", "Land 2"})
+        self.assertIn("Lowest life, number 1: Land 0:", " ".join(result["found"]))
+        scale = result["figure"]["chart_spec"]["layer"][0]["encoding"]["color"]["scale"]
+        self.assertEqual((scale["domain"], len(set(scale["range"]))), (["Highest life", "Lowest life", compare.OTHERS], 3))
+        named = {v for r in result["figure"]["data"] for k, v in r.items() if k.startswith("tag")}
+        self.assertTrue(groups["Highest life"] | groups["Lowest life"] <= named, "all six have their names")
+
     def test_who_is_missing_is_said(self):
         dirt, life = self.table("Dirt", "", lambda i, y: 100 - i), self.table("Life", "", lambda i, y: 50 + i)
         del dirt.values["C29"]
-        result = compare.against({"places": [], "top": {"by": 2, "lowest": False, "count": 2}, "since": None}, dirt, life, set())
+        result = compare.against({"places": [], "top": {"by": 2, "lowest": False, "both": False, "count": 2}, "since": None}, dirt, life, set())
         self.assertIn("Left out, because the other number is missing: Land 29.", result["found"])
 
     def test_going_together(self):
@@ -564,7 +579,7 @@ class Compare(unittest.TestCase):
 
     def test_words_are_checked_and_replaced_when_they_stay_wrong(self):
         dirt, life = self.table("Dirt", "", lambda i, y: 100 - i), self.table("Life", "", lambda i, y: 50 + i)
-        result = compare.against({"places": [], "top": {"by": 2, "lowest": False, "count": 2}, "since": None}, dirt, life, set())
+        result = compare.against({"places": [], "top": {"by": 2, "lowest": False, "both": False, "count": 2}, "since": None}, dirt, life, set())
         good = {"title": "People in Land 29 live longest, at 79 years", "summary": "Land 29 has the highest number of all the countries compared here, and little dirt."}
         for wrong, why in (({**good, "title": "Dirt causes shorter lives in most countries"}, "causes the other"), ({**good, "summary": good["summary"] + " That is 123.4 more."}, "123.4"), ({**good, "title": "Dirt"}, "length")):
             ai = mock.Mock()

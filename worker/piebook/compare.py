@@ -24,9 +24,9 @@ SORT = """You sort questions for a news site that answers them with figures. Say
 - "together": it asks how 2 to 4 different measures changed in one country, or in the world, over the years.
 - "years": it asks how one measure changed over the years in 2 to 8 countries.
 - "other": everything else. A plain ranking of countries by one measure for now is "other", and so is anything about animals, buildings, companies, single people or products.
-"measures" are short search words, the way official statistics call them: "GDP per capita" for income or wealth, "fertility rate" for children or births per woman, "life expectancy", "homicide rate". Air quality indexes aren't published by country, so use "air pollution PM2.5" for them. For "against", put the condition people live in first and the outcome second: air pollution, then life expectancy.
+"measures" are short search words, the way official statistics call them: "GDP per capita" for income or wealth, "fertility rate" for children or births per woman, "life expectancy", "homicide rate". Air quality indexes aren't published by country, so use "air pollution PM2.5" for them. For "against", put the condition people live in first and the outcome second, whatever the order in the question: always air pollution, then life expectancy. "by" counts in that order.
 "places" are the countries the question names, in English. For a region, list its countries.
-"top" is only for words like "the top 3" or "the poorest 5": which measure decides, counting from 1, which end, and how many. Otherwise null.
+"top" is only for words like "the top 3" or "the poorest 5": which measure decides, counting from 1, which end, and how many. "order" is "highest" or "lowest", or "both" when the question wants the best and the worst in one figure: "count" is then the number at each end. Otherwise null.
 "since" is the first year, if the question gives one. Otherwise null.
 Reply with only a JSON object: {"kind": "against", "measures": ["air pollution PM2.5", "life expectancy"], "places": [], "top": {"by": 2, "order": "highest", "count": 3}, "since": null}"""
 
@@ -37,8 +37,8 @@ If the exact measure is not there but a good stand-in is, use it and say so in "
 Reply with only a JSON object, with one entry per measure in the same order: {"picks": [2, 1], "names": ["...", "..."], "note": ""}"""
 
 WRITE = """You write the headline and text for a news figure on PieBook. Code has already read the data and worked out the findings you are given.
-Title: 20 to 100 characters, a plain sentence in the present tense, the way a good newspaper would say it, with the most surprising finding. Good: "People in Hong Kong live longest, at 85.5 years, but their air is far from the cleanest". Bad: "Low PM2.5 of 11.2 coincides with high life expectancy". Use at most one or two numbers.
-Summary: 3 or 4 short, neutral sentences in your own words, for readers who know no statistics. Say what a measure means if its name doesn't, such as fine dust for PM2.5. Answer the question first. Then add what stands out: an exception, a gap, or where Bangladesh stands if it is given.
+Title: 20 to 90 characters, about one thing only, a plain sentence in the present tense, the way a good newspaper would say it, with the most surprising finding. Good: "People in Hong Kong live longest, at 85.5 years, but their air is far from the cleanest". Bad: "Low PM2.5 of 11.2 coincides with high life expectancy". Use at most one or two numbers.
+Summary: 3 or 4 short, neutral sentences in your own words, for readers who know no statistics. Say what a measure means if its name doesn't, such as fine dust for PM2.5. Answer the question first. If it asks for the best and the worst, name both. Then add what stands out: an exception, a gap, or where Bangladesh stands if it is given.
 Use only the findings, and never make a general claim about countries that isn't in them: check each one against every country you name. A country without data proves nothing. Copy numbers exactly, with their sign, such as $ or %, or their unit in words, and never calculate, round or add any. Don't sum countries up as "around 24 to 26": give each its own number, or only the most telling ones. Never say or suggest that one thing causes the other: say that they go together, or that countries with more of one tend to have less of the other. If the findings say there is little link, say so.
 Say the year or years the numbers are from. Don't mention the middle country unless you compare someone with it. If there is a note, work it in.
 If "last_problem" is given, your previous text was refused for that reason. Avoid it.
@@ -97,7 +97,7 @@ def valid(plan) -> dict | None:
     top = plan.get("top") if isinstance(plan.get("top"), dict) else None
     if top:
         by, count = top.get("by"), top.get("count")
-        top = {"by": by if isinstance(by, int) and 1 <= by <= len(measures) else 1, "lowest": top.get("order") == "lowest", "count": max(1, min(count if isinstance(count, int) else 3, 10))}
+        top = {"by": by if isinstance(by, int) and 1 <= by <= len(measures) else 1, "lowest": top.get("order") == "lowest", "both": top.get("order") == "both", "count": max(1, min(count if isinstance(count, int) else 3, 10))}
     since = plan.get("since") if isinstance(plan.get("since"), int) and 1800 <= plan["since"] < date.today().year - 5 else None
     kind = plan["kind"]
     if kind == "against" and len(measures) < 2 or kind == "together" and (len(measures) < 2 or not places) or kind == "years" and (not measures or not places and not top):
@@ -341,6 +341,14 @@ def _wanted(ask: dict, table: Table, usable) -> tuple[list[str], list[str]]:
     return codes, missing
 
 
+def _ends(top: dict, values: dict[str, float], tiny: set[str], most: int) -> dict[str, list[str]]:
+    """The countries at the end of a ranking that was asked for, or at both."""
+    order = sorted((c for c in values if c not in tiny), key=lambda c: values[c])
+    count = min(top["count"], most, len(order) // 2) if top["both"] else top["count"]
+    ends = {"Highest": order[::-1][:count], "Lowest": order[:count]}
+    return ends if top["both"] else {"Lowest": ends["Lowest"]} if top["lowest"] else {"Highest": ends["Highest"]}
+
+
 def against(ask: dict, a: Table, b: Table, tiny: set[str]) -> dict:
     """Two measures, one dot for each country, the ones asked about in colour."""
     both = {c for c in a.values.keys() & b.values.keys() if len(c) == 3}
@@ -355,28 +363,31 @@ def against(ask: dict, a: Table, b: Table, tiny: set[str]) -> dict:
     chosen, missing = _wanted(ask, a, x)
     if ask["top"]:
         by = y if ask["top"]["by"] == 2 else x
-        chosen = sorted((c for c in by if c not in tiny), key=lambda c: by[c], reverse=not ask["top"]["lowest"])[:ask["top"]["count"]]
+        groups = _ends(ask["top"], by, tiny, 5)
+        chosen = [c for codes_in in groups.values() for c in codes_in]
         missing = []
         # Hong Kong lives longest, but if its air isn't measured the reader should know why it isn't there.
         full = b if ask["top"]["by"] == 2 else a
-        sign = -1 if ask["top"]["lowest"] else 1
-        ahead = [c for c in full.values if len(c) == 3 and c not in tiny and c not in x and year in full.values[c] and sign * full.values[c][year] > sign * by[chosen[-1]]]
+        ahead = [c for c in full.values if len(c) == 3 and c not in tiny and c not in x and year in full.values[c]
+                 and any(full.values[c][year] > by[group[-1]] if end == "Highest" else full.values[c][year] < by[group[-1]] for end, group in groups.items())]
     else:
-        ahead = []
+        ahead, groups = [], {}
     r = go_together(list(x.values()), [y[c] for c in x])
-    group = f"{'Lowest' if ask['top']['lowest'] else 'Highest'} {_small((b if ask['top']['by'] == 2 else a).name)}" if ask["top"] else "Countries in the question"
+    about = _small((b if ask["top"]["by"] == 2 else a).name) if ask["top"] else ""
+    groups = {f"{end} {about}": inside for end, inside in groups.items()} if ask["top"] else {"Countries in the question": chosen} if chosen else {}
+    group_of = {c: name for name, inside in groups.items() for c in inside}
     extra = [c for c in ("BGD",) if c in x and c not in chosen]
     middle = sorted(x, key=lambda c: x[c])
     # Names go on the first dots that have room, so the ones that matter come first, then the edges of the cloud.
     edges = [middle[0], middle[-1], min(y, key=y.get), max(y, key=y.get)]
     order = list(dict.fromkeys([*chosen, *extra, *edges, *sorted(x, key=lambda c: -abs(x[c] - x[middle[len(middle) // 2]]))]))
-    rows = [{"label": a.places[c], "x": tidy(x[c]), "y": tidy(y[c]), **({"series": group if c in chosen else OTHERS} if chosen else {})} for c in order]
-    figure = draw_dots(rows, a.axis, b.axis, group if chosen else "", [a.places[c] for c in [*chosen, *extra]])
+    rows = [{"label": a.places[c], "x": tidy(x[c]), "y": tidy(y[c]), **({"series": group_of.get(c, OTHERS)} if chosen else {})} for c in order]
+    figure = draw_dots(rows, a.axis, b.axis, list(groups), [a.places[c] for c in [*chosen, *extra]])
 
     line = lambda c: f"{a.places[c]}: {a.name} {a.say(x[c])} ({place_in(x, c)}), {b.name} {b.say(y[c])} ({place_in(y, c)})."
     mid = lambda t, v: t.say(sorted(v.values())[len(v) // 2])
     found = [f"{len(x)} countries, {when}. {' '.join(f'{t.name} is in {t.unit}.' for t in (a, b) if t.unit)}", finding(r, a.name, b.name), f"Typical values, with half of all countries above and half below: {a.name} {mid(a, x)}, {b.name} {mid(b, y)}.",
-             *(f"{group}, number {i}: {line(c)}" if ask["top"] else line(c) for i, c in enumerate(chosen, 1)), *([f"For comparison, {line(c)}" for c in extra]),
+             *(f"{name}, number {i}: {line(c)}" if ask["top"] else line(c) for name, inside in groups.items() for i, c in enumerate(inside, 1)), *([f"For comparison, {line(c)}" for c in extra]),
              *(f"Extreme: {line(c)}" for c in dict.fromkeys(edges) if c not in chosen and c not in extra),
              *([f"Left out, because the other number is missing: {', '.join(a.places.get(c) or b.places[c] for c in ahead[:4])}."] if ahead else []),
              *([f"No data for: {', '.join(missing)}."] if missing else [])]
@@ -388,7 +399,7 @@ def against(ask: dict, a: Table, b: Table, tiny: set[str]) -> dict:
 
 # Where a name can stand around its dot: field, how the text is set, and its box from the dot, in parts of (its width, its height).
 SIDES = (("tag", {"dy": -11}, (-0.5, 0.35)), ("tag_r", {"dx": 9, "align": "left"}, (0.06, -0.5)), ("tag_l", {"dx": -9, "align": "right"}, (-1.06, -0.5)), ("tag_b", {"dy": 13}, (-0.5, -1.35)))
-MOST_NAMES = 11
+MOST_NAMES = 13
 
 
 def place_names(spots: list[tuple[str, float, float]], always: set[str]) -> dict[str, str]:
@@ -415,7 +426,7 @@ def place_names(spots: list[tuple[str, float, float]], always: set[str]) -> dict
     return out
 
 
-def draw_dots(rows: list[dict], x_title: str, y_title: str, group: str, always: list[str]) -> dict:
+def draw_dots(rows: list[dict], x_title: str, y_title: str, groups: list[str], always: list[str]) -> dict:
     """rows: the most important first. They are drawn last, so nothing covers them."""
     figure = build_figure("scatter", rows, x_title, y_title)
     spec, spots = figure["chart_spec"], {}
@@ -431,10 +442,10 @@ def draw_dots(rows: list[dict], x_title: str, y_title: str, group: str, always: 
     dots = spec["layer"][0]
     dots["mark"]["tooltip"] = True
     dots.setdefault("encoding", {})["tooltip"] = [{"field": "label", "type": "nominal", "title": "Country"}, *({"field": a, "type": "quantitative", "title": t} for a, t in (("x", x_title), ("y", y_title)))]
-    if group:
-        # The countries in question stand out. The rest are the background they are seen against.
-        dots["encoding"]["color"]["scale"] = {"domain": [group, OTHERS], "range": ["#c2410c", "#a9b8c9"]}
-        dots["encoding"]["size"] = {"field": "series", "type": "nominal", "scale": {"domain": [group, OTHERS], "range": [130, 45]}, "legend": None}
+    if groups:
+        # The countries in question stand out. The rest are the background they are seen against. Best and worst are blue and orange, which colour-blind readers can tell apart.
+        dots["encoding"]["color"]["scale"] = {"domain": [*groups, OTHERS], "range": [*(["#1d6fd0", "#c2410c"] if len(groups) == 2 else ["#c2410c"]), "#a9b8c9"]}
+        dots["encoding"]["size"] = {"field": "series", "type": "nominal", "scale": {"type": "ordinal", "domain": [*groups, OTHERS], "range": [*[130] * len(groups), 45]}, "legend": None}
     side = place_names([(r["label"], x, y) for r, x, y in zip(rows, spots["x"], spots["y"])], set(always))
     spec["layer"] = [dots, *({"mark": {"type": "text", **look}, "encoding": {"text": {"field": field, "type": "nominal"}}} for field, look, _ in SIDES if field in side.values())]
     figure["data"] = [{**r, **({side[r["label"]]: r["label"]} if r["label"] in side else {})} for r in reversed(rows)]
@@ -490,7 +501,8 @@ def years(ask: dict, table: Table, tiny: set[str]) -> dict:
         newest = {c: max(v) for c, v in table.values.items() if len(c) == 3 and c not in tiny}
         year = max(newest.values())
         now = {c: table.values[c][year] for c, y in newest.items() if y == year}
-        chosen = list(dict.fromkeys([*sorted(now, key=lambda c: now[c], reverse=not ask["top"]["lowest"])[:min(ask["top"]["count"], 7)], *chosen]))
+        ends = _ends({**ask["top"], "count": min(ask["top"]["count"], 7)}, now, set(), 4)
+        chosen = list(dict.fromkeys([*(c for inside in ends.values() for c in inside), *chosen]))
     chosen = chosen[:8]
     if len(chosen) < 2:
         raise ValueError(f"“{table.name}” is known for fewer than two of these places.")
@@ -558,7 +570,7 @@ def story_of(ai, prompt: str, result: dict, note: str, problem: str = "") -> dic
 
 
 def wording_problem(title: str, summary: str, result: dict, known: str) -> str:
-    if not 8 <= len(title) <= 160 or not 40 <= len(summary) <= 1200:
+    if not 8 <= len(title) <= 110 or not 40 <= len(summary) <= 1200:
         return "The title or summary had the wrong length."
     cause = CAUSES.search(f"{title} {summary}")
     if cause and len(result["tables"]) > 1:
