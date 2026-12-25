@@ -10,6 +10,7 @@
 | [Sources](docs/sources.md) | Where the numbers come from, and what each licence allows |
 | [Design guide](docs/design.md) | Type, colour, layout and figure rules |
 | [Launch guide](docs/launch.md) | Going live, and running the site afterwards |
+| [Contributing](CONTRIBUTING.md) | Sending a change. Every one waits for the owner's approval |
 
 ## What it does
 
