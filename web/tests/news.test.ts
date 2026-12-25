@@ -295,3 +295,16 @@ test("only known picture sizes are drawn, and addresses change with the story", 
   assert.notEqual(first.src, figureImages("12", figure, "card", pictureVersion({ published_at: "2026-12-21T09:00:00Z" }))[0].src);
   assert.equal(compactSvg('<g>\n  <path d="M 1.23456 -0.001 L 20 3.5"/>\n</g>'), '<g><path d="M 1.23 0 L 20 3.5"/></g>');
 });
+
+test("dots with names on several sides are drawn without empty names", () => {
+  const spec = { encoding: { x: { field: "x", type: "quantitative", title: "Income ($)", scale: { type: "log" } }, y: { field: "y", type: "quantitative", title: "Life (years)" } },
+    layer: [{ mark: { type: "point" } }, { mark: { type: "text" }, encoding: { text: { field: "tag_r", type: "nominal" } } }] };
+  const data = [{ label: "A", x: 1, y: 2 }, { label: "B", x: 100, y: 3, tag_r: "B" }];
+  const drawn = readableSpec({ chart_spec: spec, data }) as { layer: { transform?: { filter: string }[] }[] };
+  assert.equal(drawn.layer[1].transform?.[0].filter, "isValid(datum.tag_r)");
+  assert.equal(drawn.layer[0].transform, undefined);
+  assert.equal(chartOf({ kind: "comparison", chart_spec: spec }), "scatter", "uneven steps don't make it a huge-gap figure");
+  assert.deepEqual(figureTable({ id: 1, kind: "comparison", chart_spec: spec, data, is_prediction: false }).columns, ["Name", "Income ($)", "Life (years)"]);
+  const dot = '<g transform="matrix(1 0 0 1 10.5 20)"><path fill="#a9b8c9" stroke="none" d="M 4.47 0 C 4.47 2.47 2.47 4.47 0 4.47 C -2.47 4.47 -4.47 2.47 -4.47 0 C -4.47 -2.47 -2.47 -4.47 -0 -4.47 C 2.47 -4.47 4.47 -2.47 4.47 -0"/></g>';
+  assert.equal(compactSvg(dot), '<circle cx="10.5" cy="20" r="4.47" fill="#a9b8c9"/>');
+});

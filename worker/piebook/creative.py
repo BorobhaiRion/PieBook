@@ -14,7 +14,7 @@ from collections import Counter
 from datetime import date
 from urllib.parse import unquote, urlencode, urlsplit
 
-from . import official
+from . import compare, official
 from .ai import AiUnavailable
 from .http import HttpError, request_json
 from .analyze import CHOICES, _figure, _row
@@ -27,7 +27,6 @@ Choose a measure that sources really publish. Totals over many years are rare, s
 "wikipedia" lists article titles that would hold these numbers. Prefer lists and rankings, such as "List of tallest buildings".
 "charts" is only for comparing countries or regions: 1 or 2 short topics, such as "coffee production". Otherwise leave it empty.
 "searches" are web searches for one reliable page that covers everything.
-"rank" is "highest" for questions about the most, largest or fastest, "lowest" for the least or smallest, and "none" otherwise.
 If the question asks about private people, can't be answered with public numbers, or asks for harm, set "possible" to false.
 Reply with only a JSON object:
 {"possible": true, "measure": "people killed per year", "rank": "highest", "items": [{"name": "Humans", "means": "homicide victims worldwide", "search": "homicide deaths worldwide per year"}], "wikipedia": ["List of animals deadliest to humans", "at most 3"], "charts": [], "searches": ["at most 2"]}"""
@@ -366,12 +365,15 @@ def _stray(prompt: str, story: dict) -> list[float]:
 
 
 def check(ai, prompt: str, story: dict) -> tuple[bool, str]:
+    if "checked" in story:  # while it was made
+        return story["checked"]
     stray = _stray(prompt, story)
     if stray:
         return False, f"The title or summary has numbers that are not in the facts: {stray[:10]}."
     answer = ai.ask_json("creative-check", CHECK, json.dumps({
         "question": prompt, "measure": story.get("measure", ""), "title": story["title"], "summary": story["summary"],
-        "data": story["figure"]["data"], "facts": story["excerpt"]}, ensure_ascii=False))
+        # A comparison can have 160 dots. The ones the text is about are enough to judge it.
+        "data": story.get("check_rows") or story["figure"]["data"], "facts": story["excerpt"]}, ensure_ascii=False))
     return answer.get("passed") is True, str(answer.get("reasons", "No reason given."))[:1000]
 
 
@@ -412,8 +414,13 @@ def chart_facts(topic: str, wanted: list[str], rank: str = "none", today: date |
     return []
 
 
-def research(ai, prompt: str) -> tuple[list[dict], str, str]:
-    """The facts found, what they measure, and which end of the ranking is asked for."""
+def research(ai, prompt: str) -> tuple[list[dict], str, str] | dict:
+    """The facts found, what they measure, and which end of the ranking is asked for.
+
+    A question that compares measures or years is answered whole, so that comes back as a finished story."""
+    ask = compare.asked(ai, prompt)
+    if ask:
+        return compare.answer(ai, prompt, ask, lambda story: check(ai, prompt, story))
     plan = ai.ask_json("creative-plan", PLAN, json.dumps({"question": prompt}, ensure_ascii=False))
     if plan.get("possible") is not True:
         raise ValueError("This question can't be answered with public numbers. Try asking it another way.")
@@ -482,7 +489,10 @@ def research(ai, prompt: str) -> tuple[list[dict], str, str]:
 
 
 def make(ai, prompt: str) -> dict:
-    facts, measure, rank = research(ai, prompt)
+    found = research(ai, prompt)
+    if isinstance(found, dict):
+        return found
+    facts, measure, rank = found
     if len(facts) < 3:
         raise ValueError(f"Only {len(facts)} number{'' if len(facts) == 1 else 's'} could be confirmed on the pages it read. Try a more specific question.")
     problem = ""

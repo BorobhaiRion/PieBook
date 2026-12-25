@@ -125,6 +125,13 @@ The pages behind the sign-in: Profile, Moderate and Admin.
 - **Always optional.** Everything stops when a device asks for less motion.
 - **In the app:** a small vibration for votes and new pages, grey blocks while loading, and a swipe to the next story.
 
+## Two measures against each other
+
+- One dot per country. The countries in the question are orange and larger, the rest grey-blue, because they are only the background.
+- At most 11 names. Those in the question always get one, on whichever side of the dot has room. The rest appear when a reader points at a dot.
+- An axis on which most countries huddle at one end, such as income, gets uneven steps and says so.
+- Never two number axes on one line figure. Measures in different units all start at 100 instead.
+
 ## Guess the number
 
 - Grey band, black rule on top, one very large number that follows the slider. The button works only once the slider has moved, so nobody sends the starting value by accident.

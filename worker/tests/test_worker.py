@@ -14,7 +14,7 @@ from datetime import date, datetime, timedelta, timezone
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "worker"))
 
-from piebook import analyze, creative, feeds, notify, official, opendata, pipeline, sport, stats, web, worldbank  # noqa: E402
+from piebook import analyze, compare, creative, feeds, notify, official, opendata, pipeline, sport, stats, web, worldbank  # noqa: E402
 from piebook import ai as ai_module  # noqa: E402
 from piebook.http import request  # noqa: E402
 from piebook.ai import Ai, AiUnavailable, _limit  # noqa: E402
@@ -482,6 +482,133 @@ class WorldBank(unittest.TestCase):
         self.assertFalse(worldbank.make_story("FP.CPI.TOTL.ZG", noisy, self.NOW)["figure"]["is_prediction"])
         gap = [(str(2005 + i + (i > 7)), 15 + 3 * i) for i in range(15)]
         self.assertFalse(worldbank.make_story("IT.NET.USER.ZS", gap, self.NOW)["figure"]["is_prediction"])
+
+
+class Compare(unittest.TestCase):
+    """Creative questions about two measures, or about how things changed."""
+    YEAR = date.today().year - 2
+
+    def table(self, name, unit, value, years=None):
+        """30 countries, C00 to C29, and Bangladesh as C05."""
+        rows = [("Bangladesh" if i == 5 else f"Land {i}", "BGD" if i == 5 else f"C{i:02d}", year, float(value(i, year))) for i in range(30) for year in years or (self.YEAR - 1, self.YEAR)]
+        table = compare.Table("x-" + name.lower(), name, unit, "Data House (2026)", rows)
+        table.name = name
+        return table
+
+    def test_plans_are_tidied_or_refused(self):
+        ok = compare.valid({"kind": "against", "measures": ["a", "b", "c"], "places": ["India", "India"], "top": {"by": 9, "order": "lowest", "count": 99}, "since": 5})
+        self.assertEqual(ok, {"kind": "against", "measures": ["a", "b"], "places": ["India"], "top": {"by": 1, "lowest": True, "count": 10}, "since": None})
+        for bad in (None, "x", {"kind": "other"}, {"kind": "against", "measures": ["a"]}, {"kind": "together", "measures": ["a", "b"]}, {"kind": "years", "measures": ["a"]}, {"kind": "years", "measures": [], "places": ["India"]}):
+            self.assertIsNone(compare.valid(bad), bad)
+
+    def test_two_measures_against_each_other(self):
+        dirt, life = self.table("Dirt", "grams", lambda i, y: 100 - i), self.table("Life", "years", lambda i, y: 50 + i)
+        life.values["C28"] = {self.YEAR - 9: 78.0}  # too long ago to stand beside the others
+        life.values["C27"] = {self.YEAR - 2: 77.0}
+        ask = {"kind": "against", "measures": [], "places": [], "top": {"by": 2, "lowest": False, "count": 3}, "since": None}
+        result = compare.against(ask, dirt, life, tiny={"C29"})
+        said = " ".join(result["found"])
+        self.assertIn("almost always have a lower one for life", said)
+        self.assertIn(f"numbers from {self.YEAR}, or a country's newest one since {self.YEAR - 2}", said)
+        self.assertIn("Highest life, number 1: Land 27: Dirt 73 (lowest of 28), Life 77 (highest of 28).", said)
+        self.assertIn("For comparison, Bangladesh", said)
+        data = result["figure"]["data"]
+        self.assertEqual({r["label"] for r in data if r["series"] != compare.OTHERS}, {"Land 27", "Land 26", "Land 25"})
+        self.assertTrue(data[-1]["series"] != compare.OTHERS, "drawn last, so on top")
+        self.assertNotIn("Land 29", {r["label"] for r in data}, "tiny")
+        self.assertEqual(chart_of(result["figure"]["kind"], result["figure"]["chart_spec"]), "scatter")
+        with self.assertRaisesRegex(ValueError, "no recent year"):
+            compare.against(ask, dirt, self.table("Old", "", lambda i, y: i, years=(1990, 1991)), set())
+
+    def test_who_is_missing_is_said(self):
+        dirt, life = self.table("Dirt", "", lambda i, y: 100 - i), self.table("Life", "", lambda i, y: 50 + i)
+        del dirt.values["C29"]
+        result = compare.against({"places": [], "top": {"by": 2, "lowest": False, "count": 2}, "since": None}, dirt, life, set())
+        self.assertIn("Left out, because the other number is missing: Land 29.", result["found"])
+
+    def test_going_together(self):
+        self.assertAlmostEqual(compare.go_together([1, 2, 3, 4], [10, 20, 30, 4000]), 1)
+        self.assertAlmostEqual(compare.go_together([1, 2, 3, 4], [9, 7, 5, 1]), -1)
+        self.assertEqual(compare.go_together([1, 2, 3], [5, 5, 5]), 0)
+        self.assertEqual(compare.ranks([5, 1, 5]), [2.5, 1, 2.5])
+        self.assertIn("little link", compare.finding(0.1, "a", "b"))
+
+    def test_one_country_over_the_years(self):
+        span = range(1990, 2021)
+        income, life = self.table("Income", "$", lambda i, y: 100 * (1 + (y - 1990) / 10), span), self.table("Life", "years", lambda i, y: 50 + (y - 1990) / 2, span)
+        result = compare.together({"places": ["bangladesh"], "since": 1980}, [income, life])
+        self.assertIn("Income went from $100 in 1990 to $400 in 2020 ($), up 300%.", result["found"])
+        self.assertIn("The question starts in 1980, but the numbers only go back to 1990.", result["found"])
+        last = {r["series"]: r["y"] for r in result["figure"]["data"] if r["x"] == "2020"}
+        self.assertEqual(last, {"Income": 400, "Life": 130}, "both start at 100")
+        with self.assertRaisesRegex(ValueError, "Atlantis"):
+            compare.together({"places": ["Atlantis"], "since": None}, [income, life])
+
+    def test_countries_over_the_years_and_who_overtook_whom(self):
+        life = self.table("Life", "years", lambda i, y: 60 + (y - 2000) if i == 5 else 65, range(2000, 2011))
+        result = compare.years({"places": ["Bangladesh", "Land 1", "Atlantis"], "top": None, "since": None}, life, set())
+        self.assertIn("Bangladesh has been above Land 1 since 2006.", result["found"])
+        self.assertIn("No data for: Atlantis.", result["found"])
+        self.assertLessEqual(len(compare._thin(list(range(1900, 2025)), 40)), 40)
+        self.assertEqual(compare._thin(list(range(1900, 2025)), 40)[-1], 2024)
+
+    def test_words_are_checked_and_replaced_when_they_stay_wrong(self):
+        dirt, life = self.table("Dirt", "", lambda i, y: 100 - i), self.table("Life", "", lambda i, y: 50 + i)
+        result = compare.against({"places": [], "top": {"by": 2, "lowest": False, "count": 2}, "since": None}, dirt, life, set())
+        good = {"title": "People in Land 29 live longest, at 79 years", "summary": "Land 29 has the highest number of all the countries compared here, and little dirt."}
+        for wrong, why in (({**good, "title": "Dirt causes shorter lives in most countries"}, "causes the other"), ({**good, "summary": good["summary"] + " That is 123.4 more."}, "123.4"), ({**good, "title": "Dirt"}, "length")):
+            ai = mock.Mock()
+            ai.ask_json.side_effect = [wrong, good]
+            story = compare.story_of(ai, "q", result, "")
+            self.assertEqual(story["title"], good["title"])
+            self.assertIn(why, json.loads(ai.ask_json.call_args.args[2])["last_problem"])
+        ai.ask_json.side_effect = [wrong] * 3
+        story = compare.story_of(ai, "q", result, "")
+        self.assertEqual(story["title"], "How dirt and life go together in 30 countries")
+        self.assertIn("don't show that one causes the other", story["summary"])
+        self.assertEqual([s["label"] for s in story["sources"]], ["Dirt", "Life"])
+
+    def test_the_words_get_another_try_when_the_check_objects(self):
+        ask = {"kind": "years", "measures": ["life"], "places": ["Bangladesh", "Land 1"], "top": None, "since": None}
+        life = self.table("Life", "years", lambda i, y: i + y - 2000, range(2000, 2011))
+        words = lambda title: {"title": title, "summary": "Land 1 stays below Bangladesh in every single year that is shown here."}
+        for verdicts, title, passed in (([(True, "ok")], "The first headline of the two", True), ([(False, "wrong"), (True, "ok")], "The second headline of the two", True), ([(False, "a"), (False, "b")], "The first headline of the two", False)):
+            ai, check = mock.Mock(), mock.Mock(side_effect=verdicts)
+            ai.ask_json.side_effect = [words("The first headline of the two"), words("The second headline of the two")]
+            with mock.patch.object(compare, "tables_for", return_value=([life], "")), mock.patch.object(compare, "small_countries", return_value=set()):
+                story = compare.answer(ai, "q", ask, check)
+            self.assertEqual((story["title"], creative.check(ai, "q", story)[0]), (title, passed))
+
+    def test_names_never_cover_each_other(self):
+        spots = [("Japan", 0.1, 0.9), ("Hong Kong", 0.12, 0.92), ("South Korea", 0.14, 0.9), *((f"Land {i}", i / 40, 0.5) for i in range(40))]
+        side = compare.place_names(spots, {"Japan", "Hong Kong", "South Korea"})
+        self.assertTrue({"Japan", "Hong Kong", "South Korea"} <= side.keys())
+        self.assertGreater(len({side[n] for n in ("Japan", "Hong Kong", "South Korea")}), 1, "not all above their dots")
+        self.assertLessEqual(len(side), compare.MOST_NAMES)
+
+    def test_a_dataset_that_does_not_open_is_swapped(self):
+        good = self.table("Life", "years", lambda i, y: i)
+        load = lambda slug: good if slug == "good" else (_ for _ in ()).throw(ValueError("its licence is not open"))
+        listed = [{"slug": s, "title": s, "unit": "", "newest": 2024, "places": 200, "about": ""} for s in ("closed", "good")]
+        ai = mock.Mock()
+        ai.ask_json.side_effect = [{"picks": [1], "names": ["Life"]}, {"picks": [1], "names": ["Life span"], "note": "n"}]
+        with mock.patch.object(compare, "offers", return_value=listed), mock.patch.object(compare, "load", side_effect=load):
+            [table], note = compare.tables_for(ai, "q", ["life"])
+        self.assertEqual((table.name, good.name, note), ("Life span", "Life", "n"), "a name for one question doesn't stick")
+        ai.ask_json.side_effect = [{"picks": [0], "names": []}]
+        with mock.patch.object(compare, "offers", return_value=listed), self.assertRaisesRegex(ValueError, "Try another word"):
+            compare.tables_for(ai, "q", ["life"])
+
+    def test_only_the_words_of_a_large_figure_are_rewritten(self):
+        old = {"url": "https://x.org/", "excerpt": "Land 1 has 5.", "feedback": "Shorter title", "last_error": None, "title": "A long old title", "summary": "Land 1 has 5, more than all others.", "topic": "Creative",
+               "kind": "comparison", "chart_spec": {"a": 1}, "data": [{"label": f"Land {i}", "x": i, "y": i} for i in range(60)]}
+        ai = mock.Mock()
+        ai.ask_json.return_value = {"possible": True, "title": "A new title", "summary": "Land 1 has 5, more than all the others."}
+        story, _ = analyze.revise(ai, old)
+        self.assertEqual((story["title"], story["figure"]["data"]), ("A new title", old["data"]))
+        ai.ask_json.return_value = {"possible": False, "reason": "Another figure is needed"}
+        with self.assertRaisesRegex(analyze.CannotFix, "Another figure"):
+            analyze.revise(ai, old)
 
 
 class Bangladesh(unittest.TestCase):

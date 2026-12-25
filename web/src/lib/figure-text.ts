@@ -19,7 +19,7 @@ export const figureMeasure = (figure: Figure): string | null => measureChannel(f
 
 const EXTRA: Record<string, string> = { lo: "Low estimate", hi: "High estimate", type: "Kind", series: "Group", start: "Start", end: "End", label: "Name" };
 // Only there to help the drawing.
-const HIDDEN = ["to", "tag"];
+const HIDDEN = ["to", "tag", "tag_r", "tag_l", "tag_b"];
 
 export function figureTable(figure: Figure): { columns: string[]; rows: string[][] } {
   const titles = new Map<string, string>();
@@ -64,6 +64,12 @@ export function readableSpec(figure: Pick<Figure, "chart_spec" | "data">): Recor
       const format = labels.every((l) => MONTH.test(l)) ? "%b %Y" : labels.every((l) => DAY.test(l)) ? "%-d %b" : null;
       if (format) (c as { axis?: object }).axis = { ...(c as { axis?: object }).axis, labelExpr: `utcFormat(${DATE}, '${format}')` };
     }
+  }
+  // Only some dots have a name, and each name has its own side. Without this, the rest would read "undefined".
+  // Added here because the database refuses figures that carry conditions of their own.
+  for (const layer of (spec.layer ?? []) as (Spec & { transform?: object[] })[]) {
+    const field = layer.encoding?.text?.field;
+    if (field && /^tag(_[a-z])?$/.test(field)) layer.transform = [{ filter: `isValid(datum.${field})` }];
   }
   // Dots on every point turn a long line into a string of beads. They stay unseen, and larger, so the pointer finds them easily.
   const mark = (spec as { mark?: { type?: string; point?: unknown } }).mark;

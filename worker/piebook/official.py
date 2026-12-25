@@ -196,7 +196,7 @@ def euro_rate():
 # Their own work is CC BY 4.0, but each original provider keeps its own terms, so check those every time.
 OWID = "https://ourworldindata.org/grapher"
 # Copernicus data is free for any use, commercial too, when Copernicus is credited.
-OPEN_LICENCES = ("copernicus licen", "cc by 4.0", "cc by 3.0", "creative commons by 4.0", "public domain", "open government licen")
+OPEN_LICENCES = ("copernicus licen", "cc by 4.0", "cc by 3.0", "cc0", "creative commons by 4.0", "public domain", "open government licen")
 
 
 def is_open(licence: str | None) -> bool:

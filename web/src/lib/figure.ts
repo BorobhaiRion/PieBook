@@ -281,7 +281,8 @@ export function chartOf(f: { kind: FigureKind; chart_spec: Record<string, unknow
   const mark = typeof spec.mark === "string" ? spec.mark : spec.mark?.type;
   if (e.theta) return "pie";
   if (e.x2) return "timeline";
-  if (spec.layer && (e.x as { scale?: { type?: string } } | undefined)?.scale?.type === "log") return "log";
+  // A scatter figure can have uneven steps too. A huge-gap figure has names on its other side.
+  if (spec.layer && e.y?.type !== "quantitative" && (e.x as { scale?: { type?: string } } | undefined)?.scale?.type === "log") return "log";
   if (spec.layer) return e.x?.type === "quantitative" && e.y?.type === "quantitative" ? "scatter" : "dumbbell";
   if (mark === "rect") return "heatmap";
   if (mark === "area") return "area";

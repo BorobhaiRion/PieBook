@@ -220,7 +220,7 @@ def chart_of(kind: str, spec: dict) -> str:
         return "pie"
     if "x2" in e:
         return "timeline"
-    if "layer" in spec and x.get("scale", {}).get("type") == "log":
+    if "layer" in spec and y.get("type") != "quantitative" and x.get("scale", {}).get("type") == "log":  # a scatter figure can have uneven steps too
         return "log"
     if "layer" in spec:
         return "scatter" if x.get("type") == y.get("type") == "quantitative" else "dumbbell"

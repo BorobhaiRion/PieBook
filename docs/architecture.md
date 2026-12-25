@@ -121,6 +121,28 @@ On its day, `worker/piebook/creative.py` answers it after the daily news is done
 6. **Build.** The main model chooses the facts and writes the words. Code copies the values, so they can't be mistyped or swapped. It refuses a ranking that skips anyone above its last row, and any number that isn't in the facts. The AI then gets one more try, with the reason.
 7. **Check, then moderate.** Moderators see each number with its sentence and link. They can't approve their own prompts; admins can.
 
+### Questions that compare
+
+`worker/piebook/compare.py` answers questions about countries that need more than one ranking. A short first request sorts the question; anything else goes the way above.
+
+| Kind | Example | Figure |
+|---|---|---|
+| `against` | Life expectancy of the top 3 countries against their air quality | One dot per country, those in the question in orange |
+| `together` | Income, life expectancy and births per woman in Bangladesh since 1990 | One line per measure, all starting at 100 when their units differ |
+| `years` | Internet use in Bangladesh, India and Pakistan since 2000 | One line per country |
+
+- **Data:** the World Bank's 1,500 development indicators (CC BY 4.0) and Our World in Data's charts, there only when every original licence is open. Its best-known life expectancy, happiness and obesity charts are not. The AI picks from a short list and never sees or types the numbers.
+- **Code does the maths:** who ranks where, who overtook whom and since when, and how closely two measures go together (Spearman's rank correlation, which a few extreme countries can't bend). The AI gets these findings and only writes the words.
+- **Never a cause:** two things that go together don't show that one causes the other. Words that say so are refused, and every such story ends with that sentence.
+- **Refused text** gets up to two more tries with the reason, then plain sentences made by code. If the final check objects, the text is written once more.
+- **Countries under a million people** are left out, unless the question names them, because tiny states fill the top of most rankings. A number may be up to 4 years older than the others, and the findings say so.
+- An air quality index isn't published by country, so yearly fine dust (PM2.5) stands in for it.
+- When a moderator sends one back, the AI can only change its words. For another figure, ask again.
+
+It takes 3,500 to 9,000 tokens and 10 to 40 seconds.
+
+### What it costs, and what was left out
+
 A question now takes about 5,000 to 10,000 tokens and under a minute of work, plus waiting when a free service asks for it. **Guess lists are the main danger:** asked for the five deadliest animals, the AI first looked up five it thought of and missed the real fifth. That is why rankings come from whole tables.
 
 Considered and left out: Wikidata, UN SDG, DBnomics and Data Commons (wrong, old or missing numbers, or a key needed); Exa and Linkup (their terms bar publishing what they find); Brave and Mojeek (need a payment card). Tavily is the first choice if web search is ever needed more: 1,000 searches a month, no card, and it stops at the limit. Ask them first whether a public site counts as "internal business purposes".
