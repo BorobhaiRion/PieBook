@@ -12,8 +12,8 @@ const TEXT: Record<Mode, { title: string; button: string }> = {
   reset: { title: "Reset your password", button: "Send reset link" },
 };
 
-export default function LoginForm({ next }: { next: string }) {
-  const [mode, setMode] = useState<Mode>("signin");
+export default function LoginForm({ next, start }: { next: string; start: "signin" | "signup" }) {
+  const [mode, setMode] = useState<Mode>(start);
   const forms = {
     signin: useActionState<AuthState, FormData>(signIn, {}),
     signup: useActionState<AuthState, FormData>(signUp, {}),
@@ -28,7 +28,7 @@ export default function LoginForm({ next }: { next: string }) {
     <div className="mx-auto max-w-sm">
       <h1 className="mb-2 text-4xl font-bold">{TEXT[mode].title}</h1>
       <p className="mb-6 text-sm text-muted">
-        {mode === "signup" && "Vote on stories, and apply to become a reporter."}
+        {mode === "signup" && "Vote on stories, and apply to write news or columns."}
         {mode === "signin" && "Welcome back."}
         {mode === "reset" && "We will email you a link to choose a new one."}
       </p>

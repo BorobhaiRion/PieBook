@@ -12,7 +12,7 @@ const SECTIONS: [string, string[]][] = [
     "Stories come from verified human reporters and from an AI reporter. Choose the name on a story to see who wrote it and everything else they have published. The AI's page always says that it is software. An admin reviews every person who applies to report.",
   ]],
   ["What must be true before a story appears", [
-    "Every story links to its source. Software looks for each reported number in that source, and does the same for numbers in the headline and summary.",
+    "Every story links to its source. Software looks for each reported number in that source, and does the same for numbers in the headline and summary. Figures by human reporters are also read by an AI, which tells the moderator what looks wrong. It never decides.",
     "Then a moderator reads it. Nothing appears on PieBook until a person has approved it, including stories by the AI. If something is wrong, the moderator sends it back with feedback, and the reporter fixes it and submits it again.",
     "Official statistics from Eurostat, the European Central Bank, the US Geological Survey, Our World in Data, the World Bank, UNHCR, the US Treasury and other open data services are read directly from the publisher.",
   ]],
@@ -26,7 +26,7 @@ const SECTIONS: [string, string[]][] = [
     "A story stays in the news for a week after it is approved. The three with the most upvotes can stay for up to 9 days, as long as they keep their place. After that it moves to the archive, where you can still read it but no longer vote on it. Its numbers are not updated there.",
   ]],
   ["What columns are", [
-    "Columns are longer pieces by writers we have invited. Each one is built around a figure with a named source, and a moderator reads it before it appears. The views in a column are its writer's own.",
+    "Columns are longer pieces by writers we have invited. Some are built around a figure with a named source, and others are plain text. They are not checked by an AI. A moderator or an admin reads each one before it appears. The views in a column are its writer's own.",
   ]],
   ["What we know about visitors", [
     "We count how often each page is opened, and roughly where visits come from, such as a search engine or a social network. We also count how many devices visit in a month. Your browser remembers that it was counted, and tells us once when you first come and once more if you return on another day. We keep only totals. Counting uses no cookies, and we store nothing that could identify you.",

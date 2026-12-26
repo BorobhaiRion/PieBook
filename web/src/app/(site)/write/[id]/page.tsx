@@ -11,7 +11,7 @@ import WriteForm from "../WriteForm";
 
 export const metadata: Metadata = { title: "Fix your column" };
 
-type Mine = { title: string; body: string; url: string; feedback: string | null } & Pick<Figure, "kind" | "chart_spec" | "data">;
+type Mine = { title: string; body: string; url: string | null; feedback: string | null } & (Pick<Figure, "kind" | "chart_spec" | "data"> | { kind: null });
 
 export default function FixColumnPage({ params }: PageProps<"/write/[id]">) {
   if (!supabaseConfigured) return <NotConfigured what="Columns" />;
@@ -38,7 +38,7 @@ async function Fix({ params }: Pick<PageProps<"/write/[id]">, "params">) {
         <h2 className="text-lg font-bold">What the moderator asked for</h2>
         <p className="mt-1 max-w-prose whitespace-pre-wrap">{feedback}</p>
       </div>
-      <WriteForm columnId={id} draft={{ title, body, url, ...toForm(figure) }} />
+      <WriteForm columnId={id} draft={{ title, body, url: url ?? "", ...(figure.kind ? { type: "figure" as const, ...toForm(figure) } : { type: "text" as const, rows: "", x_title: "", y_title: "", chart: "auto" as const }) }} />
     </>
   );
 }

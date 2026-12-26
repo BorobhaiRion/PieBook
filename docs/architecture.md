@@ -43,7 +43,7 @@
 2. **Same link?** Refused. Tracking codes, `www.` and trailing slashes are ignored when comparing.
 3. **Automatic check**, to help the moderator. It never publishes by itself.
    - Every number in the figure, headline and summary must appear in the source text. Headline and summary numbers may also come from the figure.
-   - The AI model, if there is one, compares the story with the source.
+   - The AI model, if there is one, compares the story with the source. Every figure a person submits goes to it, also when the page can't be read: then it gets the passage the reporter pasted, or only judges whether the story agrees with itself. The check passes only when the numbers and the AI agree against the page itself (`verdict.ts`).
    - A similar title from the last 14 days is pointed out. It may be a different story: "UK inflation rises to 3.2%" and "US inflation rises to 3.2%" look alike.
    - Official figures skip all three, because the numbers come straight from the publisher.
 4. **Moderator.** At `/moderate` they see the story, figure, source text and check result. They see one at a time, the oldest first, and can skip. They approve it, reject it, or send it back. The last two need feedback, and common reasons are ready to pick (`ReviewForm.tsx`).
@@ -76,6 +76,7 @@ Longer pieces by writers an admin invites at `/admin/people`. They follow the sa
 - **One a week for each writer**, enforced by the database.
 - **They don't end** after a week.
 - **Plain text only.** `##` makes a subheading and a hyphen a list. HTML and links appear as typed, so a column can't hide where a link goes.
+- **With a figure or in plain text** (`0019_text_columns.sql`). The database takes a whole figure with its source, or none. A plain one gets a share card with its words.
 - **No AI.** The automatic check only looks for the figure's numbers in the source, which costs nothing.
 - Stopping a writer keeps the columns they have published.
 

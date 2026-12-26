@@ -77,10 +77,10 @@ They work in a fork and never get write access, so they can't merge anything. [C
 When a push brings a new file in `supabase/migrations`, run it once in Supabase → SQL Editor. Copy just that file, for example:
 
 ```powershell
-Get-Content supabase/migrations/0018_ask_permission.sql -Raw -Encoding UTF8 | Set-Clipboard
+Get-Content supabase/migrations/0019_text_columns.sql -Raw -Encoding UTF8 | Set-Clipboard
 ```
 
-`0011` to `0018` can each be run before or after the push that brings them. Until one has run, its parts stay empty and everything else works. Run them in order.
+`0011` to `0019` can each be run before or after the push that brings them. Until one has run, its parts stay empty and everything else works. Run them in order.
 
 ## Finding readers
 

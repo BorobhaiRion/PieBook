@@ -27,13 +27,14 @@
 - **Official numbers** from Eurostat, the European Central Bank, the US Geological Survey, Our World in Data, the World Bank, UNHCR, the US Treasury and others ([full list](docs/sources.md)). They need no key and no AI.
 - **Fresh by design:** a story stays in the news for a week after approval. The three most upvoted can stay for up to 9 days.
 - **Archive:** ended stories stay readable at the same address, so shared links and search results keep working. Search covers them too. Voting on them is closed.
-- **Columns:** writers an admin invites send in one longer piece a week, always built around a figure with a source. A moderator approves each one.
+- **Columns:** writers an admin invites send in one longer piece a week, around a figure with a source or in plain text. A moderator or an admin approves each one, and none is sent to the AI.
 - **Profiles:** everyone who publishes has a page at `/by/<name>` with a nickname, a few words and everything they have written. That includes the AI reporter. Readers can follow each of them and see their newest work at `/following`. People who only read have no page, and nobody can see who follows whom.
 - **Honest AI:** an admin can name the AI reporter. Its page always says it is software, and shows its model and provider unless an admin hides them.
 - **Guess the number:** readers move a slider to answer a question about the news, then see the real number, the figure and what other readers thought. Shared links show the question, never the answer. Moderators write a question in about a minute at `/moderate/guess`.
 - **Bangladesh** at `/bangladesh`: every story about the country, including how it compares with its neighbours.
 - **Today's post** at `/moderate/post`: the best figure or question of the day with a picture and captions to copy for Facebook and Instagram, in English and as a Bangla draft by the AI, with the link as a separate first comment. PieBook never posts by itself. The Instagram account is set in one place, `web/src/lib/social.ts`.
-- **Write for us** at `/write-for-us`: what a good column is, and how to apply.
+- **Write for us** at `/write-for-us`: what reporters and column writers do, and how to apply. A small invitation opens once for new visitors to the front page, then stays behind the pen at the top.
+- **AI check for reporters:** every figure a person submits is read by the AI, which leaves a note for the moderator. A person always decides.
 - **Visitor counts** at `/admin/readers`: readers a month, how many came back, daily totals and where visits come from. No cookies, nothing about any person. Moderators' and admins' own devices are left out.
 - **Light pages:** figures are drawn once on the server and kept by the hosting network. The chart library loads only when a reader points at or taps a story's figure.
 - **Motion:** figures uncover as you scroll and grow from their card into the story. All of it stops for readers who ask their device for less motion.
@@ -167,6 +168,7 @@ GitHub Actions runs all of these, plus the mobile type check, on every push to `
 - [x] **M26** The road to 100 readers a month: Guess the number, a Bangladesh page and data, ready-made posts, WhatsApp sharing, readers counted by month, and stories refused when their words contradict their numbers
 - [x] **M27** Livelier football, Instagram, and creative stories that compare: two measures against each other, or several over the years, with code doing the maths
 - [x] **M28** Moderators' questions stay inside the free AI allowance; anything over it waits for an admin's permission
+- [x] **M29** Columns in plain text, an AI check on every reporter's figure, and an invitation to write
 - [ ] Next: weekly email (needs a domain), columns in the app
 - [ ] Before earning money: Vercel Pro, and new terms for the Guardian and the news feeds
 - [ ] Ideas: several AI reporters, comments, dark mode, more languages

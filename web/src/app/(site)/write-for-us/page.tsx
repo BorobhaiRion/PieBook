@@ -4,24 +4,28 @@ import { PageTitle } from "@/components/StoryList";
 
 export const metadata: Metadata = {
   title: "Write for PieBook",
-  description: "Write a short column around one number that surprised you. You choose the subject, we check the figure.",
+  description: "Become a news reporter or a column writer. Create a free account, apply, and start once an admin approves you.",
   alternates: { canonical: "/write-for-us" },
 };
 
 const PARTS: [string, string[]][] = [
-  ["What we look for", [
-    "One number that surprised you, one figure that shows it, and about 400 words on why it matters. Subjects from Bangladesh are especially welcome.",
+  ["News reporter", [
+    "You turn numbers from a good source into one clear figure, with a headline and a short summary. An AI checks each figure against its source. Then a moderator or an admin decides.",
+  ]],
+  ["Column writer", [
+    "You write one longer piece a week in your own words. It can be built around a figure, or be plain text, like a story. Columns are not sent to the AI. A moderator or an admin reads each one.",
+    "About 400 words is a good length. Subjects from Bangladesh are especially welcome.",
     "You don't need to be a journalist. Students, researchers, teachers and people who know their field well write good columns.",
   ]],
   ["What makes a good column", [
-    "Start with the number. Say where it comes from, and link to the page where you found it. Then tell readers what they would not guess by themselves: what is behind it, who it affects, or what it was ten years ago.",
+    "Start with what surprised you. If you use a figure, say where its numbers come from and link to the page where you found them. Then tell readers what they would not guess by themselves: what is behind it, who it affects, or what it was ten years ago.",
     "Write it yourself, in your own words. Copied text is refused.",
   ]],
   ["How it is checked", [
-    "A moderator reads every column and compares the figure with its source. If something is unclear, you get it back with notes and can send it in again. Nothing appears without approval.",
+    "A moderator or an admin reads everything and compares figures with their source. If something is unclear, you get it back with notes and can send it in again. Nothing appears without approval.",
   ]],
   ["What you get", [
-    "Your name on the column, and a page of your own that readers can follow. Every column has a picture to share. The views in it stay yours.",
+    "Your name on your work, and a page of your own that readers can follow. Everything you publish has a picture to share. The views in a column stay yours.",
     "PieBook doesn't pay writers. It earns nothing at the moment.",
   ]],
 ];
@@ -38,7 +42,7 @@ export default function WriteForUsPage() {
       ))}
       <section className="border-t-2 border-ink pt-5">
         <h2 className="mb-2 text-2xl font-bold">How to start</h2>
-        <p className="prose-news mb-6">Create an account, then send an application from your profile. Tell us the number you want to write about, and that you would like to write columns. If it fits, an admin invites you.</p>
+        <p className="prose-news mb-6">Create a free account. In your account, choose news figures, columns or both, and send your application. An admin reads it, and you can start once you are approved.</p>
         <div className="flex flex-wrap gap-3">
           <Link href="/account#apply" className="btn">Apply to write</Link>
           <Link href="/columns" className="btn-quiet">Read the columns</Link>

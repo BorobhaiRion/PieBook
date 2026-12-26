@@ -57,7 +57,7 @@ export type WriterPage = Writer & {
   models: { model: string | null; provider: string | null }[];
 };
 
-/** A longer piece by an invited writer. Always built around one figure. */
+/** A longer piece by an invited writer: around one figure, or in plain text. */
 export type Column = {
   id: number;
   title: string;
@@ -65,10 +65,12 @@ export type Column = {
   intro: string;
   /** Left out in lists. */
   body: string | null;
-  source_url: string;
+  /** Always there with a figure. */
+  source_url: string | null;
   published_at: string;
   /** Goes up with each correction. Missing until 0014 has run. */
   revision?: number;
-  figure: Figure;
+  /** Null for a column in plain text. */
+  figure: Figure | null;
   writer: Writer;
 };

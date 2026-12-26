@@ -4,7 +4,7 @@ import FigureBlock from "./FigureBlock";
 import ShareButton from "./ShareButton";
 import StoryLink from "./StoryLink";
 import { followWriter } from "@/app/(site)/by/actions";
-import { asStory } from "@/lib/columns";
+import { asStory, introOf } from "@/lib/columns";
 import { newsTime } from "@/lib/dates";
 import { pictureVersion } from "@/lib/figure-image";
 import type { Column } from "@/lib/types";
@@ -43,12 +43,12 @@ export function ColumnPost({ column: c, reader, first }: { column: Column; reade
         <h2 className="font-sans text-xl leading-snug font-bold sm:text-[1.375rem]">
           <StoryLink href={`/columns/${c.id}`} id={`c${c.id}`} title={c.title} className="card-link decoration-1 underline-offset-4" />
         </h2>
-        <p className="mt-2 leading-relaxed text-neutral-800">{c.intro.trimEnd()}{c.intro.length >= 260 && "…"} <span aria-hidden className="font-semibold text-columns">Read more</span></p>
+        <p className={c.figure ? "mt-2 leading-relaxed text-neutral-800" : "mt-3 font-serif text-lg leading-relaxed text-neutral-800 sm:text-xl sm:leading-relaxed"}>{introOf(c)} <span aria-hidden className="font-semibold text-columns">Read more</span></p>
       </div>
-      <div className="mx-4 mt-4 rounded-xl border border-neutral-200 p-3 sm:mx-5 sm:p-4"><FigureBlock story={asStory(c)} id={`c${c.id}`} frame="wide" first={first} /></div>
+      {c.figure && <div className="mx-4 mt-4 rounded-xl border border-neutral-200 p-3 sm:mx-5 sm:p-4"><FigureBlock story={asStory(c)} id={`c${c.id}`} frame="wide" first={first} /></div>}
       <footer className="flex items-center justify-between gap-3 px-4 py-3 text-sm sm:px-5">
         <span className="text-muted">Checked by a moderator</span>
-        <span className="relative z-10"><ShareButton id={`c${c.id}`} version={pictureVersion(c)} path={`/columns/${c.id}`} title={c.title} /></span>
+        <span className="relative z-10"><ShareButton id={`c${c.id}`} version={pictureVersion(c)} path={`/columns/${c.id}`} title={c.title} what={c.figure ? "figure" : "column"} /></span>
       </footer>
     </article>
   );

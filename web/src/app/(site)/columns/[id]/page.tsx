@@ -26,7 +26,7 @@ async function load(params: Promise<{ id: string }>) {
 
 export async function generateMetadata({ params }: PageProps<"/columns/[id]">): Promise<Metadata> {
   const c = await load(params);
-  const card = [{ url: `/card/c${c.id}/wide.png?v=${pictureVersion(c)}`, width: 1200, height: 630, alt: `Figure: ${c.title}` }];
+  const card = [{ url: `/card/c${c.id}/wide.png?v=${pictureVersion(c)}`, width: 1200, height: 630, alt: `${c.figure ? "Figure" : "Column"}: ${c.title}` }];
   return {
     title: c.title, description: c.intro, alternates: { canonical: `/columns/${c.id}` },
     openGraph: { type: "article", title: c.title, description: c.intro, publishedTime: c.published_at, authors: [c.writer.name], images: card },
@@ -49,7 +49,7 @@ async function Body({ params }: { params: Promise<{ id: string }> }) {
   const json = JSON.stringify({
     "@context": "https://schema.org", "@type": "OpinionNewsArticle", headline: c.title, description: c.intro, datePublished: c.published_at,
     mainEntityOfPage: `${SITE_URL}/columns/${c.id}`, author: { "@type": "Person", name: c.writer.name, url: `${SITE_URL}/by/${c.writer.handle}` },
-    publisher: { "@type": "Organization", name: "PieBook", url: SITE_URL }, isBasedOn: c.source_url,
+    publisher: { "@type": "Organization", name: "PieBook", url: SITE_URL }, isBasedOn: c.source_url ?? undefined,
   }).replace(/</g, "\\u003c"); // the column's text must not be able to close the script tag
 
   return (
@@ -66,9 +66,9 @@ async function Body({ params }: { params: Promise<{ id: string }> }) {
             <p className="text-muted"><time dateTime={c.published_at}>{longDate(c.published_at)}</time>, {readingTime(c.body!)} minute read</p>
             </div>
           </div>
-          <ShareButton id={`c${c.id}`} version={pictureVersion(c)} path={`/columns/${c.id}`} title={c.title} labelled />
+          <ShareButton id={`c${c.id}`} version={pictureVersion(c)} path={`/columns/${c.id}`} title={c.title} what={c.figure ? "figure" : "column"} labelled />
         </div>
-        <div className="mt-7"><FigureBlock story={story} id={`c${c.id}`} frame="full" /></div>
+        {c.figure && <div className="mt-7"><FigureBlock story={story} id={`c${c.id}`} frame="full" /></div>}
         <div className="mt-8"><ColumnText body={c.body!} /></div>
 
         <aside className="mt-10 grid gap-x-10 gap-y-6 border-t-2 border-ink pt-5 sm:grid-cols-2">
@@ -78,9 +78,9 @@ async function Body({ params }: { params: Promise<{ id: string }> }) {
             <p className="mt-2 text-sm"><Link href={`/by/${c.writer.handle}`} className="link">More by this writer</Link></p>
           </div>
           <div>
-            <h2 className="text-lg font-bold">Where the numbers come from</h2>
+            <h2 className="text-lg font-bold">{c.figure ? "Where the numbers come from" : "About this column"}</h2>
             <p className="mt-2 text-sm leading-relaxed">
-              <a href={c.source_url} target="_blank" rel="noopener noreferrer nofollow" className="link">Read the source at {story.source_name}</a>. A moderator read this column before it was published. The views are the writer&apos;s own.
+              {c.source_url && <><a href={c.source_url} target="_blank" rel="noopener noreferrer nofollow" className="link">Read the source at {story.source_name}</a>. </>}A moderator read this column before it was published. The views are the writer&apos;s own.
             </p>
           </div>
         </aside>

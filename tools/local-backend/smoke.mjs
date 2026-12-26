@@ -31,6 +31,8 @@ await be.db.query("insert into columnists (user_id) select author_id from storie
 await be.db.query(`insert into columns (author_id, title, body, source_url, kind, chart_spec, data, status, published_at)
   select s.author_id, 'A column about umbrellas', repeat('Umbrellas say a lot about a city. ', 12) || E'\n\n## Why it matters\n\n<script>alert(1)</script>', 'https://example.com/umbrellas', f.kind, f.chart_spec, f.data, 'published', now()
     from stories s join figures f on f.story_id = s.id where s.id = 1`);
+// And one in plain text, without a source.
+await be.db.query("insert into columns (author_id, title, body, status, published_at) select author_id, 'A walk without a map', repeat('Getting lost is a way to see. ', 14), 'published', now() - interval '1 hour' from stories where id = 1");
 // A question about the commute story, which must then stay off the front page.
 await be.db.query("insert into guesses (story_id, question, answer, low, high, step, unit, day) values (2, 'How long is the way to work, in minutes?', 40, 0, 100, 1, 'minutes', current_date)");
 
@@ -61,7 +63,7 @@ try {
     "/embed/1": "Figure: PieBook", "/feed.xml": "<rss", "/sitemap.xml": "/by/piebook-ai", "/robots.txt": "Disallow: /admin",
     "/weather": "MET Norway", "/weather?city=moscow": ">Moscow</h2>", "/weather?city=nowhere": "Around the world", "/api/feed": "City rainfall", "/api/feed?topic=sport": "[]", "/api/feed?topic=nope": "Unknown topic", "/api/headlines": "null",
     "/archive": "lighthouses", "/archive?topic=sport": "Nothing here yet", [`/story/${ended}`]: "From the archive", "/search?q=lighthouse": "lighthouses", [`/api/stories/${ended}`]: "lighthouses",
-    "/columns": "umbrellas", "/columns/1": "Why it matters", "/columns/999": "find that page", "/by/piebook-ai": "This is software, not a person", "/by/piebook-ai?show=columns": "umbrellas", "/columns/by/piebook-ai": "This is software", "/by/nobody": "find that page", "/following": "/login",
+    "/columns": "umbrellas", "/columns/1": "Why it matters", "/columns/2": "About this column", "/login?new=1": "Create your account", "/columns/999": "find that page", "/by/piebook-ai": "This is software, not a person", "/by/piebook-ai?show=columns": "umbrellas", "/columns/by/piebook-ai": "This is software", "/by/nobody": "find that page", "/following": "/login",
     "/write": "/login", "/write/1": "/login", "/moderate/columns": "/login", "/admin/readers": "/login", "/manifest.webmanifest": "PieBook",
     "/api/stories/2": "commute", "/api/stories/999": "not found", "/submit": "/login", "/admin": "/login", "/admin/people": "/login", "/admin/people/1": "/login", "/admin/applications": "/login", "/admin/ai": "/login", "/admin/log": "/login", "/moderate/history": "/login", "/moderate": "/login", "/moderate/prompts": "/login", "/topic/creative": "No Creative stories right now", "/submit/1": "/login", "/account": "/login", "/account/work": "/login", "/account/public": "/login", "/account/settings": "/login",
     "/guess": "How long is the way to work", "/guess/1": "How long is the way to work", "/guess/99": "find that page", "/guess/x": "find that page", "/bangladesh": "No stories about Bangladesh yet", "/write-for-us": "Apply to write",
@@ -97,6 +99,8 @@ try {
   check(!front.includes("lighthouses") && front.includes("umbrellas"), "the front page has the column but not the ended story");
   check(!(await (await fetch(`${SITE}/columns/1`)).text()).includes("<script>alert(1)"), "a column can't run code");
   check((await fetch(`${SITE}/card/c1/wide.png`)).ok, "columns have share cards");
+  check((await fetch(`${SITE}/card/c2/wide.png`)).ok && (await fetch(`${SITE}/card/c2/post.png`)).ok && (await fetch(`${SITE}/figure/c2/card-0.svg`)).status === 404, "a column in plain text has a card and no figure");
+  check(front.includes("A walk without a map") && front.includes("Create a free account.") && front.includes("/login?new=1"), "the front page invites people to write");
   check((await fetch(`${SITE}/card/999/wide.png`)).status === 404 && (await fetch(`${SITE}/card/1/huge.png`)).status === 404, "unknown cards are refused");
   await be.db.query("update stories set title = 'Changed after the build' where id = 1");
   check((await (await fetch(SITE)).text()).includes("Changed after the build"), "new content appears without a rebuild");

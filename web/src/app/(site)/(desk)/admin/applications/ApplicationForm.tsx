@@ -4,13 +4,15 @@ import { useActionState, useState } from "react";
 import ConfirmButton from "@/components/ConfirmButton";
 import { reviewApplication } from "../actions";
 
-export default function ApplicationForm({ id, name }: { id: number; name: string }) {
+export default function ApplicationForm({ id, userId, name, columns }: { id: number; userId: string; name: string; columns: boolean }) {
   const [state, action, pending] = useActionState<{ error?: string }, FormData>(reviewApplication, {});
   // Controlled, so the note isn't lost when something goes wrong.
   const [note, setNote] = useState("");
   return (
     <form action={action} className="mt-5 flex max-w-xl flex-col gap-3">
       <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="user_id" value={userId} />
+      <label className="flex min-h-10 cursor-pointer items-center gap-2.5 text-sm font-medium"><input type="checkbox" name="columns" defaultChecked={columns} className="size-4 accent-ink" />If approved, also invite them to write columns</label>
       <label className="flex flex-col gap-1 text-sm font-medium">
         Note to {name} (optional)
         <textarea name="note" rows={2} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} className="field" />

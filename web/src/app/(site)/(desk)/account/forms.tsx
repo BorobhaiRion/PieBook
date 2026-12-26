@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 import { applyAsReporter, changePassword, saveCity, savePage, updateDisplayName, type FormState } from "./actions";
 import { CITY_CHOICES } from "@/lib/forecast";
+import { WISHES, type Wish } from "@/lib/apply";
 
 
 function Status({ state }: { state: FormState }) {
@@ -93,6 +94,14 @@ export function ReporterApplicationForm() {
   if (state.message) return <Status state={state} />;
   return (
     <form action={action} className="flex flex-col gap-3">
+      <fieldset>
+        <legend className="mb-1 text-sm">What do you want to write?</legend>
+        <div className="flex flex-wrap gap-x-6">
+          {(Object.keys(WISHES) as Wish[]).map((w) => (
+            <label key={w} className="flex min-h-10 cursor-pointer items-center gap-2.5 text-sm"><input type="radio" name="wish" value={w} required className="size-4 accent-ink" />{WISHES[w]}</label>
+          ))}
+        </div>
+      </fieldset>
       <label className="flex flex-col gap-1 text-sm">
         Full legal name
         <input name="full_name" required maxLength={120} className="field" />
@@ -106,12 +115,12 @@ export function ReporterApplicationForm() {
         <input name="portfolio_url" type="url" placeholder="https://" className="field" />
       </label>
       <label className="flex flex-col gap-1 text-sm">
-        Why do you want to report on PieBook?
-        <textarea name="statement" required minLength={20} maxLength={2000} rows={4} className="field" />
+        Why do you want to write for PieBook, and about what?
+        <textarea name="statement" required minLength={20} maxLength={1900} rows={4} className="field" />
       </label>
       <Status state={state} />
       <button disabled={pending} className="btn self-start">
-        {pending ? "Sending…" : "Apply to be a reporter"}
+        {pending ? "Sending…" : "Send application"}
       </button>
     </form>
   );

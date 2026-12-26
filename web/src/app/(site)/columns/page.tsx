@@ -9,7 +9,7 @@ import { listColumns } from "@/lib/columns";
 import { createClient } from "@/lib/supabase/server";
 import { followedWriters } from "@/lib/writers";
 
-export const metadata: Metadata = { title: "Columns", description: "Longer pieces by invited writers, each built around one figure." };
+export const metadata: Metadata = { title: "Columns", description: "Longer pieces by invited writers, around a figure or in plain text." };
 
 const POSTS = 10;
 
@@ -19,7 +19,7 @@ export default function ColumnsPage({ searchParams }: PageProps<"/columns">) {
     <div className="feed-page">
       <header className="mx-auto mb-7 max-w-xl lg:max-w-4xl">
         <h1 className="font-sans text-3xl font-bold tracking-tight sm:text-4xl">Columns</h1>
-        <p className="mt-1.5 text-neutral-700">People writing in their own words, each around one figure.</p>
+        <p className="mt-1.5 text-neutral-700">People writing in their own words, with a figure or without one.</p>
       </header>
       <Suspense fallback={<Loading />}><Feed searchParams={searchParams} /></Suspense>
     </div>

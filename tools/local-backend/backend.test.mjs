@@ -427,6 +427,26 @@ test("columns: invited writers only, one a week, and a moderator approves", asyn
   assert.equal((await rpc("published_columns", { p_following: true }, users.reader.token)).body.length, 1);
   assert.equal((await rpc("published_columns", { p_following: true }, users.mod.token)).body.length, 0);
 
+  // In plain text: no figure, and a source only if there is one. Half a figure is refused, and so is a figure without a source.
+  await be.db.query("update columns set created_at = now() - interval '8 days' where id = $1", [id]);
+  const plain = (o = {}) => col({ p_title: "What I learned at the market", p_kind: null, p_spec: null, p_data: null, p_url: null, ...o });
+  for (const half of [{ p_kind: "comparison" }, { p_spec: SPEC }, { p_data: [{ a: "x", b: 5 }] }, { p_url: "javascript:alert(1)" }]) assert.equal((await rpc("submit_column", plain(half), t)).status, 400, JSON.stringify(half));
+  assert.equal((await rpc("submit_column", col({ p_url: null }), t)).status, 400, "a figure needs its source");
+  const { body: text } = await rpc("submit_column", plain(), t);
+  const readText = async () => (await rpc("published_column", { p_column: text })).body;
+  assert.equal(await readText(), null, "plain text waits for approval too");
+  const [waiting] = (await rpc("column_queue", {}, users.mod.token)).body;
+  assert.deepEqual([waiting.id, waiting.kind, waiting.source_url, waiting.source_trusted, waiting.check_note], [text, null, null, false, null]);
+  assert.equal((await rpc("review_column", { p_column: text, p_decision: "publish" }, t)).status, 403);
+  assert.equal((await rpc("review_column", { p_column: text, p_decision: "changes", p_feedback: "Please add a figure." }, users.mod.token)).status, 204);
+  assert.equal((await rpc("my_column", { p_column: text }, t)).body.kind, null);
+  assert.equal((await rpc("submit_column", { ...col(), p_column: text }, t)).body, text, "a fix can add a figure");
+  assert.equal((await rpc("review_column", { p_column: text, p_decision: "changes", p_feedback: "Better without it." }, users.mod.token)).status, 204);
+  assert.equal((await rpc("submit_column", { ...plain(), p_column: text }, t)).body, text, "or take it out");
+  assert.equal((await rpc("review_column", { p_column: text, p_decision: "publish" }, users.mod.token)).status, 204);
+  assert.deepEqual([(await readText()).figure, (await readText()).source_url], [null, null]);
+  assert.equal((await rpc("review_column", { p_column: text, p_decision: "reject", p_feedback: "End of this test." }, users.mod.token)).status, 204);
+
   assert.equal((await rpc("set_columnist", { p_user: users.rep.id, p_on: false }, users.admin.token)).status, 204);
   assert.equal((await rpc("submit_column", col(), t)).status, 403, "stopped");
   assert.ok(await read(), "but the published column stays");

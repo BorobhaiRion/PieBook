@@ -14,8 +14,8 @@ import ReviewForm from "../ReviewForm";
 
 export const metadata: Metadata = { title: "Columns to review" };
 
-type Item = Figure & {
-  title: string; body: string; source_url: string; source_trusted: boolean; author_name: string; is_own: boolean;
+type Item = (Figure | { id: number; kind: null }) & {
+  title: string; body: string; source_url: string | null; source_trusted: boolean; author_name: string; is_own: boolean;
   created_at: string; revision: number; feedback: string | null; check_note: string | null;
 };
 
@@ -49,15 +49,19 @@ async function Queue() {
               <div className="mt-4 max-h-[32rem] overflow-y-auto border-y border-rule py-4"><ColumnText body={c.body} /></div>
             </div>
             <div className="min-w-0">
-              <p className="mb-2 text-sm font-semibold">{figureMeasure(c)}{c.is_prediction && <span className="ml-3 text-forecast">Includes a forecast</span>}</p>
-              <Chart figure={c} height={260} label={c.title} />
-              <p className="mt-4 text-sm break-words"><a href={c.source_url} target="_blank" rel="noopener noreferrer nofollow" className="link">{c.source_url}</a></p>
-              <p className="mt-1 text-sm text-muted">{c.source_trusted ? "Trusted source" : "This source is not on the trusted list. Check it with extra care."}</p>
+              {c.kind ? (
+                <>
+                  <p className="mb-2 text-sm font-semibold">{figureMeasure(c)}{c.is_prediction && <span className="ml-3 text-forecast">Includes a forecast</span>}</p>
+                  <Chart figure={c} height={260} label={c.title} />
+                </>
+              ) : <p className="border-l-4 border-neutral-400 bg-wash px-4 py-3 text-sm">A column in plain text, without a figure. {c.source_url ? "Its source is below." : "It names no source, so check any facts and numbers yourself."}</p>}
+              {c.source_url && <p className="mt-4 text-sm break-words"><a href={c.source_url} target="_blank" rel="noopener noreferrer nofollow" className="link">{c.source_url}</a></p>}
+              {c.source_url && <p className="mt-1 text-sm text-muted">{c.source_trusted ? "Trusted source" : "This source is not on the trusted list. Check it with extra care."}</p>}
               {c.check_note && <p className="mt-4 border-l-4 border-neutral-400 bg-wash px-4 py-3 text-sm">{c.check_note}</p>}
-              <details className="mt-3 border-y border-rule text-sm">
+              {c.kind && <details className="mt-3 border-y border-rule text-sm">
                 <summary className="flex min-h-11 cursor-pointer items-center font-semibold">Data in this figure</summary>
                 <pre className="max-h-40 overflow-auto pb-3 text-xs">{c.data.map((d) => Object.values(d).join(", ")).join("\n")}</pre>
-              </details>
+              </details>}
             </div>
             <div className="flex flex-col gap-4 bg-wash p-4 md:col-span-2">
               {c.feedback && <p className="text-sm whitespace-pre-wrap"><span className="font-semibold">Your team asked for:</span> {c.feedback}</p>}

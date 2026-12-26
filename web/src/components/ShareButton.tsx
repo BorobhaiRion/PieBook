@@ -9,8 +9,10 @@ const FORMATS = {
 } as const;
 type Format = keyof typeof FORMATS;
 
-/** Opens a pop-up with the figure as a picture, ready to post. */
-export default function ShareButton({ id, version, path, title, labelled }: { id: string; version: string; path: string; title: string; labelled?: boolean }) {
+type What = "figure" | "column";
+
+/** Opens a pop-up with the figure, or a column in plain text, as a picture ready to post. */
+export default function ShareButton({ id, version, path, title, labelled, what = "figure" }: { id: string; version: string; path: string; title: string; labelled?: boolean; what?: What }) {
   const dialog = useRef<HTMLDialogElement>(null);
   // The card is only drawn once somebody wants it.
   const [open, setOpen] = useState(false);
@@ -30,20 +32,20 @@ export default function ShareButton({ id, version, path, title, labelled }: { id
       </button>
       <dialog
         ref={dialog}
-        aria-label="Share this figure"
+        aria-label={`Share this ${what}`}
         onClose={() => setOpen(false)}
         // A click on the backdrop lands on the dialog itself.
         onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
         className="m-auto max-h-[94dvh] w-[min(94vw,54rem)] overflow-y-auto bg-white p-0 text-ink backdrop:bg-black/60"
       >
-        {open && <SharePanel id={id} version={version} path={path} title={title} onClose={() => dialog.current?.close()} />}
+        {open && <SharePanel id={id} version={version} path={path} title={title} what={what} onClose={() => dialog.current?.close()} />}
       </dialog>
     </>
   );
 }
 
 /** `id` names the picture: a story's number, or "c" and a column's. */
-function SharePanel({ id, version, path, title, onClose }: { id: string; version: string; path: string; title: string; onClose: () => void }) {
+function SharePanel({ id, version, path, title, what, onClose }: { id: string; version: string; path: string; title: string; what: What; onClose: () => void }) {
   const [format, setFormat] = useState<Format>("post");
   const [files, setFiles] = useState<Partial<Record<Format, File>>>({});
   const [failed, setFailed] = useState(false);
@@ -85,7 +87,7 @@ function SharePanel({ id, version, path, title, onClose }: { id: string; version
   return (
     <div className="grid gap-6 p-5 sm:p-7 md:grid-cols-[1fr_17rem]">
       <div className="flex items-center justify-between md:col-span-2">
-        <h2 className="text-2xl font-bold">Share this figure</h2>
+        <h2 className="text-2xl font-bold">Share this {what}</h2>
         <button type="button" onClick={onClose} aria-label="Close" className="-m-2 flex size-11 items-center justify-center hover:bg-wash">
           <svg viewBox="0 0 24 24" aria-hidden className="size-5" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round"><path d="m5 5 14 14M19 5 5 19" /></svg>
         </button>

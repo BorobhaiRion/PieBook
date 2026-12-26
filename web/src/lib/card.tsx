@@ -1,5 +1,6 @@
 import "server-only";
 import { ImageResponse } from "next/og";
+import { introOf } from "./columns";
 import { longDate } from "./dates";
 import { drawPng, loadFonts } from "./draw";
 import { figureMeasure } from "./figure-text";
@@ -32,7 +33,7 @@ const step = (text: string, sizes: [number, number][]) => sizes.find(([length]) 
 
 export async function renderCard(story: Story, format: CardFormat): Promise<ImageResponse> {
   const { figure } = story;
-  if (!figure) throw new Error("No figure to draw");
+  if (!figure) return renderTextCard(story, format);
   const size = CARD_SIZES[format];
   const wide = format === "wide";
   const pad = wide ? 56 : 72;
@@ -93,6 +94,29 @@ export async function renderCard(story: Story, format: CardFormat): Promise<Imag
       ...size,
       fonts: fontList(files),
     },
+  );
+}
+
+/** A column in plain text: its title and opening words. */
+async function renderTextCard(story: Story, format: CardFormat): Promise<ImageResponse> {
+  const size = CARD_SIZES[format], wide = format === "wide", pad = wide ? 56 : 72, small = wide ? 23 : 31;
+  const files = await loadFonts();
+  const titleSize = wide ? step(story.title, [[55, 66], [90, 56], [140, 46], [200, 40]]) : step(story.title, [[55, 98], [90, 82], [140, 68], [200, 58]]);
+  return new ImageResponse(
+    (
+      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", background: "#eaf3f1", color: "#121212", fontFamily: "Sans", fontWeight: 500, borderTop: "14px solid #0f766e", padding: pad, paddingTop: pad - 10 }}>
+        <div style={{ display: "flex", flexDirection: "column" }}>
+          <div style={{ fontSize: small, color: "#0f766e", fontWeight: 600 }}>{story.topic}</div>
+          <div style={{ display: "block", fontFamily: "Serif", fontSize: titleSize, lineHeight: 1.12, marginTop: wide ? 14 : 22, lineClamp: wide ? 4 : 6 }}>{story.title}</div>
+          <div style={{ display: "block", fontSize: wide ? 28 : 42, lineHeight: 1.45, marginTop: wide ? 22 : 40, color: "#3f3f3f", lineClamp: wide ? 3 : 8 }}>{introOf({ intro: story.summary })}</div>
+        </div>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: "2px solid #b9d2cd", paddingTop: wide ? 20 : 32 }}>
+          <Logo size={wide ? 36 : 50} />
+          <div style={{ display: "flex", fontSize: small - 3, color: "#4a4a4a" }}>{`${new URL(SITE_URL).host}, ${longDate(story.published_at)}`}</div>
+        </div>
+      </div>
+    ),
+    { ...size, fonts: fontList(files) },
   );
 }
 

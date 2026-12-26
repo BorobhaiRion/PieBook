@@ -18,6 +18,10 @@ export async function reviewApplication(_: { error?: string }, form: FormData): 
 
   const { error } = await (await createClient()).rpc("review_reporter_application", { application_id: id, approve: decision === "approve", note });
   if (error) return { error: error.message };
+  if (decision === "approve" && form.has("columns")) {
+    const invited = await setColumnist(String(form.get("user_id")), true);
+    if (invited.error) return { error: `Approved, but the invitation to write columns failed: ${invited.error}. Invite them under People.` };
+  }
   revalidatePath("/", "layout");
   return {};
 }

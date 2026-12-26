@@ -23,5 +23,5 @@ async function Gate() {
   await requireUser("/write");
   const { data } = await (await createClient()).rpc("my_columnist");
   if (data) return <WriteForm />;
-  return <p className="text-muted">Columns are by invitation for now. You can <Link href="/columns" className="link">read them here</Link>.</p>;
+  return <p className="text-muted">Columns are by invitation for now. You can <Link href="/account#apply" className="link">apply from your account</Link>, or <Link href="/columns" className="link">read them here</Link>.</p>;
 }

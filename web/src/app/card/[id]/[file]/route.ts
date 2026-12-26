@@ -10,7 +10,8 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
   const asked = known ? id.match(/^g(\d{1,15})$/)?.[1] : undefined;
   const guess = asked ? await getGuess(Number(asked)) : null;
   const story = known && !asked ? await getDrawable(id) : null;
-  if (!story?.figure && !guess) return new Response("Card not found", { status: 404 });
+  // A column in plain text gets a card with its words. A story always has a figure.
+  if (!story?.figure && !(story && id.startsWith("c")) && !guess) return new Response("Card not found", { status: 404 });
 
   const card = guess ? renderQuestionCard(guess, format as CardFormat) : renderCard(story!, format as CardFormat);
   const image = await (await card).arrayBuffer();

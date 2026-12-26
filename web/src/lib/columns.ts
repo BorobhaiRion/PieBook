@@ -46,7 +46,10 @@ export async function columnAddresses(): Promise<{ id: number; published_at: str
 
 /** The parts a column shares with a story, so figures and share cards treat both alike. */
 export const asStory = (c: Column): Story => ({
-  id: c.id, title: c.title, summary: c.intro, source_url: c.source_url, source_name: siteName(c.source_url),
+  id: c.id, title: c.title, summary: c.intro, source_url: c.source_url ?? "", source_name: c.source_url ? siteName(c.source_url) : "",
   author_name: c.writer.name, author_handle: c.writer.handle, published_at: c.published_at, revision: c.revision, score: 0, topic: `Column by ${c.writer.name}`,
   by_ai: false, checked_by: "editor", prompt: null, sources: [], figure: c.figure, live: true,
 });
+
+/** The opening words. The database cuts them at 260 letters, so the last word may be half and is left out. */
+export const introOf = ({ intro }: Pick<Column, "intro">) => (intro.length < 260 ? intro : `${intro.replace(/[\s.,;:]+\S*$/, "")}…`);

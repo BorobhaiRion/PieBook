@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { NotConfigured } from "@/components/NotConfigured";
 import { requireAdmin } from "@/lib/auth";
+import { wantsColumns } from "@/lib/apply";
 import { longDate } from "@/lib/dates";
 import { supabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
@@ -21,7 +22,7 @@ export default function ApplicationsPage() {
   return (
     <>
       <h1 className="mb-2 text-4xl font-bold">Applications</h1>
-      <p className="mb-8 max-w-prose text-muted">People who want to report for PieBook. Once approved, they can submit stories, and a moderator still checks each one.</p>
+      <p className="mb-8 max-w-prose text-muted">People who want to write for PieBook. Once approved, they can submit stories, and columns too if you invite them. A moderator still approves each one.</p>
       <Suspense fallback={<p role="status" className="text-muted">Loading…</p>}><Applications /></Suspense>
     </>
   );
@@ -49,7 +50,7 @@ async function Applications() {
           </p>
           <p className="mt-4 max-w-prose leading-relaxed break-words whitespace-pre-wrap">{a.statement}</p>
           {a.portfolio_url && <p className="mt-3 text-sm"><a href={a.portfolio_url} target="_blank" rel="noopener noreferrer nofollow" className="link break-all">{a.portfolio_url}</a></p>}
-          <ApplicationForm id={a.id} name={a.full_name} />
+          <ApplicationForm id={a.id} userId={a.user_id} name={a.full_name} columns={wantsColumns(a.statement)} />
         </article>
       ))}
 

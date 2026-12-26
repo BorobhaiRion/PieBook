@@ -21,7 +21,7 @@ async function Form({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { next, error } = await searchParams;
+  const { next, error, new: isNew } = await searchParams;
   return (
     <>
       {error && (
@@ -29,7 +29,7 @@ async function Form({
           That link was invalid or expired. Please sign in again.
         </p>
       )}
-      <LoginForm next={safeNext(next)} />
+      <LoginForm next={safeNext(next)} start={isNew ? "signup" : "signin"} />
     </>
   );
 }

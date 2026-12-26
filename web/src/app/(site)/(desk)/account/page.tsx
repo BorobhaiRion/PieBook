@@ -39,7 +39,7 @@ async function Overview() {
   const todo: Todo[] = [
     ...toFix.slice(0, FIXES_SHOWN).map((w) => ({ key: `${w.kind}${w.id}`, text: w.title, note: w.feedback && `Moderator: ${w.feedback}`, href: fixLink(w), action: "Fix it" })),
     ...(toFix.length > FIXES_SHOWN ? [{ key: "more", text: `${toFix.length - FIXES_SHOWN} more of yours need changes`, href: "/account/work", action: "See them" }] : []),
-    ...(waiting.applications ? [{ key: "people", text: `${waiting.applications === 1 ? "1 person wants" : `${waiting.applications} people want`} to become a reporter`, href: "/admin/applications", action: "Review" }] : []),
+    ...(waiting.applications ? [{ key: "people", text: `${waiting.applications === 1 ? "1 person wants" : `${waiting.applications} people want`} to write for PieBook`, href: "/admin/applications", action: "Review" }] : []),
     ...(waiting.review ? [{ key: "stories", text: `${waiting.review > 99 ? "Over 99 stories are" : waiting.review === 1 ? "1 story is" : `${waiting.review} stories are`} waiting for a decision`, href: "/moderate", action: "Review" }] : []),
     ...(waiting.columns ? [{ key: "columns", text: `${waiting.columns === 1 ? "1 column is" : `${waiting.columns} columns are`} waiting for a decision`, href: "/moderate/columns", action: "Review" }] : []),
   ];
@@ -121,9 +121,9 @@ async function BecomeReporter({ user }: { user: CurrentUser }) {
 
   return (
     <section id="apply" className="panel">
-      <h2 className="mb-1 text-2xl font-bold">Become a reporter</h2>
+      <h2 className="mb-1 text-2xl font-bold">Write for PieBook</h2>
       <p className="mb-5 max-w-prose text-sm text-muted">
-        Verified reporters submit figures, and a moderator approves each one. An admin checks every application.
+        Reporters send in news figures. Column writers send in one longer piece a week, with a figure or in plain text. An admin reads every application, and a moderator or an admin approves everything before it appears. <Link href="/write-for-us" className="link">How it works</Link>
       </p>
       {latest?.status === "pending" ? (
         <p className="max-w-xl border-l-4 border-amber-500 bg-amber-50 px-4 py-3 text-sm text-amber-950">

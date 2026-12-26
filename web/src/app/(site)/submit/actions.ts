@@ -59,7 +59,7 @@ export async function submitStory(_: SubmitState, form: FormData): Promise<Submi
   });
   if (error) return { error: error.message };
 
-  const verdict = await verifyStory({ url, title, summary }, figure);
+  const verdict = await verifyStory({ url, title, summary, excerpt: text("excerpt").slice(0, 8000) }, figure);
   const admin = createAdminClient();
   if (admin) {
     await admin.rpc("record_verification", {

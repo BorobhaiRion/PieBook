@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth";
+import { isWish, withWish } from "@/lib/apply";
 import { cityOf } from "@/lib/forecast";
 
 export type FormState = { error?: string; message?: string };
@@ -55,10 +56,11 @@ export async function applyAsReporter(_: FormState, form: FormData): Promise<For
   const full_name = text(form, "full_name");
   const organization = text(form, "organization") || null;
   const portfolio_url = text(form, "portfolio_url") || null;
-  const statement = text(form, "statement");
+  const wish = text(form, "wish"), why = text(form, "statement");
 
   if (full_name.length < 2) return { error: "Enter your full name." };
-  if (statement.length < 20) return { error: "Tell us a bit more (at least 20 characters)." };
+  if (!isWish(wish)) return { error: "Choose what you want to write." };
+  if (why.length < 20) return { error: "Tell us a bit more (at least 20 characters)." };
   if (portfolio_url && !/^https?:\/\//i.test(portfolio_url)) {
     return { error: "Portfolio link must start with http:// or https://" };
   }
@@ -69,7 +71,7 @@ export async function applyAsReporter(_: FormState, form: FormData): Promise<For
     full_name,
     organization,
     portfolio_url,
-    statement,
+    statement: withWish(wish, why),
   });
   if (error) {
     return {

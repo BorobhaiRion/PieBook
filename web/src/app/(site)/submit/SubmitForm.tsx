@@ -31,8 +31,8 @@ export default function SubmitForm({ storyId, draft = EMPTY }: { storyId?: numbe
     return (
       <div className="panel max-w-xl">
         <h2 className="text-2xl font-bold">Sent to the moderators</h2>
-        <p className="mt-2 text-muted">Your story goes live when a moderator approves it. If something needs fixing, you will see their feedback in your account.</p>
-        <p className="mt-2 text-sm text-muted">Automatic check: {state.result.reasons}</p>
+        <p className="mt-2 text-muted">The AI has checked your figure. Your story goes live when a moderator or an admin approves it. If something needs fixing, you will see their feedback in your account.</p>
+        <p className="mt-2 text-sm text-muted">What the check found: {state.result.reasons}</p>
         <div className="mt-5 flex gap-3">
           <Link href="/account/work" className="btn">Your stories</Link>
           {storyId
@@ -70,7 +70,7 @@ export default function SubmitForm({ storyId, draft = EMPTY }: { storyId?: numbe
         <label className="flex flex-col gap-1 text-sm font-medium">
           Passage with the numbers (optional)
           <textarea {...bind("excerpt")} maxLength={8000} rows={3} />
-          <span className="text-xs font-normal text-muted">Only moderators see this. It helps when the page can&apos;t be read automatically.</span>
+          <span className="text-xs font-normal text-muted">Only moderators and the AI check see this. It helps when the page can&apos;t be read automatically.</span>
         </label>
       </div>
 
@@ -82,7 +82,7 @@ export default function SubmitForm({ storyId, draft = EMPTY }: { storyId?: numbe
           disabled={pending || !ready}
           className="btn self-start"
         >
-          {pending ? "Checking the source…" : storyId ? "Resubmit story" : "Submit story"}
+          {pending ? "Checking your figure…" : storyId ? "Resubmit story" : "Submit story"}
         </button>
       </div>
     </form>
