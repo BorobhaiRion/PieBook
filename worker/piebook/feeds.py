@@ -176,6 +176,11 @@ def fetch_global_voices() -> list[dict]:
     return parse_feed("Global Voices", request("https://globalvoices.org/feed/"), 15, datetime.now(timezone.utc), full_text=True)
 
 
+# The Guardian's sections and ours. World news is sorted by its headline.
+GUARDIAN_SECTIONS = {"world": "", "business": "Economy", "environment": "Climate & disasters", "global-development": "Society", "science": "Science & tech", "technology": "Science & tech",
+                     "politics": "Politics", "society": "", "education": "Society", "sport": "Sport", "football": "Sport"}
+
+
 def fetch_guardian(hours: int = 36) -> list[dict]:
     """Full article text for analysis. Free key: https://open-platform.theguardian.com/access/"""
     key = os.environ.get("GUARDIAN_API_KEY")
@@ -183,7 +188,7 @@ def fetch_guardian(hours: int = 36) -> list[dict]:
         return []
     since = datetime.now(timezone.utc) - timedelta(hours=hours)
     res = request_json("https://content.guardianapis.com/search?" + urlencode({
-        "section": "world|business|environment|global-development|science|technology",
+        "section": "|".join(GUARDIAN_SECTIONS),
         "from-date": since.strftime("%Y-%m-%dT%H:%M:%SZ"), "order-by": "relevance",
         "q": "percent OR million OR billion OR statistics OR figures",
         "show-fields": "bodyText", "page-size": 50, "api-key": key,
@@ -191,5 +196,6 @@ def fetch_guardian(hours: int = 36) -> list[dict]:
     return [{
         "outlet": "The Guardian", "title": r["webTitle"], "url": r["webUrl"],
         "published_at": r["webPublicationDate"],
+        **({"topic": GUARDIAN_SECTIONS[r["sectionId"]]} if GUARDIAN_SECTIONS.get(r.get("sectionId")) else {}),
         "text": f"{r['webTitle']}. {r.get('fields', {}).get('bodyText', '')}"[:12_000],
     } for r in res["response"]["results"]]

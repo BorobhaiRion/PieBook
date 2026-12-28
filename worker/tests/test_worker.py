@@ -499,6 +499,17 @@ class Trending(unittest.TestCase):
         item, = feeds.parse_feed("Our World in Data", raw, 5, datetime(2026, 12, 28, tzinfo=timezone.utc), full_text=True)
         self.assertEqual((item["url"], item["text"]), ("https://ourworldindata.org/x", "Poverty fell again. It fell from 40% to 9%."))
 
+    def test_guardian_articles_come_whole_and_in_their_section(self):
+        found = {"response": {"results": [{"webTitle": t, "webUrl": f"https://www.theguardian.com/{s}/x", "sectionId": s, "webPublicationDate": "2026-12-28T00:00:00Z", "fields": {"bodyText": "Goals: 3, 5, 8 and 13."}}
+                                          for t, s in (("A long season", "football"), ("Storm hits Peru", "world"))]}}
+        with mock.patch.dict("os.environ", {"GUARDIAN_API_KEY": "k"}), mock.patch.object(feeds, "request_json", return_value=found) as asked:
+            football, world = feeds.fetch_guardian()
+        self.assertEqual((football["topic"], football["text"]), ("Sport", "A long season. Goals: 3, 5, 8 and 13."))
+        self.assertNotIn("topic", world)
+        self.assertIn("football", asked.call_args[0][0])
+        with mock.patch.dict("os.environ", {"GUARDIAN_API_KEY": ""}):
+            self.assertEqual(feeds.fetch_guardian(), [])
+
     def test_two_numbers_are_not_a_figure(self):
         thin = {**ANSWER, "chart": "bar", "title": "Exports reach 40 in the north", "rows": [{"x": "North", "y": 40}, {"x": "South", "y": 52.5}]}
         ai = mock.Mock(ask_json=lambda *a, **k: thin)
