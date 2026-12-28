@@ -5,12 +5,15 @@
  */
 import { isPair } from "./chart-theme.ts";
 import { figureMeasure, writtenLabel } from "./figure-text.ts";
+import { drawSpecial, type Land } from "./figure-special.ts";
+import { namedRow } from "./named-row.ts";
 import { textWidth } from "./text-width.ts";
 import type { Figure } from "./types";
 
 export const STRONG = "#257de0";
 /** The other rows, when one is picked out. Each still has its name and value printed in dark type. */
 export const SOFT = "#9dc3ee";
+export { namedRow };
 const INK = "#191919", MUTED = "#666666", BASE = "#b8b8b8";
 const SIZE = 13;
 const MOST_BARS = 15, MOST_COLUMNS = 12;
@@ -19,21 +22,6 @@ type Channel = Record<string, unknown> & { field?: string; type?: string; axis?:
 type Mark = Record<string, unknown> & { type?: string };
 type Spec = { mark?: Mark; encoding?: Record<string, Channel>; layer?: { mark: Mark; encoding?: Record<string, unknown> }[] };
 type Row = { x: string; y: number };
-
-/** The row the headline is about: the one it names first. Null when it names none, or when there is nothing to pick from. */
-export function namedRow(title: string, labels: string[]): string | null {
-  const names = [...new Set(labels)];
-  if (!title || names.length < 3) return null;
-  let first: { label: string; at: number } | null = null;
-  for (const label of names) {
-    // "Human beings (homicide)" is named by "human beings", and "Snakes" by "snake".
-    const name = label.replace(/\s*\(.*\)\s*$/, "").replace(/s$/i, "").trim();
-    if (name.length < 2) continue;
-    const at = title.search(new RegExp(`(?<![\\p{L}\\p{N}])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(e?s)?(?![\\p{L}\\p{N}])`, "iu"));
-    if (at >= 0 && (!first || at < first.at || (at === first.at && label.length > first.label.length))) first = { label, at };
-  }
-  return first?.label ?? null;
-}
 
 /** One number of decimals for the whole figure, so the values line up. */
 function numberFormat(values: number[]) {
@@ -83,7 +71,9 @@ function pair(rows: Row[], figure: Pick<Figure, "data" | "chart_spec">, height: 
   };
 }
 
-export function withLook(input: Record<string, unknown>, figure: Pick<Figure, "data" | "chart_spec">, { width = 600, title = "", height = 200 }: { width?: number; title?: string; height?: number } = {}): Record<string, unknown> {
+export function withLook(input: Record<string, unknown>, figure: Pick<Figure, "data" | "chart_spec">, { width = 600, title = "", height = 200, world }: { width?: number; title?: string; height?: number; world?: Land[] } = {}): Record<string, unknown> {
+  const special = drawSpecial(figure, { width, height, title, world });
+  if (special) return special;
   const spec = input as Spec;
   const { x, y, color, xOffset, yOffset } = spec.encoding ?? {};
   const rows = figure.data as Row[];

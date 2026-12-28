@@ -5,13 +5,14 @@ Checked in December 2026 and left out: WHO (no commercial use, no changes) and t
 """
 import csv
 import io
+from collections import Counter
 from datetime import date, timedelta
 from typing import Callable, NamedTuple
 
 from . import opendata, sport, worldbank
 from .figure import build_figure
 from .http import request, request_json
-from .stats import check_fresh, heat_story, parts_story, race_story, ranking_story, same_month_story, seasons_story, spoken, the, trend_story
+from .stats import MONTHS, check_fresh, heat_story, parts_story, race_story, ranking_story, same_month_story, seasons_story, spoken, the, trend_story
 
 # ----------------------------------------------------------------- Eurostat
 # Reuse allowed, commercial too, with credit: https://ec.europa.eu/eurostat/help/copyright-notice
@@ -150,7 +151,7 @@ def eu_ai_use():
     return {"topic": "Science & tech", "url": _eurostat_link(dataset, "bar", now), "excerpt": f"Eurostat dataset isoc_eb_ai, companies with 10 or more workers, {before} and {now}.",
             "title": f"{order[0]} leads the EU's ten largest countries in company use of AI, at {rows[1]['y']}%",
             "summary": f"In {order[0]}, {rows[1]['y']}% of companies with 10 or more workers used AI in {now}, up from {rows[0]['y']}% in {before}, according to Eurostat. {order[-1]} had the lowest share, at {rows[-1]['y']}%.",
-            "figure": build_figure("dumbbell", rows, "Country", "Companies using AI (%)")}
+            "figure": build_figure("slope", rows, "Country", "Companies using AI (%)")}
 
 
 def eu_sport_jobs():
@@ -248,10 +249,46 @@ def warmest_month():
     chart = "average-monthly-surface-temperature"
     _, rows, credit = _owid_table(chart)
     points = sorted((r[2], float(r[3])) for r in rows if r[1] == "OWID_WRL" and r[3])
-    story = same_month_story(points, what="worldwide", most="warmest", axis="Average temperature (°C)", digits=2, unit="°C", source="Copernicus", topic="Climate & disasters",
+    story = same_month_story(points, what="worldwide", most="warmest", axis="Average temperature (°C)", digits=2, unit="°C", source="Copernicus", topic="Climate & disasters", chart="stripes",
                              url=f"{OWID}/{chart}?tab=chart&country=~OWID_WRL&time={points[-1][0]}", excerpt=f"Our World in Data chart {chart}, world.")
     story["summary"] += f" {credit}"
     return story
+
+
+def warm_year():
+    """This year's months against the twenty years before."""
+    chart = "average-monthly-surface-temperature"
+    _, rows, credit = _owid_table(chart)
+    points = sorted((r[2], float(r[3])) for r in rows if r[1] == "OWID_WRL" and r[3] and r[2] >= str(date.today().year - 20))
+    last, now = points[-1]
+    check_fresh(last, date.today())
+    same = sorted((value, when[:4]) for when, value in points if when[5:] == last[5:] and when != last)
+    place = 1 + sum(value > now for value, _ in same)
+    data = [{"x": MONTHS[int(when[5:]) - 1][:3], "y": round(value, 2), "series": when[:4]} for when, value in points]
+    data.sort(key=lambda r: ([m[:3] for m in MONTHS].index(r["x"]), r["series"]))
+    return {"topic": "Climate & disasters", "url": f"{OWID}/{chart}?tab=chart&country=~OWID_WRL&time={points[0][0]}..{last}", "excerpt": f"Our World in Data chart {chart}, world, since {points[0][0][:4]}.",
+            "title": f"The world averaged {now:.2f}°C in {spoken(last)}, {'the warmest' if place == 1 else f'number {place} of the warmest'} for that month since {points[0][0][:4]}",
+            "summary": f"The {'record before' if place == 1 else 'record'} was {same[-1][0]:.2f}°C, in {same[-1][1]}. The figure sets this year's months against every year since {points[0][0][:4]}. {credit}",
+            "figure": build_figure("spotlight", data, "Month", "Average temperature (°C)")}
+
+
+def owid_atlas(chart, what, axis, unit, digits, topic, scale=1.0, look="map"):
+    """All countries in the newest year of one chart."""
+    def make():
+        data, credit = _owid(chart)
+        # Real countries have three-letter codes; totals and regions don't.
+        data = [d for d in data if len(d["code"]) == 3]
+        reported = Counter(d["year"] for d in data)
+        year = max(y for y, n in reported.items() if n >= 0.7 * max(reported.values()))
+        check_fresh(year, date.today())
+        rows = sorted(({"x": d["place"], "y": round(d["value"] / scale, digits)} for d in data if d["year"] == year), key=lambda r: -r["y"])
+        show = lambda r: f"{r['y']:,.{digits}f}{unit}"
+        home = next((f"Bangladesh was at {show(r)}. " for r in rows if r["x"] == "Bangladesh"), "")
+        return {"topic": topic, "url": f"{OWID}/{chart}?tab=map&time={year}", "excerpt": f"Our World in Data chart {chart}, {len(rows)} countries, {year}.",
+                "title": f"{the(rows[0]['x'])[0].upper()}{the(rows[0]['x'])[1:]} leads the world in {what}, at {show(rows[0])}",
+                "summary": f"{the(rows[1]['x'])[0].upper()}{the(rows[1]['x'])[1:]} followed with {show(rows[1])} and {the(rows[2]['x'])} with {show(rows[2])} in {year}. {home}The figure compares {len(rows)} countries. {credit}",
+                "figure": build_figure(look, rows, "Country", axis)}
+    return make
 
 
 def owid_trend(chart, name, axis, unit, digits, topic, scale=1.0, years=30, headline=None, column=""):
@@ -322,15 +359,15 @@ def _conflicts(t):
 
 # Within a section, the newest and liveliest figures come first.
 STORIES = [
-    # Bangladesh first: PieBook's first readers live there. Each section still gets at most one of these a day.
-    *(Official("World Bank", about[4], lambda code=code: worldbank.fetch_home(code)) for code, about in worldbank.AT_HOME.items()),
+    # Monthly numbers about Bangladesh first: PieBook's first readers live there. Each section gets at most one of these a day.
+    Official("Frankfurter", "Economy", opendata.taka_rate),
+    Official("World Food Programme", "Society", opendata.bangladesh_food),
     Official("UNHCR", "World", opendata.refugees_in_bangladesh),
     Official("Eurostat", "Economy", eu_trend(INFLATION, "EU inflation", "Inflation (% per year)")),
     Official("Eurostat", "Economy", eu_trend(("prc_hicp_minr", "unit=RCH_A&coicop18=CP01"), "EU food price inflation", "Food prices (% change in a year)", "&coicop18=CP01")),
     Official("European Central Bank", "Economy", euro_rate),
     Official("World Bank", "Economy", opendata.commodity("Crude oil, Brent", "($/bbl)", "Brent crude oil", "US dollars per barrel", " US dollars a barrel", 1)),
     Official("US Treasury", "Economy", opendata.us_debt),
-    Official("Frankfurter", "Economy", opendata.taka_rate),
     Official("World Bank", "Economy", opendata.commodity("Rice, Thai 5%", "($/mt)", "The world price of rice", "US dollars per tonne, Thai 5% broken", " US dollars a tonne", 0)),
     Official("World Bank", "Economy", opendata.commodity("Gold", "($/troy oz)", "Gold", "US dollars per troy ounce", " US dollars an ounce", 0)),
     Official("World Bank", "Economy", opendata.commodity("Coffee, Arabica", "($/kg)", "The world price of arabica coffee", "US dollars per kilogram", " US dollars a kilogram", 2)),
@@ -340,6 +377,7 @@ STORIES = [
     Official("Eurostat", "Economy", eu_trend(UNEMPLOYMENT, "EU unemployment", "Unemployment (% of labour force)")),
     Official("Our World in Data", "Climate & disasters", warmest_month),
     Official("US Geological Survey", "Climate & disasters", earthquakes),
+    Official("Our World in Data", "Climate & disasters", warm_year),
     Official("Eurostat", "Climate & disasters", eu_electricity),
     # One year is often cooler than the last while the climate warms, so never "falls to".
     Official("Our World in Data", "Climate & disasters", owid_trend(
@@ -367,9 +405,13 @@ STORIES = [
         summary=lambda t: f"{t['now']['Between countries']:.0f} of them were between countries and {t['now']['Within a country']:.0f} within one country. Others were between armed groups, or attacks on civilians.")),
     Official("Eurostat", "Health", eu_excess_deaths),
     Official("Epoch AI", "Science & tech", opendata.ai_models),
+    Official("NASA/JPL", "Science & tech", opendata.asteroids),
+    Official("NASA Exoplanet Archive", "Science & tech", opendata.exoplanets),
     Official("GitHub Innovation Graph", "Science & tech", opendata.developers),
     Official("Eurostat", "Science & tech", eu_ai_use),
-    Official("World Food Programme", "Society", opendata.bangladesh_food),
+    Official("Our World in Data", "Society", owid_atlas("coffee-bean-production", "growing coffee", "Green coffee (million tonnes)", " million tonnes", 2, "Society", 1e6)),
+    Official("Our World in Data", "Society", owid_atlas("fish-seafood-production", "fish and seafood", "Fish and seafood (million tonnes)", " million tonnes", 2, "Society", 1e6)),
+    Official("Our World in Data", "Society", owid_atlas("cocoa-bean-production", "growing cocoa", "Cocoa beans (million tonnes)", " million tonnes", 2, "Society", 1e6)),
     Official("Eurostat", "Society", eu_seasons(("tour_occ_nim", "unit=NR&c_resid=TOTAL&nace_r2=I551-I553"), "Nights spent in EU tourist accommodation", "Nights (million)", "Society", 1e6, 0, " million")),
     Official("Our World in Data", "Society", owid_trend("global-meat-production", "World meat production", "Meat (million tonnes)", " million tonnes", 0, "Society", 1e6)),
     Official("Cricsheet", "Sport", sport.cricket_match("male")),
@@ -388,6 +430,9 @@ STORIES = [
     *(Official("Wikipedia", "Sport", sport.attack_and_defence(league)) for league in sport.LEAGUES),
     Official("Eurostat", "Sport", eu_sport_jobs),
     Official("Eurostat", "Sport", eu_sport_ranking),
+    # Yearly numbers, which come out a year or two late, so they stand behind the monthly ones.
+    *(Official("World Bank", about[4], lambda code=code: worldbank.fetch_home(code)) for code, about in worldbank.AT_HOME.items()),
+    *(Official("World Bank", about[4], lambda code=code: worldbank.fetch_atlas(code)) for code, about in worldbank.ATLAS.items()),
     *(Official("World Bank", race[4], lambda code=code: worldbank.fetch_race(code)) for code, race in worldbank.RACES.items()),
     *(Official("World Bank", about[4], lambda code=code: worldbank.fetch_story(code)) for code, about in worldbank.INDICATORS.items()),
 ]

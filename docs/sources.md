@@ -4,7 +4,7 @@ What PieBook reads automatically, and why. Licences were read on 22 December 202
 
 ## Official numbers
 
-No key and no AI needed. Each day files up to four new stories, each for a different section, starting with the sections that had the fewest stories in the last two days. All wait for a moderator.
+No key and no AI needed. Each day files up to five new stories, each for a different section, starting with the sections that had the fewest stories in the last week. At least two use a livelier figure than bars or a single line. All wait for a moderator.
 
 | Provider | Stories | Licence |
 |---|---|---|
@@ -27,8 +27,12 @@ No key and no AI needed. Each day files up to four new stories, each for a diffe
 | [Epoch AI](https://epoch.ai/data/ai-models) | Notable AI models by country this year | CC BY 4.0 |
 | [GitHub Innovation Graph](https://github.com/github/innovationgraph) | Software developers by country, each quarter | Public domain (CC0) |
 | [VoteHub](https://votehub.com/polls/api/) | US presidential approval, each month | CC BY 4.0 |
+| [NASA/JPL](https://ssd-api.jpl.nasa.gov/doc/cad.html) | Known asteroids passing closer than the Moon, each month | US government data. Ask one question at a time |
+| [NASA Exoplanet Archive](https://exoplanetarchive.ipac.caltech.edu/docs/acknowledge.html) | Known planets around other stars, by how they were found | Free to use with the credit each story carries |
 
-The last nine were added on 23 December 2026, after a live test of each. Two need another look before PieBook earns money: UNHCR's terms were read only as search extracts, and the World Food Programme's own website is stricter than the licence on its dataset.
+Added on 28 December 2026: the last two, maps and dot crowds of all countries from the World Bank, and coffee, cocoa and fish from Our World in Data. Electric cars, solar power, happiness and smoking were tried there and left out, because their original providers' licences aren't open.
+
+The nine before NASA were added on 23 December 2026, after a live test of each. Two need another look before PieBook earns money: UNHCR's terms were read only as search extracts, and the World Food Programme's own website is stricter than the licence on its dataset.
 
 The worker protects against three problems by itself:
 
@@ -45,8 +49,14 @@ Used only once an AI model is set up. PieBook makes its own figure and summary a
 |---|---|---|
 | [Global Voices](https://globalvoices.org/about/global-voices-attribution-policy/) | Full | CC BY 3.0. Adapting is allowed, also commercially, with credit |
 | The Guardian | Full, with a free key in `GUARDIAN_API_KEY` | The free key is reported to be for non-commercial use. Read the terms when you sign up |
-| The Guardian's sport, science, health and politics feeds | A paragraph | For the quieter sections |
+| Section feeds of the BBC, The Guardian, New York Times, NPR, Deutsche Welle and France 24 | A sentence or a paragraph | For the quieter sections. Each has its own terms |
+| CBS News, The Hindu, The Daily Star, Prothom Alo English, The Business Standard | A sentence to a whole article | Each has its own terms. The last three are from Bangladesh |
+| [Our World in Data's Data Insights](https://ourworldindata.org/data-insights) | Full | CC BY 4.0 |
 | BBC, The Guardian, New York Times, Al Jazeera, Deutsche Welle, NPR, France 24 | Headline and a sentence, by RSS | Each has its own. They also feed "What top outlets are covering" |
+
+### Trending news and its past
+
+`feeds.mark_trending()` counts how many outlets have a headline about the same thing. The most covered subjects go first. For two of them a day, `history.py` asks the AI which open dataset would put the news in perspective, and code draws the past years. All numbers in such a figure come from one dataset, never from the article, and the story names both.
 
 ## Considered and left out
 
@@ -60,6 +70,8 @@ Used only once an AI model is set up. PieBook makes its own figure and summary a
 | OpenLigaDB, football-data.org, football-data.co.uk, ClubElo | Their terms could not be confirmed |
 | The Conversation | No adapted versions, and no systematic republishing |
 | ProPublica | No commercial use, no changes, no automatic republishing |
+| UN News, Channel NewsAsia, US EIA news | `robots.txt` keeps programs away from their feeds |
+| SciDev.Net, UNHCR news | Refused the request |
 | Voice of America | Only short blurbs without numbers |
 | GDELT | Free and open, but gives links rather than article text, and allows one request every 5 seconds |
 | NOAA's CO₂ file and NASA's temperature table | `robots.txt` keeps programs out of those folders. Our World in Data already covers both |

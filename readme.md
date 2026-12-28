@@ -14,13 +14,16 @@
 
 ## What it does
 
-- **Front page** with a lead story, latest news, most upvoted stories and sections. A figure shows what seven major outlets are covering.
+- **Front page** led by the newest creative story, or else the day's strongest figure, with latest news, most upvoted stories and sections. A figure shows what seven major outlets are covering.
 - **Nine sections**, a forecasts page, search, RSS and link previews.
 - **Story pages** with the figure, its data as a table, the source, and who checked it.
 - **Share cards:** every story figure becomes a picture for Instagram, X and Facebook. Posted links show the figure too.
 - **AI reporter** that looks for new stories once a day, from 6 am Bangladesh time, and refreshes headlines every 6 hours.
-- **Thirteen kinds of figure:** line, area, column, bar, stacked, before and after, pie, scatter, heatmap, histogram, timeline, forecast and huge gaps. "Best fit" picks one from the data.
+- **Twenty-one kinds of figure:** line, area, column, bar, stacked, before and after, pie, scatter, heatmap, histogram, timeline, forecast, huge gaps, world map, slope, ranking race, 100 squares, stripes, spotlight, dot crowd and gap. "Best fit" picks one from the data.
 - **Reporter tools:** live figure preview and a check against the source.
+- **What everybody is talking about:** the worker compares headlines from 14 outlets, and subjects that more of them cover go first. Two of these a day are set beside their own past, with a figure from open data: a strike on Cuba brings up Cuba's numbers over the years.
+- **Headlines from the data:** a story about Bangladesh leads with what its own numbers show, such as a record or a neighbour it passed. Monthly numbers go first, and at most one official story a day may end before last year.
+- **A mix of figures:** at least two official stories a day use one of the livelier kinds, and at most three news figures show only two or three numbers, for subjects that several outlets cover.
 - **New numbers against their history:** this November beside every November since 1940, or this year's months beside the last three years.
 - **Fresh sport from open data:** cricket matches over by over, football's top scorers and title races in five leagues, Bangladesh's own football year, and league leaders compared with every season since 2015–16. Cricket and football go first on alternate days.
 - **Every section gets its turn:** the emptiest ones go first each day.
@@ -80,7 +83,7 @@ cd worker
 python -m piebook --force
 ```
 
-Each run sends up to four figures to **Moderate**, where you approve them. It takes about a minute. `--dry-run` prints what it would find without saving.
+Each run sends up to five official figures to **Moderate**, where you approve them. It takes about a minute. `--dry-run` prints what it would find without saving.
 
 **Mobile app:** in `mobile`, copy `.env.example` to `.env.local`, run `npm install`, then `npx expo start`. A real phone can't reach `localhost`, so point it at the deployed site.
 
@@ -169,6 +172,7 @@ GitHub Actions runs all of these, plus the mobile type check, on every push to `
 - [x] **M27** Livelier football, Instagram, and creative stories that compare: two measures against each other, or several over the years, with code doing the maths
 - [x] **M28** Moderators' questions stay inside the free AI allowance; anything over it waits for an admin's permission
 - [x] **M29** Columns in plain text, an AI check on every reporter's figure, and an invitation to write
+- [x] **M30** Livelier daily stories: creative first, trending subjects, past-year comparisons, 31 more news feeds, new data sources and eight new kinds of figure
 - [ ] Next: weekly email (needs a domain), columns in the app
 - [ ] Before earning money: Vercel Pro, and new terms for the Guardian and the news feeds
 - [ ] Ideas: several AI reporters, comments, dark mode, more languages

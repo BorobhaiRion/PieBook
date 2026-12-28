@@ -1,9 +1,11 @@
 """One worker run: fix sent-back stories, then headlines (every 6 hours) and new stories (once a day)."""
+import re
 from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 
-from . import analyze, creative, feeds, official
+from . import analyze, creative, feeds, history, official
 from .ai import AiUnavailable
+from .figure import SPECIAL, chart_of
 from .http import HttpError
 
 # Stories stay on the site for a week (0015_week_long_stories.sql). New ones still come daily, to keep it news.
@@ -15,12 +17,17 @@ ARTICLE_AGE = timedelta(hours=36)
 HEADLINE_INTERVAL = timedelta(hours=6)
 # The schedule fires every hour and can drift; without slack, runs would slip an hour each time.
 SLACK = timedelta(minutes=30)
-OFFICIAL_PER_RUN = 4
+OFFICIAL_PER_RUN = 5
+VARIED_PER_RUN = 2  # of the official ones, at least this many go beyond bars and lines
+SAME_LOOK = 2  # official figures of one kind
+OLD_PER_RUN = 1  # official figures that end before last year
+THIN_PER_RUN = 3  # news figures with only two or three numbers, and only when several outlets cover the subject
+PAST_PER_RUN = 2  # trending news beside its own past years
 # When the AI service is down, a creative prompt keeps its two tries. Research uses many tokens, so it is not
 # repeated every hour, and after two days it gives up so that the next prompt gets its turn.
 OUTAGE_WAIT = timedelta(hours=6)
 OUTAGES_ALLOWED = 8
-ARTICLES_PER_RUN = 25
+ARTICLES_PER_RUN = 18
 
 
 def _last_good_run(db, kind: str) -> datetime | None:
@@ -169,6 +176,20 @@ def recent_topics(db) -> Counter:
     return Counter(s["topic"] for s in db.select("stories", select="topic", status="neq.rejected", created_at=f"gte.{since}"))
 
 
+def is_varied(figure: dict) -> bool:
+    """More to look at than bars or lines."""
+    return chart_of(figure["kind"], figure["chart_spec"]) in (*SPECIAL, "scatter", "heatmap", "area", "dumbbell", "stacked", "timeline")
+
+
+def newest_year(story: dict) -> int:
+    """The last year an official story has numbers for."""
+    if "newest" in story:
+        return story["newest"]
+    labels = [str(r.get(k, "")) for r in story["figure"]["data"] if r.get("type") != "Projected" for k in ("x", "series")]
+    years = [int(y) for text in (*labels, story["excerpt"], story["url"]) for y in re.findall(r"(?<!\d)(?:19|20)\d\d(?!\d)", text)]
+    return max((y for y in years if y <= date.today().year), default=date.today().year)
+
+
 def by_need(items: list, topic_of, have: Counter) -> list:
     """Takes turns between sections, starting with the ones that have the fewest stories."""
     groups = {}
@@ -181,7 +202,7 @@ def by_need(items: list, topic_of, have: Counter) -> list:
 def run_stories(db, ai) -> dict:
     def work(stats):
         have = recent_topics(db)
-        stats.update(submitted=0, duplicates=0, not_figurable=0)
+        stats.update(submitted=0, duplicates=0, not_figurable=0, past=0, analyzed=0, thin=0)
 
         def file(story, verifier, passed, reasons):
             story_id = _submit(db, story)
@@ -193,16 +214,24 @@ def run_stories(db, ai) -> dict:
             return True
 
         # Official data comes straight from the publisher's API, so it needs no AI check. A moderator still approves it.
-        filed = 0
-        done = Counter()
+        filed = varied = old = 0
+        done, looks = Counter(), Counter()
         for source in by_need(official.in_turn(official.STORIES, date.today()), lambda s: s.topic, have):
             if filed == OFFICIAL_PER_RUN:
                 break
             if done[source.topic]:
                 continue  # one official figure a day is enough for a section
             try:
-                if file(source.make(), "official-data", True, f"Read directly from {source.provider}'s data service."):
+                story = source.make()
+                rich, look = is_varied(story["figure"]), chart_of(story["figure"]["kind"], story["figure"]["chart_spec"])
+                late = newest_year(story) < date.today().year - 1
+                if late and old == OLD_PER_RUN or looks[look] == SAME_LOOK or not rich and OFFICIAL_PER_RUN - filed <= VARIED_PER_RUN - varied:
+                    continue  # another look, please, and the last places are kept for livelier ones
+                if file(story, "official-data", True, f"Read directly from {source.provider}'s data service."):
                     filed += 1
+                    varied += rich
+                    old += late
+                    looks[look] += 1
                     done[source.topic] += 1
             except Exception as e:
                 stats["errors"].append(f"{source.provider}: {e}")
@@ -225,11 +254,23 @@ def run_stories(db, ai) -> dict:
                 items = fetch() + items
             except Exception as e:
                 stats["errors"].append(f"{name}: {e}")
-        candidates = [i for i in {i["url"]: i for i in reversed(items)}.values() if analyze.worth_asking(i) and _recent(i)]
-        # Longest text first: full articles hold more usable numbers than feed blurbs. Then the emptiest sections first.
-        candidates.sort(key=lambda i: -len(i["text"]))
-        candidates = by_need(candidates, lambda i: i.get("topic") or feeds.topic_of(i["title"], i["url"]), have)
-        stats["analyzed"] = 0
+        fresh = feeds.mark_trending([i for i in {i["url"]: i for i in reversed(items)}.values() if _recent(i)])
+        topic = lambda i: i.get("topic") or feeds.topic_of(i["title"], i["url"])
+
+        # First, because these are about what everybody is talking about.
+        named = lambda i: topic(i) if topic(i) in analyze.TOPICS else "World"
+        try:
+            history.write_some(ai, fresh, named, lambda story, passed, reasons: file(story, ai.model, passed, reasons), stats, PAST_PER_RUN)
+        except AiUnavailable as e:
+            stats["errors"].append(str(e))
+            return
+        except Exception as e:  # an answer that makes no sense must not stop the news
+            stats["errors"].append(f"Past years: {e}")
+
+        # Enough numbers for a full figure first, then what most outlets cover, then the longest texts. Then the emptiest sections.
+        candidates = [i for i in fresh if analyze.worth_asking(i)]
+        candidates.sort(key=lambda i: (analyze.amounts(i) < analyze.FEWEST, -min(i["heat"], 4), -len(i["text"])))
+        candidates = by_need(candidates, topic, have)
         for item in candidates[:ARTICLES_PER_RUN]:
             try:
                 if db.rpc("find_duplicates", p_url=item["url"], p_title=item["title"], p_rejected=True):
@@ -240,7 +281,11 @@ def run_stories(db, ai) -> dict:
                 if story is None:
                     stats["not_figurable"] += 1
                     continue
-                file(story, ai.model, *analyze.verify(ai, item, story))
+                thin = analyze.too_thin(story["figure"])
+                if thin and (item["heat"] < analyze.BIG_NEWS or stats["thin"] == THIN_PER_RUN):
+                    stats["not_figurable"] += 1
+                    continue
+                stats["thin"] += file(story, ai.model, *analyze.verify(ai, item, story)) and thin
             except AiUnavailable as e:
                 stats["errors"].append(str(e))
                 break

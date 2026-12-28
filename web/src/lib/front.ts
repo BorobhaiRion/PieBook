@@ -34,7 +34,8 @@ export function numbersFrom(stories: Story[], leadId: number | undefined, tells:
 }
 
 /**
- * Lays out the front page. A story with 3 votes or more leads; otherwise the richest figure of the newest day does.
+ * Lays out the front page. The newest creative story leads. Without one, a story with 3 votes or more does; otherwise the
+ * richest figure of the newest day.
  * Two cards from other sections sit under it, next to the side column. No story appears twice.
  * `hidden`: the story whose number readers are guessing, because its headline gives it away.
  */
@@ -46,7 +47,7 @@ export function arrangeFront(stories: Story[], hidden?: number) {
   const best = (from: Story[], rate: (s: Story) => number) => from.reduce((a, s) => (rate(s) > rate(a) ? s : a));
 
   const favourite = best(since(2), (s) => s.score);
-  const lead = favourite.score >= VOTES_TO_LEAD ? favourite : best(since(0.5), richness);
+  const lead = sorted.find((s) => s.topic === "Creative") ?? (favourite.score >= VOTES_TO_LEAD ? favourite : best(since(0.5), richness));
   let rest = sorted.filter((s) => s !== lead);
   const take = (chosen: Story[]) => { rest = rest.filter((s) => !chosen.includes(s)); return chosen; };
 
@@ -67,7 +68,7 @@ export function arrangeFront(stories: Story[], hidden?: number) {
   const second = take(rest.slice(0, 3));
   const latest = take(rest.slice(0, 5));
 
-  // Every section with something left: its newest figure, then up to three more headlines. In the menu's order.
-  const sections = TOPICS.map((t) => ({ topic: t.name as string, items: rest.filter((s) => s.topic === t.name).slice(0, 4) })).filter((s) => s.items.length);
+  // Every section with something left: its newest figure, then up to three more headlines. Creative first, then the menu's order.
+  const sections = [...TOPICS].sort((a, b) => Number(b.name === "Creative") - Number(a.name === "Creative")).map((t) => ({ topic: t.name as string, items: rest.filter((s) => s.topic === t.name).slice(0, 4) })).filter((s) => s.items.length);
   return { lead, beside, second, latest, popular, sections };
 }

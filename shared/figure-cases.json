@@ -1,2824 +1,4184 @@
 [
- {
-  "name": "line",
-  "chart": "line",
-  "x_title": "Year",
-  "y_title": "Value",
-  "rows": [
-   {
-    "x": "2021",
-    "y": 40
-   },
-   {
-    "x": "2022",
-    "y": 52.5
-   }
-  ],
-  "expected": {
-   "kind": "time_series",
-   "chart_spec": {
-    "mark": {
-     "type": "line",
-     "point": true,
-     "tooltip": true
-    },
-    "encoding": {
-     "x": {
-      "field": "x",
-      "type": "ordinal",
-      "title": "Year",
-      "sort": null,
-      "axis": {
-       "labelOverlap": true
-      }
-     },
-     "y": {
-      "field": "y",
-      "type": "quantitative",
-      "title": "Value",
-      "scale": {
-       "zero": false
-      }
-     }
-    }
-   },
-   "data": [
-    {
-     "x": "2021",
-     "y": 40
-    },
-    {
-     "x": "2022",
-     "y": 52.5
-    }
-   ],
-   "is_prediction": false
-  }
- },
- {
-  "name": "grouped bar",
-  "chart": "bar",
-  "x_title": "City",
-  "y_title": "Minutes",
-  "rows": [
-   {
-    "x": "A",
-    "y": 4,
-    "series": "2020"
-   },
-   {
-    "x": "A",
-    "y": 5,
-    "series": "2021"
-   }
-  ],
-  "expected": {
-   "kind": "comparison",
-   "chart_spec": {
-    "mark": {
-     "type": "bar",
-     "tooltip": true
-    },
-    "encoding": {
-     "y": {
-      "field": "x",
-      "type": "nominal",
-      "title": "City",
-      "sort": null
-     },
-     "x": {
-      "field": "y",
-      "type": "quantitative",
-      "title": "Minutes"
-     },
-     "color": {
-      "field": "series",
-      "type": "nominal",
-      "title": null
-     },
-     "yOffset": {
-      "field": "series"
-     }
-    }
-   },
-   "data": [
-    {
-     "x": "A",
-     "y": 4,
-     "series": "2020"
-    },
-    {
-     "x": "A",
-     "y": 5,
-     "series": "2021"
-    }
-   ],
-   "is_prediction": false
-  }
- },
- {
-  "name": "pie",
-  "chart": "pie",
-  "x_title": "Source",
-  "y_title": "Share (%)",
-  "rows": [
-   {
-    "x": "Gas",
-    "y": 60
-   },
-   {
-    "x": "Wind",
-    "y": 40
-   }
-  ],
-  "expected": {
-   "kind": "direct_numbers",
-   "chart_spec": {
-    "mark": {
-     "type": "arc",
-     "innerRadius": 50,
-     "tooltip": true
-    },
-    "encoding": {
-     "theta": {
-      "field": "y",
-      "type": "quantitative",
-      "title": "Share (%)",
-      "stack": true
-     },
-     "color": {
-      "field": "x",
-      "type": "nominal",
-      "title": "Source",
-      "sort": null
-     }
-    }
-   },
-   "data": [
-    {
-     "x": "Gas",
-     "y": 60
-    },
-    {
-     "x": "Wind",
-     "y": 40
-    }
-   ],
-   "is_prediction": false
-  }
- },
- {
-  "name": "yearly forecast",
-  "chart": "forecast",
-  "x_title": "Year",
-  "y_title": "Users (%)",
-  "rows": [
-   {
-    "x": "2016",
-    "y": 45.1
-   },
-   {
-    "x": "2017",
-    "y": 47.9
-   },
-   {
-    "x": "2018",
-    "y": 52.2
-   },
-   {
-    "x": "2019",
-    "y": 56.8
-   },
-   {
-    "x": "2020",
-    "y": 60.3
-   },
-   {
-    "x": "2021",
-    "y": 63.1
-   },
-   {
-    "x": "2022",
-    "y": 65.6
-   },
-   {
-    "x": "2023",
-    "y": 68.2
-   },
-   {
-    "x": "2024",
-    "y": 71.4
-   }
-  ],
-  "expected": {
-   "kind": "forecast",
-   "is_prediction": true,
-   "data": [
-    {
-     "x": "2016",
-     "y": 45.1,
-     "type": "Actual"
-    },
-    {
-     "x": "2017",
-     "y": 47.9,
-     "type": "Actual"
-    },
-    {
-     "x": "2018",
-     "y": 52.2,
-     "type": "Actual"
-    },
-    {
-     "x": "2019",
-     "y": 56.8,
-     "type": "Actual"
-    },
-    {
-     "x": "2020",
-     "y": 60.3,
-     "type": "Actual"
-    },
-    {
-     "x": "2021",
-     "y": 63.1,
-     "type": "Actual"
-    },
-    {
-     "x": "2022",
-     "y": 65.6,
-     "type": "Actual"
-    },
-    {
-     "x": "2023",
-     "y": 68.2,
-     "type": "Actual"
-    },
-    {
-     "x": "2024",
-     "y": 71.4,
-     "type": "Actual"
-    },
-    {
-     "x": "2024",
-     "y": 71.4,
-     "lo": 71.4,
-     "hi": 71.4,
-     "type": "Projected"
-    },
-    {
-     "x": "2025",
-     "y": 75.5556,
-     "lo": 72.7188,
-     "hi": 78.3923,
-     "type": "Projected"
-    },
-    {
-     "x": "2026",
-     "y": 78.8756,
-     "lo": 75.8734,
-     "hi": 81.8777,
-     "type": "Projected"
-    },
-    {
-     "x": "2027",
-     "y": 82.1956,
-     "lo": 79.009,
-     "hi": 85.3821,
-     "type": "Projected"
-    }
-   ],
-   "chart_spec": {
-    "layer": [
-     {
-      "mark": {
-       "type": "area",
-       "opacity": 0.2,
-       "color": "#f47230"
+  {
+    "name": "line",
+    "chart": "line",
+    "x_title": "Year",
+    "y_title": "Value",
+    "rows": [
+      {
+        "x": "2021",
+        "y": 40
       },
-      "encoding": {
-       "x": {
-        "field": "x",
-        "type": "ordinal",
-        "title": "Year",
-        "sort": null,
-        "axis": {
-         "labelOverlap": true
+      {
+        "x": "2022",
+        "y": 52.5
+      }
+    ],
+    "expected": {
+      "kind": "time_series",
+      "chart_spec": {
+        "mark": {
+          "type": "line",
+          "point": true,
+          "tooltip": true
+        },
+        "encoding": {
+          "x": {
+            "field": "x",
+            "type": "ordinal",
+            "title": "Year",
+            "sort": null,
+            "axis": {
+              "labelOverlap": true
+            }
+          },
+          "y": {
+            "field": "y",
+            "type": "quantitative",
+            "title": "Value",
+            "scale": {
+              "zero": false
+            }
+          }
         }
-       },
-       "y": {
-        "field": "lo",
-        "type": "quantitative",
-        "title": "Users (%)",
-        "scale": {
-         "zero": false
+      },
+      "data": [
+        {
+          "x": "2021",
+          "y": 40
+        },
+        {
+          "x": "2022",
+          "y": 52.5
         }
-       },
-       "y2": {
-        "field": "hi"
-       }
-      }
-     },
-     {
-      "mark": {
-       "type": "line",
-       "point": true,
-       "tooltip": true
+      ],
+      "is_prediction": false
+    }
+  },
+  {
+    "name": "grouped bar",
+    "chart": "bar",
+    "x_title": "City",
+    "y_title": "Minutes",
+    "rows": [
+      {
+        "x": "A",
+        "y": 4,
+        "series": "2020"
       },
-      "encoding": {
-       "x": {
-        "field": "x",
-        "type": "ordinal",
-        "title": "Year",
-        "sort": null,
-        "axis": {
-         "labelOverlap": true
+      {
+        "x": "A",
+        "y": 5,
+        "series": "2021"
+      }
+    ],
+    "expected": {
+      "kind": "comparison",
+      "chart_spec": {
+        "mark": {
+          "type": "bar",
+          "tooltip": true
+        },
+        "encoding": {
+          "y": {
+            "field": "x",
+            "type": "nominal",
+            "title": "City",
+            "sort": null
+          },
+          "x": {
+            "field": "y",
+            "type": "quantitative",
+            "title": "Minutes"
+          },
+          "color": {
+            "field": "series",
+            "type": "nominal",
+            "title": null
+          },
+          "yOffset": {
+            "field": "series"
+          }
         }
-       },
-       "y": {
-        "field": "y",
-        "type": "quantitative",
-        "title": "Users (%)",
-        "scale": {
-         "zero": false
+      },
+      "data": [
+        {
+          "x": "A",
+          "y": 4,
+          "series": "2020"
+        },
+        {
+          "x": "A",
+          "y": 5,
+          "series": "2021"
         }
-       },
-       "color": {
-        "field": "type",
-        "type": "nominal",
-        "title": null,
-        "scale": {
-         "domain": [
-          "Actual",
-          "Projected"
-         ],
-         "range": [
-          "#257de0",
-          "#f47230"
-         ]
+      ],
+      "is_prediction": false
+    }
+  },
+  {
+    "name": "pie",
+    "chart": "pie",
+    "x_title": "Source",
+    "y_title": "Share (%)",
+    "rows": [
+      {
+        "x": "Gas",
+        "y": 60
+      },
+      {
+        "x": "Wind",
+        "y": 40
+      }
+    ],
+    "expected": {
+      "kind": "direct_numbers",
+      "chart_spec": {
+        "mark": {
+          "type": "arc",
+          "innerRadius": 50,
+          "tooltip": true
+        },
+        "encoding": {
+          "theta": {
+            "field": "y",
+            "type": "quantitative",
+            "title": "Share (%)",
+            "stack": true
+          },
+          "color": {
+            "field": "x",
+            "type": "nominal",
+            "title": "Source",
+            "sort": null
+          }
         }
-       },
-       "strokeDash": {
-        "field": "type",
-        "type": "nominal",
-        "title": null,
-        "scale": {
-         "domain": [
-          "Actual",
-          "Projected"
-         ],
-         "range": [
-          [
-           1,
-           0
-          ],
-          [
-           5,
-           4
-          ]
-         ]
+      },
+      "data": [
+        {
+          "x": "Gas",
+          "y": 60
+        },
+        {
+          "x": "Wind",
+          "y": 40
         }
-       }
-      }
-     }
-    ]
-   }
-  }
- },
- {
-  "name": "monthly forecast clamped at zero",
-  "chart": "forecast",
-  "x_title": "Month",
-  "y_title": "Cases",
-  "rows": [
-   {
-    "x": "2024-07",
-    "y": 50
-   },
-   {
-    "x": "2024-08",
-    "y": 38
-   },
-   {
-    "x": "2024-09",
-    "y": 33
-   },
-   {
-    "x": "2024-10",
-    "y": 17
-   },
-   {
-    "x": "2024-11",
-    "y": 9
-   },
-   {
-    "x": "2024-12",
-    "y": 2
-   }
-  ],
-  "expected": {
-   "kind": "forecast",
-   "is_prediction": true,
-   "data": [
-    {
-     "x": "2024-07",
-     "y": 50,
-     "type": "Actual"
-    },
-    {
-     "x": "2024-08",
-     "y": 38,
-     "type": "Actual"
-    },
-    {
-     "x": "2024-09",
-     "y": 33,
-     "type": "Actual"
-    },
-    {
-     "x": "2024-10",
-     "y": 17,
-     "type": "Actual"
-    },
-    {
-     "x": "2024-11",
-     "y": 9,
-     "type": "Actual"
-    },
-    {
-     "x": "2024-12",
-     "y": 2,
-     "type": "Actual"
-    },
-    {
-     "x": "2024-12",
-     "y": 2,
-     "lo": 2,
-     "hi": 2,
-     "type": "Projected"
-    },
-    {
-     "x": "2025-01",
-     "y": 0,
-     "lo": 0,
-     "hi": 0.204576,
-     "type": "Projected"
-    },
-    {
-     "x": "2025-02",
-     "y": 0,
-     "lo": 0,
-     "hi": 0,
-     "type": "Projected"
+      ],
+      "is_prediction": false
     }
-   ],
-   "chart_spec": {
-    "layer": [
-     {
-      "mark": {
-       "type": "area",
-       "opacity": 0.2,
-       "color": "#f47230"
+  },
+  {
+    "name": "yearly forecast",
+    "chart": "forecast",
+    "x_title": "Year",
+    "y_title": "Users (%)",
+    "rows": [
+      {
+        "x": "2016",
+        "y": 45.1
       },
-      "encoding": {
-       "x": {
-        "field": "x",
-        "type": "ordinal",
-        "title": "Month",
-        "sort": null,
-        "axis": {
-         "labelOverlap": true
+      {
+        "x": "2017",
+        "y": 47.9
+      },
+      {
+        "x": "2018",
+        "y": 52.2
+      },
+      {
+        "x": "2019",
+        "y": 56.8
+      },
+      {
+        "x": "2020",
+        "y": 60.3
+      },
+      {
+        "x": "2021",
+        "y": 63.1
+      },
+      {
+        "x": "2022",
+        "y": 65.6
+      },
+      {
+        "x": "2023",
+        "y": 68.2
+      },
+      {
+        "x": "2024",
+        "y": 71.4
+      }
+    ],
+    "expected": {
+      "kind": "forecast",
+      "is_prediction": true,
+      "data": [
+        {
+          "x": "2016",
+          "y": 45.1,
+          "type": "Actual"
+        },
+        {
+          "x": "2017",
+          "y": 47.9,
+          "type": "Actual"
+        },
+        {
+          "x": "2018",
+          "y": 52.2,
+          "type": "Actual"
+        },
+        {
+          "x": "2019",
+          "y": 56.8,
+          "type": "Actual"
+        },
+        {
+          "x": "2020",
+          "y": 60.3,
+          "type": "Actual"
+        },
+        {
+          "x": "2021",
+          "y": 63.1,
+          "type": "Actual"
+        },
+        {
+          "x": "2022",
+          "y": 65.6,
+          "type": "Actual"
+        },
+        {
+          "x": "2023",
+          "y": 68.2,
+          "type": "Actual"
+        },
+        {
+          "x": "2024",
+          "y": 71.4,
+          "type": "Actual"
+        },
+        {
+          "x": "2024",
+          "y": 71.4,
+          "lo": 71.4,
+          "hi": 71.4,
+          "type": "Projected"
+        },
+        {
+          "x": "2025",
+          "y": 75.5556,
+          "lo": 72.7188,
+          "hi": 78.3923,
+          "type": "Projected"
+        },
+        {
+          "x": "2026",
+          "y": 78.8756,
+          "lo": 75.8734,
+          "hi": 81.8777,
+          "type": "Projected"
+        },
+        {
+          "x": "2027",
+          "y": 82.1956,
+          "lo": 79.009,
+          "hi": 85.3821,
+          "type": "Projected"
         }
-       },
-       "y": {
-        "field": "lo",
-        "type": "quantitative",
-        "title": "Cases",
-        "scale": {
-         "zero": false
+      ],
+      "chart_spec": {
+        "layer": [
+          {
+            "mark": {
+              "type": "area",
+              "opacity": 0.2,
+              "color": "#f47230"
+            },
+            "encoding": {
+              "x": {
+                "field": "x",
+                "type": "ordinal",
+                "title": "Year",
+                "sort": null,
+                "axis": {
+                  "labelOverlap": true
+                }
+              },
+              "y": {
+                "field": "lo",
+                "type": "quantitative",
+                "title": "Users (%)",
+                "scale": {
+                  "zero": false
+                }
+              },
+              "y2": {
+                "field": "hi"
+              }
+            }
+          },
+          {
+            "mark": {
+              "type": "line",
+              "point": true,
+              "tooltip": true
+            },
+            "encoding": {
+              "x": {
+                "field": "x",
+                "type": "ordinal",
+                "title": "Year",
+                "sort": null,
+                "axis": {
+                  "labelOverlap": true
+                }
+              },
+              "y": {
+                "field": "y",
+                "type": "quantitative",
+                "title": "Users (%)",
+                "scale": {
+                  "zero": false
+                }
+              },
+              "color": {
+                "field": "type",
+                "type": "nominal",
+                "title": null,
+                "scale": {
+                  "domain": [
+                    "Actual",
+                    "Projected"
+                  ],
+                  "range": [
+                    "#257de0",
+                    "#f47230"
+                  ]
+                }
+              },
+              "strokeDash": {
+                "field": "type",
+                "type": "nominal",
+                "title": null,
+                "scale": {
+                  "domain": [
+                    "Actual",
+                    "Projected"
+                  ],
+                  "range": [
+                    [
+                      1,
+                      0
+                    ],
+                    [
+                      5,
+                      4
+                    ]
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "monthly forecast clamped at zero",
+    "chart": "forecast",
+    "x_title": "Month",
+    "y_title": "Cases",
+    "rows": [
+      {
+        "x": "2024-07",
+        "y": 50
+      },
+      {
+        "x": "2024-08",
+        "y": 38
+      },
+      {
+        "x": "2024-09",
+        "y": 33
+      },
+      {
+        "x": "2024-10",
+        "y": 17
+      },
+      {
+        "x": "2024-11",
+        "y": 9
+      },
+      {
+        "x": "2024-12",
+        "y": 2
+      }
+    ],
+    "expected": {
+      "kind": "forecast",
+      "is_prediction": true,
+      "data": [
+        {
+          "x": "2024-07",
+          "y": 50,
+          "type": "Actual"
+        },
+        {
+          "x": "2024-08",
+          "y": 38,
+          "type": "Actual"
+        },
+        {
+          "x": "2024-09",
+          "y": 33,
+          "type": "Actual"
+        },
+        {
+          "x": "2024-10",
+          "y": 17,
+          "type": "Actual"
+        },
+        {
+          "x": "2024-11",
+          "y": 9,
+          "type": "Actual"
+        },
+        {
+          "x": "2024-12",
+          "y": 2,
+          "type": "Actual"
+        },
+        {
+          "x": "2024-12",
+          "y": 2,
+          "lo": 2,
+          "hi": 2,
+          "type": "Projected"
+        },
+        {
+          "x": "2025-01",
+          "y": 0,
+          "lo": 0,
+          "hi": 0.204576,
+          "type": "Projected"
+        },
+        {
+          "x": "2025-02",
+          "y": 0,
+          "lo": 0,
+          "hi": 0,
+          "type": "Projected"
         }
-       },
-       "y2": {
-        "field": "hi"
-       }
+      ],
+      "chart_spec": {
+        "layer": [
+          {
+            "mark": {
+              "type": "area",
+              "opacity": 0.2,
+              "color": "#f47230"
+            },
+            "encoding": {
+              "x": {
+                "field": "x",
+                "type": "ordinal",
+                "title": "Month",
+                "sort": null,
+                "axis": {
+                  "labelOverlap": true
+                }
+              },
+              "y": {
+                "field": "lo",
+                "type": "quantitative",
+                "title": "Cases",
+                "scale": {
+                  "zero": false
+                }
+              },
+              "y2": {
+                "field": "hi"
+              }
+            }
+          },
+          {
+            "mark": {
+              "type": "line",
+              "point": true,
+              "tooltip": true
+            },
+            "encoding": {
+              "x": {
+                "field": "x",
+                "type": "ordinal",
+                "title": "Month",
+                "sort": null,
+                "axis": {
+                  "labelOverlap": true
+                }
+              },
+              "y": {
+                "field": "y",
+                "type": "quantitative",
+                "title": "Cases",
+                "scale": {
+                  "zero": false
+                }
+              },
+              "color": {
+                "field": "type",
+                "type": "nominal",
+                "title": null,
+                "scale": {
+                  "domain": [
+                    "Actual",
+                    "Projected"
+                  ],
+                  "range": [
+                    "#257de0",
+                    "#f47230"
+                  ]
+                }
+              },
+              "strokeDash": {
+                "field": "type",
+                "type": "nominal",
+                "title": null,
+                "scale": {
+                  "domain": [
+                    "Actual",
+                    "Projected"
+                  ],
+                  "range": [
+                    [
+                      1,
+                      0
+                    ],
+                    [
+                      5,
+                      4
+                    ]
+                  ]
+                }
+              }
+            }
+          }
+        ]
       }
-     },
-     {
-      "mark": {
-       "type": "line",
-       "point": true,
-       "tooltip": true
+    }
+  },
+  {
+    "name": "forecast of a share stops at 100%",
+    "chart": "forecast",
+    "rows": [
+      {
+        "x": "2015",
+        "y": 80
       },
-      "encoding": {
-       "x": {
-        "field": "x",
-        "type": "ordinal",
-        "title": "Month",
-        "sort": null,
-        "axis": {
-         "labelOverlap": true
+      {
+        "x": "2016",
+        "y": 84
+      },
+      {
+        "x": "2017",
+        "y": 87
+      },
+      {
+        "x": "2018",
+        "y": 91
+      },
+      {
+        "x": "2019",
+        "y": 94
+      },
+      {
+        "x": "2020",
+        "y": 98
+      }
+    ],
+    "x_title": "Year",
+    "y_title": "Homes with power (% of homes)",
+    "expected": {
+      "kind": "forecast",
+      "is_prediction": true,
+      "data": [
+        {
+          "x": "2015",
+          "y": 80,
+          "type": "Actual"
+        },
+        {
+          "x": "2016",
+          "y": 84,
+          "type": "Actual"
+        },
+        {
+          "x": "2017",
+          "y": 87,
+          "type": "Actual"
+        },
+        {
+          "x": "2018",
+          "y": 91,
+          "type": "Actual"
+        },
+        {
+          "x": "2019",
+          "y": 94,
+          "type": "Actual"
+        },
+        {
+          "x": "2020",
+          "y": 98,
+          "type": "Actual"
+        },
+        {
+          "x": "2020",
+          "y": 98,
+          "lo": 98,
+          "hi": 98,
+          "type": "Projected"
+        },
+        {
+          "x": "2021",
+          "y": 100,
+          "lo": 100,
+          "hi": 100,
+          "type": "Projected"
+        },
+        {
+          "x": "2022",
+          "y": 100,
+          "lo": 100,
+          "hi": 100,
+          "type": "Projected"
         }
-       },
-       "y": {
-        "field": "y",
-        "type": "quantitative",
-        "title": "Cases",
-        "scale": {
-         "zero": false
+      ],
+      "chart_spec": {
+        "layer": [
+          {
+            "mark": {
+              "type": "area",
+              "opacity": 0.2,
+              "color": "#f47230"
+            },
+            "encoding": {
+              "x": {
+                "field": "x",
+                "type": "ordinal",
+                "title": "Year",
+                "sort": null,
+                "axis": {
+                  "labelOverlap": true
+                }
+              },
+              "y": {
+                "field": "lo",
+                "type": "quantitative",
+                "title": "Homes with power (% of homes)",
+                "scale": {
+                  "zero": false
+                }
+              },
+              "y2": {
+                "field": "hi"
+              }
+            }
+          },
+          {
+            "mark": {
+              "type": "line",
+              "point": true,
+              "tooltip": true
+            },
+            "encoding": {
+              "x": {
+                "field": "x",
+                "type": "ordinal",
+                "title": "Year",
+                "sort": null,
+                "axis": {
+                  "labelOverlap": true
+                }
+              },
+              "y": {
+                "field": "y",
+                "type": "quantitative",
+                "title": "Homes with power (% of homes)",
+                "scale": {
+                  "zero": false
+                }
+              },
+              "color": {
+                "field": "type",
+                "type": "nominal",
+                "title": null,
+                "scale": {
+                  "domain": [
+                    "Actual",
+                    "Projected"
+                  ],
+                  "range": [
+                    "#257de0",
+                    "#f47230"
+                  ]
+                }
+              },
+              "strokeDash": {
+                "field": "type",
+                "type": "nominal",
+                "title": null,
+                "scale": {
+                  "domain": [
+                    "Actual",
+                    "Projected"
+                  ],
+                  "range": [
+                    [
+                      1,
+                      0
+                    ],
+                    [
+                      5,
+                      4
+                    ]
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "area with groups",
+    "chart": "area",
+    "rows": [
+      {
+        "x": "2021",
+        "y": 3,
+        "series": "Solar"
+      },
+      {
+        "x": "2022",
+        "y": 4,
+        "series": "Solar"
+      },
+      {
+        "x": "2023",
+        "y": 6,
+        "series": "Solar"
+      },
+      {
+        "x": "2024",
+        "y": 7,
+        "series": "Solar"
+      },
+      {
+        "x": "2021",
+        "y": 6,
+        "series": "Wind"
+      },
+      {
+        "x": "2022",
+        "y": 7,
+        "series": "Wind"
+      },
+      {
+        "x": "2023",
+        "y": 9,
+        "series": "Wind"
+      },
+      {
+        "x": "2024",
+        "y": 10,
+        "series": "Wind"
+      }
+    ],
+    "x_title": "Year",
+    "y_title": "Power (TWh)",
+    "expected": {
+      "kind": "time_series",
+      "chart_spec": {
+        "mark": {
+          "type": "area",
+          "opacity": 0.85,
+          "line": false,
+          "tooltip": true
+        },
+        "encoding": {
+          "x": {
+            "field": "x",
+            "type": "ordinal",
+            "title": "Year",
+            "sort": null,
+            "axis": {
+              "labelOverlap": true
+            },
+            "scale": {
+              "type": "point",
+              "padding": 0
+            }
+          },
+          "y": {
+            "field": "y",
+            "type": "quantitative",
+            "title": "Power (TWh)",
+            "stack": "zero"
+          },
+          "color": {
+            "field": "series",
+            "type": "nominal",
+            "title": null
+          }
         }
-       },
-       "color": {
-        "field": "type",
-        "type": "nominal",
-        "title": null,
-        "scale": {
-         "domain": [
-          "Actual",
-          "Projected"
-         ],
-         "range": [
-          "#257de0",
-          "#f47230"
-         ]
+      },
+      "data": [
+        {
+          "x": "2021",
+          "y": 3,
+          "series": "Solar"
+        },
+        {
+          "x": "2022",
+          "y": 4,
+          "series": "Solar"
+        },
+        {
+          "x": "2023",
+          "y": 6,
+          "series": "Solar"
+        },
+        {
+          "x": "2024",
+          "y": 7,
+          "series": "Solar"
+        },
+        {
+          "x": "2021",
+          "y": 6,
+          "series": "Wind"
+        },
+        {
+          "x": "2022",
+          "y": 7,
+          "series": "Wind"
+        },
+        {
+          "x": "2023",
+          "y": 9,
+          "series": "Wind"
+        },
+        {
+          "x": "2024",
+          "y": 10,
+          "series": "Wind"
         }
-       },
-       "strokeDash": {
-        "field": "type",
-        "type": "nominal",
-        "title": null,
-        "scale": {
-         "domain": [
-          "Actual",
-          "Projected"
-         ],
-         "range": [
-          [
-           1,
-           0
-          ],
-          [
-           5,
-           4
-          ]
-         ]
+      ],
+      "is_prediction": false
+    }
+  },
+  {
+    "name": "single area",
+    "chart": "area",
+    "rows": [
+      {
+        "x": "2021",
+        "y": 2
+      },
+      {
+        "x": "2022",
+        "y": 3
+      },
+      {
+        "x": "2023",
+        "y": 5
+      }
+    ],
+    "x_title": "Year",
+    "y_title": "Power (TWh)",
+    "expected": {
+      "kind": "time_series",
+      "chart_spec": {
+        "mark": {
+          "type": "area",
+          "opacity": 0.35,
+          "line": true,
+          "tooltip": true
+        },
+        "encoding": {
+          "x": {
+            "field": "x",
+            "type": "ordinal",
+            "title": "Year",
+            "sort": null,
+            "axis": {
+              "labelOverlap": true
+            },
+            "scale": {
+              "type": "point",
+              "padding": 0
+            }
+          },
+          "y": {
+            "field": "y",
+            "type": "quantitative",
+            "title": "Power (TWh)",
+            "stack": "zero"
+          }
         }
-       }
-      }
-     }
-    ]
-   }
-  }
- },
- {
-  "name": "forecast of a share stops at 100%",
-  "chart": "forecast",
-  "rows": [
-   {
-    "x": "2015",
-    "y": 80
-   },
-   {
-    "x": "2016",
-    "y": 84
-   },
-   {
-    "x": "2017",
-    "y": 87
-   },
-   {
-    "x": "2018",
-    "y": 91
-   },
-   {
-    "x": "2019",
-    "y": 94
-   },
-   {
-    "x": "2020",
-    "y": 98
-   }
-  ],
-  "x_title": "Year",
-  "y_title": "Homes with power (% of homes)",
-  "expected": {
-   "kind": "forecast",
-   "is_prediction": true,
-   "data": [
-    {
-     "x": "2015",
-     "y": 80,
-     "type": "Actual"
-    },
-    {
-     "x": "2016",
-     "y": 84,
-     "type": "Actual"
-    },
-    {
-     "x": "2017",
-     "y": 87,
-     "type": "Actual"
-    },
-    {
-     "x": "2018",
-     "y": 91,
-     "type": "Actual"
-    },
-    {
-     "x": "2019",
-     "y": 94,
-     "type": "Actual"
-    },
-    {
-     "x": "2020",
-     "y": 98,
-     "type": "Actual"
-    },
-    {
-     "x": "2020",
-     "y": 98,
-     "lo": 98,
-     "hi": 98,
-     "type": "Projected"
-    },
-    {
-     "x": "2021",
-     "y": 100,
-     "lo": 100,
-     "hi": 100,
-     "type": "Projected"
-    },
-    {
-     "x": "2022",
-     "y": 100,
-     "lo": 100,
-     "hi": 100,
-     "type": "Projected"
-    }
-   ],
-   "chart_spec": {
-    "layer": [
-     {
-      "mark": {
-       "type": "area",
-       "opacity": 0.2,
-       "color": "#f47230"
       },
-      "encoding": {
-       "x": {
-        "field": "x",
-        "type": "ordinal",
-        "title": "Year",
-        "sort": null,
-        "axis": {
-         "labelOverlap": true
+      "data": [
+        {
+          "x": "2021",
+          "y": 2
+        },
+        {
+          "x": "2022",
+          "y": 3
+        },
+        {
+          "x": "2023",
+          "y": 5
         }
-       },
-       "y": {
-        "field": "lo",
-        "type": "quantitative",
-        "title": "Homes with power (% of homes)",
-        "scale": {
-         "zero": false
+      ],
+      "is_prediction": false
+    }
+  },
+  {
+    "name": "stacked",
+    "chart": "stacked",
+    "rows": [
+      {
+        "x": "France",
+        "y": 60,
+        "series": "Nuclear"
+      },
+      {
+        "x": "France",
+        "y": 40,
+        "series": "Other"
+      },
+      {
+        "x": "Spain",
+        "y": 20,
+        "series": "Nuclear"
+      },
+      {
+        "x": "Spain",
+        "y": 80,
+        "series": "Other"
+      }
+    ],
+    "x_title": "Country",
+    "y_title": "Power (% of total)",
+    "expected": {
+      "kind": "comparison",
+      "chart_spec": {
+        "mark": {
+          "type": "bar",
+          "tooltip": true
+        },
+        "encoding": {
+          "y": {
+            "field": "x",
+            "type": "nominal",
+            "title": "Country",
+            "sort": null
+          },
+          "x": {
+            "field": "y",
+            "type": "quantitative",
+            "title": "Power (% of total)",
+            "stack": "zero"
+          },
+          "color": {
+            "field": "series",
+            "type": "nominal",
+            "title": null
+          }
         }
-       },
-       "y2": {
-        "field": "hi"
-       }
-      }
-     },
-     {
-      "mark": {
-       "type": "line",
-       "point": true,
-       "tooltip": true
       },
-      "encoding": {
-       "x": {
-        "field": "x",
-        "type": "ordinal",
-        "title": "Year",
-        "sort": null,
-        "axis": {
-         "labelOverlap": true
+      "data": [
+        {
+          "x": "France",
+          "y": 60,
+          "series": "Nuclear"
+        },
+        {
+          "x": "France",
+          "y": 40,
+          "series": "Other"
+        },
+        {
+          "x": "Spain",
+          "y": 20,
+          "series": "Nuclear"
+        },
+        {
+          "x": "Spain",
+          "y": 80,
+          "series": "Other"
         }
-       },
-       "y": {
-        "field": "y",
-        "type": "quantitative",
-        "title": "Homes with power (% of homes)",
-        "scale": {
-         "zero": false
+      ],
+      "is_prediction": false
+    }
+  },
+  {
+    "name": "heatmap",
+    "chart": "heatmap",
+    "rows": [
+      {
+        "x": "2026-01",
+        "y": 1,
+        "series": "Oslo"
+      },
+      {
+        "x": "2026-01",
+        "y": 2,
+        "series": "Cairo"
+      },
+      {
+        "x": "2026-02",
+        "y": 2,
+        "series": "Oslo"
+      },
+      {
+        "x": "2026-02",
+        "y": 4,
+        "series": "Cairo"
+      }
+    ],
+    "x_title": "Month",
+    "y_title": "Rain (mm)",
+    "expected": {
+      "kind": "comparison",
+      "chart_spec": {
+        "mark": {
+          "type": "rect",
+          "tooltip": true
+        },
+        "encoding": {
+          "x": {
+            "field": "x",
+            "type": "ordinal",
+            "title": "Month",
+            "sort": null,
+            "axis": {
+              "labelOverlap": true,
+              "grid": false
+            }
+          },
+          "y": {
+            "field": "series",
+            "type": "nominal",
+            "title": null,
+            "sort": null
+          },
+          "color": {
+            "field": "y",
+            "type": "quantitative",
+            "title": "Rain (mm)",
+            "scale": {
+              "range": [
+                "#cce3fd",
+                "#0e3d7e"
+              ]
+            },
+            "legend": {
+              "title": null
+            }
+          }
         }
-       },
-       "color": {
-        "field": "type",
-        "type": "nominal",
-        "title": null,
-        "scale": {
-         "domain": [
-          "Actual",
-          "Projected"
-         ],
-         "range": [
-          "#257de0",
-          "#f47230"
-         ]
+      },
+      "data": [
+        {
+          "x": "2026-01",
+          "y": 1,
+          "series": "Oslo"
+        },
+        {
+          "x": "2026-01",
+          "y": 2,
+          "series": "Cairo"
+        },
+        {
+          "x": "2026-02",
+          "y": 2,
+          "series": "Oslo"
+        },
+        {
+          "x": "2026-02",
+          "y": 4,
+          "series": "Cairo"
         }
-       },
-       "strokeDash": {
-        "field": "type",
-        "type": "nominal",
-        "title": null,
-        "scale": {
-         "domain": [
-          "Actual",
-          "Projected"
-         ],
-         "range": [
-          [
-           1,
-           0
-          ],
-          [
-           5,
-           4
-          ]
-         ]
+      ],
+      "is_prediction": false
+    }
+  },
+  {
+    "name": "histogram",
+    "chart": "histogram",
+    "rows": [
+      {
+        "x": "City 0",
+        "y": 0
+      },
+      {
+        "x": "City 1",
+        "y": 1.5
+      },
+      {
+        "x": "City 2",
+        "y": 3
+      },
+      {
+        "x": "City 3",
+        "y": 4.5
+      },
+      {
+        "x": "City 4",
+        "y": 6
+      },
+      {
+        "x": "City 5",
+        "y": 7.5
+      },
+      {
+        "x": "City 6",
+        "y": 9
+      },
+      {
+        "x": "City 7",
+        "y": 10.5
+      },
+      {
+        "x": "City 8",
+        "y": 12
+      },
+      {
+        "x": "City 9",
+        "y": 13.5
+      },
+      {
+        "x": "City 10",
+        "y": 15
+      },
+      {
+        "x": "City 11",
+        "y": 16.5
+      }
+    ],
+    "x_title": "Cities",
+    "y_title": "Temperature (°C)",
+    "expected": {
+      "kind": "comparison",
+      "chart_spec": {
+        "mark": {
+          "type": "bar",
+          "tooltip": true
+        },
+        "encoding": {
+          "x": {
+            "field": "y",
+            "type": "quantitative",
+            "bin": {
+              "maxbins": 12
+            },
+            "title": "Temperature (°C)"
+          },
+          "y": {
+            "aggregate": "count",
+            "type": "quantitative",
+            "title": "Number of cities"
+          }
         }
-       }
-      }
-     }
-    ]
-   }
-  }
- },
- {
-  "name": "area with groups",
-  "chart": "area",
-  "rows": [
-   {
-    "x": "2021",
-    "y": 3,
-    "series": "Solar"
-   },
-   {
-    "x": "2022",
-    "y": 4,
-    "series": "Solar"
-   },
-   {
-    "x": "2023",
-    "y": 6,
-    "series": "Solar"
-   },
-   {
-    "x": "2024",
-    "y": 7,
-    "series": "Solar"
-   },
-   {
-    "x": "2021",
-    "y": 6,
-    "series": "Wind"
-   },
-   {
-    "x": "2022",
-    "y": 7,
-    "series": "Wind"
-   },
-   {
-    "x": "2023",
-    "y": 9,
-    "series": "Wind"
-   },
-   {
-    "x": "2024",
-    "y": 10,
-    "series": "Wind"
-   }
-  ],
-  "x_title": "Year",
-  "y_title": "Power (TWh)",
-  "expected": {
-   "kind": "time_series",
-   "chart_spec": {
-    "mark": {
-     "type": "area",
-     "opacity": 0.85,
-     "line": false,
-     "tooltip": true
-    },
-    "encoding": {
-     "x": {
-      "field": "x",
-      "type": "ordinal",
-      "title": "Year",
-      "sort": null,
-      "axis": {
-       "labelOverlap": true
       },
-      "scale": {
-       "type": "point",
-       "padding": 0
-      }
-     },
-     "y": {
-      "field": "y",
-      "type": "quantitative",
-      "title": "Power (TWh)",
-      "stack": "zero"
-     },
-     "color": {
-      "field": "series",
-      "type": "nominal",
-      "title": null
-     }
+      "data": [
+        {
+          "x": "City 0",
+          "y": 0
+        },
+        {
+          "x": "City 1",
+          "y": 1.5
+        },
+        {
+          "x": "City 2",
+          "y": 3
+        },
+        {
+          "x": "City 3",
+          "y": 4.5
+        },
+        {
+          "x": "City 4",
+          "y": 6
+        },
+        {
+          "x": "City 5",
+          "y": 7.5
+        },
+        {
+          "x": "City 6",
+          "y": 9
+        },
+        {
+          "x": "City 7",
+          "y": 10.5
+        },
+        {
+          "x": "City 8",
+          "y": 12
+        },
+        {
+          "x": "City 9",
+          "y": 13.5
+        },
+        {
+          "x": "City 10",
+          "y": 15
+        },
+        {
+          "x": "City 11",
+          "y": 16.5
+        }
+      ],
+      "is_prediction": false
     }
-   },
-   "data": [
-    {
-     "x": "2021",
-     "y": 3,
-     "series": "Solar"
-    },
-    {
-     "x": "2022",
-     "y": 4,
-     "series": "Solar"
-    },
-    {
-     "x": "2023",
-     "y": 6,
-     "series": "Solar"
-    },
-    {
-     "x": "2024",
-     "y": 7,
-     "series": "Solar"
-    },
-    {
-     "x": "2021",
-     "y": 6,
-     "series": "Wind"
-    },
-    {
-     "x": "2022",
-     "y": 7,
-     "series": "Wind"
-    },
-    {
-     "x": "2023",
-     "y": 9,
-     "series": "Wind"
-    },
-    {
-     "x": "2024",
-     "y": 10,
-     "series": "Wind"
-    }
-   ],
-   "is_prediction": false
-  }
- },
- {
-  "name": "single area",
-  "chart": "area",
-  "rows": [
-   {
-    "x": "2021",
-    "y": 2
-   },
-   {
-    "x": "2022",
-    "y": 3
-   },
-   {
-    "x": "2023",
-    "y": 5
-   }
-  ],
-  "x_title": "Year",
-  "y_title": "Power (TWh)",
-  "expected": {
-   "kind": "time_series",
-   "chart_spec": {
-    "mark": {
-     "type": "area",
-     "opacity": 0.35,
-     "line": true,
-     "tooltip": true
-    },
-    "encoding": {
-     "x": {
-      "field": "x",
-      "type": "ordinal",
-      "title": "Year",
-      "sort": null,
-      "axis": {
-       "labelOverlap": true
+  },
+  {
+    "name": "scatter with names",
+    "chart": "scatter",
+    "rows": [
+      {
+        "label": "Peru",
+        "x": 7.1,
+        "y": 76.5
       },
-      "scale": {
-       "type": "point",
-       "padding": 0
+      {
+        "label": "Kenya",
+        "x": 2,
+        "y": 66.7,
+        "series": "Africa"
       }
-     },
-     "y": {
-      "field": "y",
-      "type": "quantitative",
-      "title": "Power (TWh)",
-      "stack": "zero"
-     }
-    }
-   },
-   "data": [
-    {
-     "x": "2021",
-     "y": 2
-    },
-    {
-     "x": "2022",
-     "y": 3
-    },
-    {
-     "x": "2023",
-     "y": 5
-    }
-   ],
-   "is_prediction": false
-  }
- },
- {
-  "name": "stacked",
-  "chart": "stacked",
-  "rows": [
-   {
-    "x": "France",
-    "y": 60,
-    "series": "Nuclear"
-   },
-   {
-    "x": "France",
-    "y": 40,
-    "series": "Other"
-   },
-   {
-    "x": "Spain",
-    "y": 20,
-    "series": "Nuclear"
-   },
-   {
-    "x": "Spain",
-    "y": 80,
-    "series": "Other"
-   }
-  ],
-  "x_title": "Country",
-  "y_title": "Power (% of total)",
-  "expected": {
-   "kind": "comparison",
-   "chart_spec": {
-    "mark": {
-     "type": "bar",
-     "tooltip": true
-    },
-    "encoding": {
-     "y": {
-      "field": "x",
-      "type": "nominal",
-      "title": "Country",
-      "sort": null
-     },
-     "x": {
-      "field": "y",
-      "type": "quantitative",
-      "title": "Power (% of total)",
-      "stack": "zero"
-     },
-     "color": {
-      "field": "series",
-      "type": "nominal",
-      "title": null
-     }
-    }
-   },
-   "data": [
-    {
-     "x": "France",
-     "y": 60,
-     "series": "Nuclear"
-    },
-    {
-     "x": "France",
-     "y": 40,
-     "series": "Other"
-    },
-    {
-     "x": "Spain",
-     "y": 20,
-     "series": "Nuclear"
-    },
-    {
-     "x": "Spain",
-     "y": 80,
-     "series": "Other"
-    }
-   ],
-   "is_prediction": false
-  }
- },
- {
-  "name": "heatmap",
-  "chart": "heatmap",
-  "rows": [
-   {
-    "x": "2026-01",
-    "y": 1,
-    "series": "Oslo"
-   },
-   {
-    "x": "2026-01",
-    "y": 2,
-    "series": "Cairo"
-   },
-   {
-    "x": "2026-02",
-    "y": 2,
-    "series": "Oslo"
-   },
-   {
-    "x": "2026-02",
-    "y": 4,
-    "series": "Cairo"
-   }
-  ],
-  "x_title": "Month",
-  "y_title": "Rain (mm)",
-  "expected": {
-   "kind": "comparison",
-   "chart_spec": {
-    "mark": {
-     "type": "rect",
-     "tooltip": true
-    },
-    "encoding": {
-     "x": {
-      "field": "x",
-      "type": "ordinal",
-      "title": "Month",
-      "sort": null,
-      "axis": {
-       "labelOverlap": true,
-       "grid": false
-      }
-     },
-     "y": {
-      "field": "series",
-      "type": "nominal",
-      "title": null,
-      "sort": null
-     },
-     "color": {
-      "field": "y",
-      "type": "quantitative",
-      "title": "Rain (mm)",
-      "scale": {
-       "range": [
-        "#cce3fd",
-        "#0e3d7e"
-       ]
+    ],
+    "x_title": "Income (thousand USD)",
+    "y_title": "Life expectancy (years)",
+    "expected": {
+      "kind": "comparison",
+      "chart_spec": {
+        "encoding": {
+          "x": {
+            "field": "x",
+            "type": "quantitative",
+            "title": "Income (thousand USD)",
+            "scale": {
+              "zero": false
+            }
+          },
+          "y": {
+            "field": "y",
+            "type": "quantitative",
+            "title": "Life expectancy (years)",
+            "scale": {
+              "zero": false
+            }
+          }
+        },
+        "layer": [
+          {
+            "mark": {
+              "type": "point",
+              "size": 80,
+              "tooltip": {
+                "content": "data"
+              }
+            },
+            "encoding": {
+              "color": {
+                "field": "series",
+                "type": "nominal",
+                "title": null
+              }
+            }
+          },
+          {
+            "mark": {
+              "type": "text",
+              "dy": -11
+            },
+            "encoding": {
+              "text": {
+                "field": "tag",
+                "type": "nominal"
+              }
+            }
+          }
+        ]
       },
-      "legend": {
-       "title": null
-      }
-     }
+      "data": [
+        {
+          "label": "Peru",
+          "x": 7.1,
+          "y": 76.5,
+          "tag": "Peru"
+        },
+        {
+          "label": "Kenya",
+          "x": 2,
+          "y": 66.7,
+          "series": "Africa",
+          "tag": "Kenya"
+        }
+      ],
+      "is_prediction": false
     }
-   },
-   "data": [
-    {
-     "x": "2026-01",
-     "y": 1,
-     "series": "Oslo"
-    },
-    {
-     "x": "2026-01",
-     "y": 2,
-     "series": "Cairo"
-    },
-    {
-     "x": "2026-02",
-     "y": 2,
-     "series": "Oslo"
-    },
-    {
-     "x": "2026-02",
-     "y": 4,
-     "series": "Cairo"
-    }
-   ],
-   "is_prediction": false
-  }
- },
- {
-  "name": "histogram",
-  "chart": "histogram",
-  "rows": [
-   {
-    "x": "City 0",
-    "y": 0
-   },
-   {
-    "x": "City 1",
-    "y": 1.5
-   },
-   {
-    "x": "City 2",
-    "y": 3
-   },
-   {
-    "x": "City 3",
-    "y": 4.5
-   },
-   {
-    "x": "City 4",
-    "y": 6
-   },
-   {
-    "x": "City 5",
-    "y": 7.5
-   },
-   {
-    "x": "City 6",
-    "y": 9
-   },
-   {
-    "x": "City 7",
-    "y": 10.5
-   },
-   {
-    "x": "City 8",
-    "y": 12
-   },
-   {
-    "x": "City 9",
-    "y": 13.5
-   },
-   {
-    "x": "City 10",
-    "y": 15
-   },
-   {
-    "x": "City 11",
-    "y": 16.5
-   }
-  ],
-  "x_title": "Cities",
-  "y_title": "Temperature (°C)",
-  "expected": {
-   "kind": "comparison",
-   "chart_spec": {
-    "mark": {
-     "type": "bar",
-     "tooltip": true
-    },
-    "encoding": {
-     "x": {
-      "field": "y",
-      "type": "quantitative",
-      "bin": {
-       "maxbins": 12
+  },
+  {
+    "name": "timeline with every date length",
+    "chart": "timeline",
+    "rows": [
+      {
+        "x": "Phase 1",
+        "start": "2024",
+        "end": "2024"
       },
-      "title": "Temperature (°C)"
-     },
-     "y": {
-      "aggregate": "count",
-      "type": "quantitative",
-      "title": "Number of cities"
-     }
-    }
-   },
-   "data": [
-    {
-     "x": "City 0",
-     "y": 0
-    },
-    {
-     "x": "City 1",
-     "y": 1.5
-    },
-    {
-     "x": "City 2",
-     "y": 3
-    },
-    {
-     "x": "City 3",
-     "y": 4.5
-    },
-    {
-     "x": "City 4",
-     "y": 6
-    },
-    {
-     "x": "City 5",
-     "y": 7.5
-    },
-    {
-     "x": "City 6",
-     "y": 9
-    },
-    {
-     "x": "City 7",
-     "y": 10.5
-    },
-    {
-     "x": "City 8",
-     "y": 12
-    },
-    {
-     "x": "City 9",
-     "y": 13.5
-    },
-    {
-     "x": "City 10",
-     "y": 15
-    },
-    {
-     "x": "City 11",
-     "y": 16.5
-    }
-   ],
-   "is_prediction": false
-  }
- },
- {
-  "name": "scatter with names",
-  "chart": "scatter",
-  "rows": [
-   {
-    "label": "Peru",
-    "x": 7.1,
-    "y": 76.5
-   },
-   {
-    "label": "Kenya",
-    "x": 2,
-    "y": 66.7,
-    "series": "Africa"
-   }
-  ],
-  "x_title": "Income (thousand USD)",
-  "y_title": "Life expectancy (years)",
-  "expected": {
-   "kind": "comparison",
-   "chart_spec": {
-    "encoding": {
-     "x": {
-      "field": "x",
-      "type": "quantitative",
-      "title": "Income (thousand USD)",
-      "scale": {
-       "zero": false
-      }
-     },
-     "y": {
-      "field": "y",
-      "type": "quantitative",
-      "title": "Life expectancy (years)",
-      "scale": {
-       "zero": false
-      }
-     }
-    },
-    "layer": [
-     {
-      "mark": {
-       "type": "point",
-       "size": 80,
-       "tooltip": {
-        "content": "data"
-       }
+      {
+        "x": "Phase 2",
+        "start": "2024-11",
+        "end": "2025-12"
       },
-      "encoding": {
-       "color": {
-        "field": "series",
-        "type": "nominal",
-        "title": null
-       }
+      {
+        "x": "Phase 3",
+        "start": "2025-12-30",
+        "end": "2025-12-31",
+        "series": "Late"
       }
-     },
-     {
-      "mark": {
-       "type": "text",
-       "dy": -11
+    ],
+    "x_title": "Phase",
+    "y_title": "Dates",
+    "expected": {
+      "kind": "time_series",
+      "chart_spec": {
+        "mark": {
+          "type": "bar",
+          "tooltip": true
+        },
+        "encoding": {
+          "y": {
+            "field": "x",
+            "type": "nominal",
+            "title": null,
+            "sort": null
+          },
+          "x": {
+            "field": "start",
+            "type": "temporal",
+            "scale": {
+              "type": "utc"
+            },
+            "title": null
+          },
+          "x2": {
+            "field": "to"
+          },
+          "color": {
+            "field": "series",
+            "type": "nominal",
+            "title": null
+          }
+        }
       },
-      "encoding": {
-       "text": {
-        "field": "tag",
-        "type": "nominal"
-       }
-      }
-     }
-    ]
-   },
-   "data": [
-    {
-     "label": "Peru",
-     "x": 7.1,
-     "y": 76.5,
-     "tag": "Peru"
-    },
-    {
-     "label": "Kenya",
-     "x": 2,
-     "y": 66.7,
-     "series": "Africa",
-     "tag": "Kenya"
+      "data": [
+        {
+          "x": "Phase 1",
+          "start": "2024",
+          "end": "2024",
+          "to": "2025-01-01"
+        },
+        {
+          "x": "Phase 2",
+          "start": "2024-11",
+          "end": "2025-12",
+          "to": "2026-01-01"
+        },
+        {
+          "x": "Phase 3",
+          "start": "2025-12-30",
+          "end": "2025-12-31",
+          "series": "Late",
+          "to": "2026-01-01"
+        }
+      ],
+      "is_prediction": false
     }
-   ],
-   "is_prediction": false
-  }
- },
- {
-  "name": "timeline with every date length",
-  "chart": "timeline",
-  "rows": [
-   {
-    "x": "Phase 1",
-    "start": "2024",
-    "end": "2024"
-   },
-   {
-    "x": "Phase 2",
-    "start": "2024-11",
-    "end": "2025-12"
-   },
-   {
-    "x": "Phase 3",
-    "start": "2025-12-30",
-    "end": "2025-12-31",
-    "series": "Late"
-   }
-  ],
-  "x_title": "Phase",
-  "y_title": "Dates",
-  "expected": {
-   "kind": "time_series",
-   "chart_spec": {
-    "mark": {
-     "type": "bar",
-     "tooltip": true
-    },
-    "encoding": {
-     "y": {
-      "field": "x",
-      "type": "nominal",
-      "title": null,
-      "sort": null
-     },
-     "x": {
-      "field": "start",
-      "type": "temporal",
-      "scale": {
-       "type": "utc"
+  },
+  {
+    "name": "auto: two years become columns",
+    "chart": "auto",
+    "rows": [
+      {
+        "x": "1990",
+        "y": 73
       },
-      "title": null
-     },
-     "x2": {
-      "field": "to"
-     },
-     "color": {
-      "field": "series",
-      "type": "nominal",
-      "title": null
-     }
-    }
-   },
-   "data": [
-    {
-     "x": "Phase 1",
-     "start": "2024",
-     "end": "2024",
-     "to": "2025-01-01"
-    },
-    {
-     "x": "Phase 2",
-     "start": "2024-11",
-     "end": "2025-12",
-     "to": "2026-01-01"
-    },
-    {
-     "x": "Phase 3",
-     "start": "2025-12-30",
-     "end": "2025-12-31",
-     "series": "Late",
-     "to": "2026-01-01"
-    }
-   ],
-   "is_prediction": false
-  }
- },
- {
-  "name": "auto: two years become columns",
-  "chart": "auto",
-  "rows": [
-   {
-    "x": "1990",
-    "y": 73
-   },
-   {
-    "x": "2025",
-    "y": 60
-   }
-  ],
-  "x_title": "Year",
-  "y_title": "Share (%)",
-  "expected": {
-   "kind": "time_series",
-   "chart_spec": {
-    "mark": {
-     "type": "bar",
-     "tooltip": true
-    },
-    "encoding": {
-     "x": {
-      "field": "x",
-      "type": "ordinal",
-      "title": "Year",
-      "sort": null,
-      "axis": {
-       "labelOverlap": true
+      {
+        "x": "2025",
+        "y": 60
       }
-     },
-     "y": {
-      "field": "y",
-      "type": "quantitative",
-      "title": "Share (%)"
-     }
-    }
-   },
-   "data": [
-    {
-     "x": "1990",
-     "y": 73
-    },
-    {
-     "x": "2025",
-     "y": 60
-    }
-   ],
-   "is_prediction": false
-  }
- },
- {
-  "name": "auto: many years become a line",
-  "chart": "auto",
-  "rows": [
-   {
-    "x": "2018",
-    "y": 0
-   },
-   {
-    "x": "2019",
-    "y": 1
-   },
-   {
-    "x": "2020",
-    "y": 4
-   },
-   {
-    "x": "2021",
-    "y": 9
-   },
-   {
-    "x": "2022",
-    "y": 16
-   }
-  ],
-  "x_title": "Year",
-  "y_title": "Count",
-  "expected": {
-   "kind": "time_series",
-   "chart_spec": {
-    "mark": {
-     "type": "line",
-     "point": true,
-     "tooltip": true
-    },
-    "encoding": {
-     "x": {
-      "field": "x",
-      "type": "ordinal",
-      "title": "Year",
-      "sort": null,
-      "axis": {
-       "labelOverlap": true
-      }
-     },
-     "y": {
-      "field": "y",
-      "type": "quantitative",
-      "title": "Count",
-      "scale": {
-       "zero": false
-      }
-     }
-    }
-   },
-   "data": [
-    {
-     "x": "2018",
-     "y": 0
-    },
-    {
-     "x": "2019",
-     "y": 1
-    },
-    {
-     "x": "2020",
-     "y": 4
-    },
-    {
-     "x": "2021",
-     "y": 9
-    },
-    {
-     "x": "2022",
-     "y": 16
-    }
-   ],
-   "is_prediction": false
-  }
- },
- {
-  "name": "auto: shares of a whole become a pie",
-  "chart": "auto",
-  "rows": [
-   {
-    "x": "Yes",
-    "y": 48
-   },
-   {
-    "x": "No",
-    "y": 45
-   },
-   {
-    "x": "Unsure",
-    "y": 7
-   }
-  ],
-  "x_title": "Answer",
-  "y_title": "Answers (%)",
-  "expected": {
-   "kind": "direct_numbers",
-   "chart_spec": {
-    "mark": {
-     "type": "arc",
-     "innerRadius": 50,
-     "tooltip": true
-    },
-    "encoding": {
-     "theta": {
-      "field": "y",
-      "type": "quantitative",
-      "title": "Answers (%)",
-      "stack": true
-     },
-     "color": {
-      "field": "x",
-      "type": "nominal",
-      "title": "Answer",
-      "sort": null
-     }
-    }
-   },
-   "data": [
-    {
-     "x": "Yes",
-     "y": 48
-    },
-    {
-     "x": "No",
-     "y": 45
-    },
-    {
-     "x": "Unsure",
-     "y": 7
-    }
-   ],
-   "is_prediction": false
-  }
- },
- {
-  "name": "auto: shares that don't add up stay bars",
-  "chart": "auto",
-  "rows": [
-   {
-    "x": "Yes",
-    "y": 48
-   },
-   {
-    "x": "No",
-    "y": 7
-   }
-  ],
-  "x_title": "Answer",
-  "y_title": "Answers (%)",
-  "expected": {
-   "kind": "comparison",
-   "chart_spec": {
-    "mark": {
-     "type": "bar",
-     "tooltip": true
-    },
-    "encoding": {
-     "y": {
-      "field": "x",
-      "type": "nominal",
-      "title": "Answer",
-      "sort": null
-     },
-     "x": {
-      "field": "y",
-      "type": "quantitative",
-      "title": "Answers (%)"
-     }
-    }
-   },
-   "data": [
-    {
-     "x": "Yes",
-     "y": 48
-    },
-    {
-     "x": "No",
-     "y": 7
-    }
-   ],
-   "is_prediction": false
-  }
- },
- {
-  "name": "auto: before and after becomes a dumbbell",
-  "chart": "auto",
-  "rows": [
-   {
-    "x": "Italy",
-    "y": 3,
-    "series": "2020"
-   },
-   {
-    "x": "Italy",
-    "y": 4.5,
-    "series": "2025"
-   },
-   {
-    "x": "Spain",
-    "y": 5,
-    "series": "2020"
-   },
-   {
-    "x": "Spain",
-    "y": 6.5,
-    "series": "2025"
-   },
-   {
-    "x": "Malta",
-    "y": 2,
-    "series": "2020"
-   },
-   {
-    "x": "Malta",
-    "y": 3.5,
-    "series": "2025"
-   }
-  ],
-  "x_title": "Country",
-  "y_title": "Rate (%)",
-  "expected": {
-   "kind": "comparison",
-   "chart_spec": {
-    "encoding": {
-     "y": {
-      "field": "x",
-      "type": "nominal",
-      "title": "Country",
-      "sort": null
-     },
-     "x": {
-      "field": "y",
-      "type": "quantitative",
-      "title": "Rate (%)",
-      "scale": {
-       "zero": false
-      }
-     }
-    },
-    "layer": [
-     {
-      "mark": {
-       "type": "line",
-       "color": "#b8b8b8",
-       "strokeWidth": 3
+    ],
+    "x_title": "Year",
+    "y_title": "Share (%)",
+    "expected": {
+      "kind": "time_series",
+      "chart_spec": {
+        "mark": {
+          "type": "bar",
+          "tooltip": true
+        },
+        "encoding": {
+          "x": {
+            "field": "x",
+            "type": "ordinal",
+            "title": "Year",
+            "sort": null,
+            "axis": {
+              "labelOverlap": true
+            }
+          },
+          "y": {
+            "field": "y",
+            "type": "quantitative",
+            "title": "Share (%)"
+          }
+        }
       },
-      "encoding": {
-       "detail": {
-        "field": "x",
-        "type": "nominal"
-       }
-      }
-     },
-     {
-      "mark": {
-       "type": "point",
-       "size": 120,
-       "tooltip": true
+      "data": [
+        {
+          "x": "1990",
+          "y": 73
+        },
+        {
+          "x": "2025",
+          "y": 60
+        }
+      ],
+      "is_prediction": false
+    }
+  },
+  {
+    "name": "auto: many years become a line",
+    "chart": "auto",
+    "rows": [
+      {
+        "x": "2018",
+        "y": 0
       },
-      "encoding": {
-       "color": {
-        "field": "series",
-        "type": "nominal",
-        "title": null,
-        "sort": null
-       }
-      }
-     }
-    ]
-   },
-   "data": [
-    {
-     "x": "Italy",
-     "y": 3,
-     "series": "2020"
-    },
-    {
-     "x": "Italy",
-     "y": 4.5,
-     "series": "2025"
-    },
-    {
-     "x": "Spain",
-     "y": 5,
-     "series": "2020"
-    },
-    {
-     "x": "Spain",
-     "y": 6.5,
-     "series": "2025"
-    },
-    {
-     "x": "Malta",
-     "y": 2,
-     "series": "2020"
-    },
-    {
-     "x": "Malta",
-     "y": 3.5,
-     "series": "2025"
-    }
-   ],
-   "is_prediction": false
-  }
- },
- {
-  "name": "auto: totals and their parts are stacked",
-  "chart": "auto",
-  "rows": [
-   {
-    "x": "France",
-    "y": 70,
-    "series": "Low carbon"
-   },
-   {
-    "x": "France",
-    "y": 30,
-    "series": "Fossil"
-   },
-   {
-    "x": "Spain",
-    "y": 20,
-    "series": "Low carbon"
-   },
-   {
-    "x": "Spain",
-    "y": 80,
-    "series": "Fossil"
-   }
-  ],
-  "x_title": "Country",
-  "y_title": "Power (% of total)",
-  "expected": {
-   "kind": "comparison",
-   "chart_spec": {
-    "mark": {
-     "type": "bar",
-     "tooltip": true
-    },
-    "encoding": {
-     "y": {
-      "field": "x",
-      "type": "nominal",
-      "title": "Country",
-      "sort": null
-     },
-     "x": {
-      "field": "y",
-      "type": "quantitative",
-      "title": "Power (% of total)",
-      "stack": "zero"
-     },
-     "color": {
-      "field": "series",
-      "type": "nominal",
-      "title": null
-     }
-    }
-   },
-   "data": [
-    {
-     "x": "France",
-     "y": 70,
-     "series": "Low carbon"
-    },
-    {
-     "x": "France",
-     "y": 30,
-     "series": "Fossil"
-    },
-    {
-     "x": "Spain",
-     "y": 20,
-     "series": "Low carbon"
-    },
-    {
-     "x": "Spain",
-     "y": 80,
-     "series": "Fossil"
-    }
-   ],
-   "is_prediction": false
-  }
- },
- {
-  "name": "auto: many groups become a heatmap",
-  "chart": "auto",
-  "rows": [
-   {
-    "x": "A",
-    "y": 0,
-    "series": "Group 0"
-   },
-   {
-    "x": "A",
-    "y": 1,
-    "series": "Group 1"
-   },
-   {
-    "x": "A",
-    "y": 2,
-    "series": "Group 2"
-   },
-   {
-    "x": "A",
-    "y": 3,
-    "series": "Group 3"
-   },
-   {
-    "x": "B",
-    "y": 1,
-    "series": "Group 0"
-   },
-   {
-    "x": "B",
-    "y": 2,
-    "series": "Group 1"
-   },
-   {
-    "x": "B",
-    "y": 3,
-    "series": "Group 2"
-   },
-   {
-    "x": "B",
-    "y": 4,
-    "series": "Group 3"
-   },
-   {
-    "x": "C",
-    "y": 2,
-    "series": "Group 0"
-   },
-   {
-    "x": "C",
-    "y": 3,
-    "series": "Group 1"
-   },
-   {
-    "x": "C",
-    "y": 4,
-    "series": "Group 2"
-   },
-   {
-    "x": "C",
-    "y": 5,
-    "series": "Group 3"
-   },
-   {
-    "x": "D",
-    "y": 3,
-    "series": "Group 0"
-   },
-   {
-    "x": "D",
-    "y": 4,
-    "series": "Group 1"
-   },
-   {
-    "x": "D",
-    "y": 5,
-    "series": "Group 2"
-   },
-   {
-    "x": "D",
-    "y": 6,
-    "series": "Group 3"
-   },
-   {
-    "x": "E",
-    "y": 4,
-    "series": "Group 0"
-   },
-   {
-    "x": "E",
-    "y": 5,
-    "series": "Group 1"
-   },
-   {
-    "x": "E",
-    "y": 6,
-    "series": "Group 2"
-   },
-   {
-    "x": "E",
-    "y": 7,
-    "series": "Group 3"
-   },
-   {
-    "x": "F",
-    "y": 5,
-    "series": "Group 0"
-   },
-   {
-    "x": "F",
-    "y": 6,
-    "series": "Group 1"
-   },
-   {
-    "x": "F",
-    "y": 7,
-    "series": "Group 2"
-   },
-   {
-    "x": "F",
-    "y": 8,
-    "series": "Group 3"
-   },
-   {
-    "x": "G",
-    "y": 6,
-    "series": "Group 0"
-   },
-   {
-    "x": "G",
-    "y": 7,
-    "series": "Group 1"
-   },
-   {
-    "x": "G",
-    "y": 8,
-    "series": "Group 2"
-   },
-   {
-    "x": "G",
-    "y": 9,
-    "series": "Group 3"
-   }
-  ],
-  "x_title": "Place",
-  "y_title": "Cases",
-  "expected": {
-   "kind": "comparison",
-   "chart_spec": {
-    "mark": {
-     "type": "rect",
-     "tooltip": true
-    },
-    "encoding": {
-     "x": {
-      "field": "x",
-      "type": "ordinal",
-      "title": "Place",
-      "sort": null,
-      "axis": {
-       "labelOverlap": true,
-       "grid": false
-      }
-     },
-     "y": {
-      "field": "series",
-      "type": "nominal",
-      "title": null,
-      "sort": null
-     },
-     "color": {
-      "field": "y",
-      "type": "quantitative",
-      "title": "Cases",
-      "scale": {
-       "range": [
-        "#cce3fd",
-        "#0e3d7e"
-       ]
+      {
+        "x": "2019",
+        "y": 1
       },
-      "legend": {
-       "title": null
-      }
-     }
-    }
-   },
-   "data": [
-    {
-     "x": "A",
-     "y": 0,
-     "series": "Group 0"
-    },
-    {
-     "x": "A",
-     "y": 1,
-     "series": "Group 1"
-    },
-    {
-     "x": "A",
-     "y": 2,
-     "series": "Group 2"
-    },
-    {
-     "x": "A",
-     "y": 3,
-     "series": "Group 3"
-    },
-    {
-     "x": "B",
-     "y": 1,
-     "series": "Group 0"
-    },
-    {
-     "x": "B",
-     "y": 2,
-     "series": "Group 1"
-    },
-    {
-     "x": "B",
-     "y": 3,
-     "series": "Group 2"
-    },
-    {
-     "x": "B",
-     "y": 4,
-     "series": "Group 3"
-    },
-    {
-     "x": "C",
-     "y": 2,
-     "series": "Group 0"
-    },
-    {
-     "x": "C",
-     "y": 3,
-     "series": "Group 1"
-    },
-    {
-     "x": "C",
-     "y": 4,
-     "series": "Group 2"
-    },
-    {
-     "x": "C",
-     "y": 5,
-     "series": "Group 3"
-    },
-    {
-     "x": "D",
-     "y": 3,
-     "series": "Group 0"
-    },
-    {
-     "x": "D",
-     "y": 4,
-     "series": "Group 1"
-    },
-    {
-     "x": "D",
-     "y": 5,
-     "series": "Group 2"
-    },
-    {
-     "x": "D",
-     "y": 6,
-     "series": "Group 3"
-    },
-    {
-     "x": "E",
-     "y": 4,
-     "series": "Group 0"
-    },
-    {
-     "x": "E",
-     "y": 5,
-     "series": "Group 1"
-    },
-    {
-     "x": "E",
-     "y": 6,
-     "series": "Group 2"
-    },
-    {
-     "x": "E",
-     "y": 7,
-     "series": "Group 3"
-    },
-    {
-     "x": "F",
-     "y": 5,
-     "series": "Group 0"
-    },
-    {
-     "x": "F",
-     "y": 6,
-     "series": "Group 1"
-    },
-    {
-     "x": "F",
-     "y": 7,
-     "series": "Group 2"
-    },
-    {
-     "x": "F",
-     "y": 8,
-     "series": "Group 3"
-    },
-    {
-     "x": "G",
-     "y": 6,
-     "series": "Group 0"
-    },
-    {
-     "x": "G",
-     "y": 7,
-     "series": "Group 1"
-    },
-    {
-     "x": "G",
-     "y": 8,
-     "series": "Group 2"
-    },
-    {
-     "x": "G",
-     "y": 9,
-     "series": "Group 3"
-    }
-   ],
-   "is_prediction": false
-  }
- },
- {
-  "name": "auto: many values become a histogram",
-  "chart": "auto",
-  "rows": [
-   {
-    "x": "Town 0",
-    "y": 0
-   },
-   {
-    "x": "Town 1",
-    "y": 7
-   },
-   {
-    "x": "Town 2",
-    "y": 14
-   },
-   {
-    "x": "Town 3",
-    "y": 21
-   },
-   {
-    "x": "Town 4",
-    "y": 5
-   },
-   {
-    "x": "Town 5",
-    "y": 12
-   },
-   {
-    "x": "Town 6",
-    "y": 19
-   },
-   {
-    "x": "Town 7",
-    "y": 3
-   },
-   {
-    "x": "Town 8",
-    "y": 10
-   },
-   {
-    "x": "Town 9",
-    "y": 17
-   },
-   {
-    "x": "Town 10",
-    "y": 1
-   },
-   {
-    "x": "Town 11",
-    "y": 8
-   },
-   {
-    "x": "Town 12",
-    "y": 15
-   },
-   {
-    "x": "Town 13",
-    "y": 22
-   },
-   {
-    "x": "Town 14",
-    "y": 6
-   },
-   {
-    "x": "Town 15",
-    "y": 13
-   },
-   {
-    "x": "Town 16",
-    "y": 20
-   },
-   {
-    "x": "Town 17",
-    "y": 4
-   },
-   {
-    "x": "Town 18",
-    "y": 11
-   },
-   {
-    "x": "Town 19",
-    "y": 18
-   },
-   {
-    "x": "Town 20",
-    "y": 2
-   },
-   {
-    "x": "Town 21",
-    "y": 9
-   },
-   {
-    "x": "Town 22",
-    "y": 16
-   },
-   {
-    "x": "Town 23",
-    "y": 0
-   },
-   {
-    "x": "Town 24",
-    "y": 7
-   },
-   {
-    "x": "Town 25",
-    "y": 14
-   },
-   {
-    "x": "Town 26",
-    "y": 21
-   },
-   {
-    "x": "Town 27",
-    "y": 5
-   },
-   {
-    "x": "Town 28",
-    "y": 12
-   },
-   {
-    "x": "Town 29",
-    "y": 19
-   }
-  ],
-  "x_title": "Towns",
-  "y_title": "Income (thousand USD)",
-  "expected": {
-   "kind": "comparison",
-   "chart_spec": {
-    "mark": {
-     "type": "bar",
-     "tooltip": true
-    },
-    "encoding": {
-     "x": {
-      "field": "y",
-      "type": "quantitative",
-      "bin": {
-       "maxbins": 12
+      {
+        "x": "2020",
+        "y": 4
       },
-      "title": "Income (thousand USD)"
-     },
-     "y": {
-      "aggregate": "count",
-      "type": "quantitative",
-      "title": "Number of towns"
-     }
-    }
-   },
-   "data": [
-    {
-     "x": "Town 0",
-     "y": 0
-    },
-    {
-     "x": "Town 1",
-     "y": 7
-    },
-    {
-     "x": "Town 2",
-     "y": 14
-    },
-    {
-     "x": "Town 3",
-     "y": 21
-    },
-    {
-     "x": "Town 4",
-     "y": 5
-    },
-    {
-     "x": "Town 5",
-     "y": 12
-    },
-    {
-     "x": "Town 6",
-     "y": 19
-    },
-    {
-     "x": "Town 7",
-     "y": 3
-    },
-    {
-     "x": "Town 8",
-     "y": 10
-    },
-    {
-     "x": "Town 9",
-     "y": 17
-    },
-    {
-     "x": "Town 10",
-     "y": 1
-    },
-    {
-     "x": "Town 11",
-     "y": 8
-    },
-    {
-     "x": "Town 12",
-     "y": 15
-    },
-    {
-     "x": "Town 13",
-     "y": 22
-    },
-    {
-     "x": "Town 14",
-     "y": 6
-    },
-    {
-     "x": "Town 15",
-     "y": 13
-    },
-    {
-     "x": "Town 16",
-     "y": 20
-    },
-    {
-     "x": "Town 17",
-     "y": 4
-    },
-    {
-     "x": "Town 18",
-     "y": 11
-    },
-    {
-     "x": "Town 19",
-     "y": 18
-    },
-    {
-     "x": "Town 20",
-     "y": 2
-    },
-    {
-     "x": "Town 21",
-     "y": 9
-    },
-    {
-     "x": "Town 22",
-     "y": 16
-    },
-    {
-     "x": "Town 23",
-     "y": 0
-    },
-    {
-     "x": "Town 24",
-     "y": 7
-    },
-    {
-     "x": "Town 25",
-     "y": 14
-    },
-    {
-     "x": "Town 26",
-     "y": 21
-    },
-    {
-     "x": "Town 27",
-     "y": 5
-    },
-    {
-     "x": "Town 28",
-     "y": 12
-    },
-    {
-     "x": "Town 29",
-     "y": 19
-    }
-   ],
-   "is_prediction": false
-  }
- },
- {
-  "name": "auto: a few groups compared",
-  "chart": "auto",
-  "rows": [
-   {
-    "x": "Boys",
-    "y": 4,
-    "series": "2020 cohort"
-   },
-   {
-    "x": "Girls",
-    "y": 5,
-    "series": "2020 cohort"
-   },
-   {
-    "x": "Boys",
-    "y": 6,
-    "series": "Later"
-   },
-   {
-    "x": "Girls",
-    "y": 7,
-    "series": "Later"
-   }
-  ],
-  "x_title": "Group",
-  "y_title": "Score",
-  "expected": {
-   "kind": "comparison",
-   "chart_spec": {
-    "mark": {
-     "type": "bar",
-     "tooltip": true
-    },
-    "encoding": {
-     "y": {
-      "field": "x",
-      "type": "nominal",
-      "title": "Group",
-      "sort": null
-     },
-     "x": {
-      "field": "y",
-      "type": "quantitative",
-      "title": "Score"
-     },
-     "color": {
-      "field": "series",
-      "type": "nominal",
-      "title": null
-     },
-     "yOffset": {
-      "field": "series"
-     }
-    }
-   },
-   "data": [
-    {
-     "x": "Boys",
-     "y": 4,
-     "series": "2020 cohort"
-    },
-    {
-     "x": "Girls",
-     "y": 5,
-     "series": "2020 cohort"
-    },
-    {
-     "x": "Boys",
-     "y": 6,
-     "series": "Later"
-    },
-    {
-     "x": "Girls",
-     "y": 7,
-     "series": "Later"
-    }
-   ],
-   "is_prediction": false
-  }
- },
- {
-  "name": "scatter hides names that would collide",
-  "chart": "scatter",
-  "rows": [
-   {
-    "label": "Peru",
-    "x": 7.1,
-    "y": 76.5
-   },
-   {
-    "label": "Brazil",
-    "x": 10,
-    "y": 75.9
-   },
-   {
-    "label": "Japan",
-    "x": 34,
-    "y": 84.5
-   }
-  ],
-  "x_title": "Income",
-  "y_title": "Years",
-  "expected": {
-   "kind": "comparison",
-   "chart_spec": {
-    "encoding": {
-     "x": {
-      "field": "x",
-      "type": "quantitative",
-      "title": "Income",
-      "scale": {
-       "zero": false
-      }
-     },
-     "y": {
-      "field": "y",
-      "type": "quantitative",
-      "title": "Years",
-      "scale": {
-       "zero": false
-      }
-     }
-    },
-    "layer": [
-     {
-      "mark": {
-       "type": "point",
-       "size": 80,
-       "tooltip": {
-        "content": "data"
-       }
-      }
-     },
-     {
-      "mark": {
-       "type": "text",
-       "dy": -11
+      {
+        "x": "2021",
+        "y": 9
       },
-      "encoding": {
-       "text": {
-        "field": "tag",
-        "type": "nominal"
-       }
+      {
+        "x": "2022",
+        "y": 16
       }
-     }
-    ]
-   },
-   "data": [
-    {
-     "label": "Peru",
-     "x": 7.1,
-     "y": 76.5,
-     "tag": "Peru"
-    },
-    {
-     "label": "Brazil",
-     "x": 10,
-     "y": 75.9,
-     "tag": ""
-    },
-    {
-     "label": "Japan",
-     "x": 34,
-     "y": 84.5,
-     "tag": "Japan"
+    ],
+    "x_title": "Year",
+    "y_title": "Count",
+    "expected": {
+      "kind": "time_series",
+      "chart_spec": {
+        "mark": {
+          "type": "line",
+          "point": true,
+          "tooltip": true
+        },
+        "encoding": {
+          "x": {
+            "field": "x",
+            "type": "ordinal",
+            "title": "Year",
+            "sort": null,
+            "axis": {
+              "labelOverlap": true
+            }
+          },
+          "y": {
+            "field": "y",
+            "type": "quantitative",
+            "title": "Count",
+            "scale": {
+              "zero": false
+            }
+          }
+        }
+      },
+      "data": [
+        {
+          "x": "2018",
+          "y": 0
+        },
+        {
+          "x": "2019",
+          "y": 1
+        },
+        {
+          "x": "2020",
+          "y": 4
+        },
+        {
+          "x": "2021",
+          "y": 9
+        },
+        {
+          "x": "2022",
+          "y": 16
+        }
+      ],
+      "is_prediction": false
     }
-   ],
-   "is_prediction": false
-  }
- },
- {
-  "name": "auto: huge gaps get a log scale",
-  "chart": "auto",
-  "rows": [
-   {
-    "x": "Mosquitoes",
-    "y": 760000
-   },
-   {
-    "x": "Humans",
-    "y": 419927
-   },
-   {
-    "x": "Snakes",
-    "y": 100000
-   },
-   {
-    "x": "Hippos",
-    "y": 500
-   }
-  ],
-  "x_title": "Animal",
-  "y_title": "Deaths per year",
-  "expected": {
-   "kind": "comparison",
-   "chart_spec": {
-    "encoding": {
-     "y": {
-      "field": "x",
-      "type": "nominal",
-      "title": "Animal",
-      "sort": null
-     },
-     "x": {
-      "field": "y",
-      "type": "quantitative",
-      "title": "Deaths per year (each step is 10 times more)",
-      "scale": {
-       "type": "log",
-       "domain": [
-        100,
-        1000000
-       ]
+  },
+  {
+    "name": "auto: shares of a whole become a pie",
+    "chart": "auto",
+    "rows": [
+      {
+        "x": "Yes",
+        "y": 48
       },
-      "axis": {
-       "values": [
-        100,
-        1000,
-        10000,
-        100000,
-        1000000
-       ],
-       "format": "~s"
-      }
-     }
-    },
-    "layer": [
-     {
-      "mark": {
-       "type": "point",
-       "size": 130,
-       "tooltip": true
-      }
-     },
-     {
-      "mark": {
-       "type": "text",
-       "align": "left",
-       "dx": 11
+      {
+        "x": "No",
+        "y": 45
       },
-      "encoding": {
-       "text": {
-        "field": "y",
-        "type": "quantitative",
-        "format": ",~r"
-       }
+      {
+        "x": "Unsure",
+        "y": 7
       }
-     }
-    ]
-   },
-   "data": [
-    {
-     "x": "Mosquitoes",
-     "y": 760000
-    },
-    {
-     "x": "Humans",
-     "y": 419927
-    },
-    {
-     "x": "Snakes",
-     "y": 100000
-    },
-    {
-     "x": "Hippos",
-     "y": 500
+    ],
+    "x_title": "Answer",
+    "y_title": "Answers (%)",
+    "expected": {
+      "kind": "direct_numbers",
+      "chart_spec": {
+        "mark": {
+          "type": "arc",
+          "innerRadius": 50,
+          "tooltip": true
+        },
+        "encoding": {
+          "theta": {
+            "field": "y",
+            "type": "quantitative",
+            "title": "Answers (%)",
+            "stack": true
+          },
+          "color": {
+            "field": "x",
+            "type": "nominal",
+            "title": "Answer",
+            "sort": null
+          }
+        }
+      },
+      "data": [
+        {
+          "x": "Yes",
+          "y": 48
+        },
+        {
+          "x": "No",
+          "y": 45
+        },
+        {
+          "x": "Unsure",
+          "y": 7
+        }
+      ],
+      "is_prediction": false
     }
-   ],
-   "is_prediction": false
-  }
- },
- {
-  "name": "log scale below one",
-  "chart": "log",
-  "rows": [
-   {
-    "x": "A",
-    "y": 0.02
-   },
-   {
-    "x": "B",
-    "y": 3
-   }
-  ],
-  "x_title": "Thing",
-  "y_title": "Rate",
-  "expected": {
-   "kind": "comparison",
-   "chart_spec": {
-    "encoding": {
-     "y": {
-      "field": "x",
-      "type": "nominal",
-      "title": "Thing",
-      "sort": null
-     },
-     "x": {
-      "field": "y",
-      "type": "quantitative",
-      "title": "Rate (each step is 10 times more)",
-      "scale": {
-       "type": "log",
-       "domain": [
-        0.01,
-        10
-       ]
+  },
+  {
+    "name": "auto: shares that don't add up stay bars",
+    "chart": "auto",
+    "rows": [
+      {
+        "x": "Yes",
+        "y": 48
       },
-      "axis": {
-       "values": [
-        0.01,
-        0.1,
-        1,
-        10
-       ],
-       "format": "~s"
+      {
+        "x": "No",
+        "y": 7
       }
-     }
-    },
-    "layer": [
-     {
-      "mark": {
-       "type": "point",
-       "size": 130,
-       "tooltip": true
-      }
-     },
-     {
-      "mark": {
-       "type": "text",
-       "align": "left",
-       "dx": 11
+    ],
+    "x_title": "Answer",
+    "y_title": "Answers (%)",
+    "expected": {
+      "kind": "comparison",
+      "chart_spec": {
+        "mark": {
+          "type": "bar",
+          "tooltip": true
+        },
+        "encoding": {
+          "y": {
+            "field": "x",
+            "type": "nominal",
+            "title": "Answer",
+            "sort": null
+          },
+          "x": {
+            "field": "y",
+            "type": "quantitative",
+            "title": "Answers (%)"
+          }
+        }
       },
-      "encoding": {
-       "text": {
-        "field": "y",
-        "type": "quantitative",
-        "format": ",~r"
-       }
-      }
-     }
-    ]
-   },
-   "data": [
-    {
-     "x": "A",
-     "y": 0.02
-    },
-    {
-     "x": "B",
-     "y": 3
+      "data": [
+        {
+          "x": "Yes",
+          "y": 48
+        },
+        {
+          "x": "No",
+          "y": 7
+        }
+      ],
+      "is_prediction": false
     }
-   ],
-   "is_prediction": false
+  },
+  {
+    "name": "auto: before and after becomes a dumbbell",
+    "chart": "auto",
+    "rows": [
+      {
+        "x": "Italy",
+        "y": 3,
+        "series": "2020"
+      },
+      {
+        "x": "Italy",
+        "y": 4.5,
+        "series": "2025"
+      },
+      {
+        "x": "Spain",
+        "y": 5,
+        "series": "2020"
+      },
+      {
+        "x": "Spain",
+        "y": 6.5,
+        "series": "2025"
+      },
+      {
+        "x": "Malta",
+        "y": 2,
+        "series": "2020"
+      },
+      {
+        "x": "Malta",
+        "y": 3.5,
+        "series": "2025"
+      }
+    ],
+    "x_title": "Country",
+    "y_title": "Rate (%)",
+    "expected": {
+      "kind": "comparison",
+      "chart_spec": {
+        "encoding": {
+          "y": {
+            "field": "x",
+            "type": "nominal",
+            "title": "Country",
+            "sort": null
+          },
+          "x": {
+            "field": "y",
+            "type": "quantitative",
+            "title": "Rate (%)",
+            "scale": {
+              "zero": false
+            }
+          }
+        },
+        "layer": [
+          {
+            "mark": {
+              "type": "line",
+              "color": "#b8b8b8",
+              "strokeWidth": 3
+            },
+            "encoding": {
+              "detail": {
+                "field": "x",
+                "type": "nominal"
+              }
+            }
+          },
+          {
+            "mark": {
+              "type": "point",
+              "size": 120,
+              "tooltip": true
+            },
+            "encoding": {
+              "color": {
+                "field": "series",
+                "type": "nominal",
+                "title": null,
+                "sort": null
+              }
+            }
+          }
+        ]
+      },
+      "data": [
+        {
+          "x": "Italy",
+          "y": 3,
+          "series": "2020"
+        },
+        {
+          "x": "Italy",
+          "y": 4.5,
+          "series": "2025"
+        },
+        {
+          "x": "Spain",
+          "y": 5,
+          "series": "2020"
+        },
+        {
+          "x": "Spain",
+          "y": 6.5,
+          "series": "2025"
+        },
+        {
+          "x": "Malta",
+          "y": 2,
+          "series": "2020"
+        },
+        {
+          "x": "Malta",
+          "y": 3.5,
+          "series": "2025"
+        }
+      ],
+      "is_prediction": false
+    }
+  },
+  {
+    "name": "auto: totals and their parts are stacked",
+    "chart": "auto",
+    "rows": [
+      {
+        "x": "France",
+        "y": 70,
+        "series": "Low carbon"
+      },
+      {
+        "x": "France",
+        "y": 30,
+        "series": "Fossil"
+      },
+      {
+        "x": "Spain",
+        "y": 20,
+        "series": "Low carbon"
+      },
+      {
+        "x": "Spain",
+        "y": 80,
+        "series": "Fossil"
+      }
+    ],
+    "x_title": "Country",
+    "y_title": "Power (% of total)",
+    "expected": {
+      "kind": "comparison",
+      "chart_spec": {
+        "mark": {
+          "type": "bar",
+          "tooltip": true
+        },
+        "encoding": {
+          "y": {
+            "field": "x",
+            "type": "nominal",
+            "title": "Country",
+            "sort": null
+          },
+          "x": {
+            "field": "y",
+            "type": "quantitative",
+            "title": "Power (% of total)",
+            "stack": "zero"
+          },
+          "color": {
+            "field": "series",
+            "type": "nominal",
+            "title": null
+          }
+        }
+      },
+      "data": [
+        {
+          "x": "France",
+          "y": 70,
+          "series": "Low carbon"
+        },
+        {
+          "x": "France",
+          "y": 30,
+          "series": "Fossil"
+        },
+        {
+          "x": "Spain",
+          "y": 20,
+          "series": "Low carbon"
+        },
+        {
+          "x": "Spain",
+          "y": 80,
+          "series": "Fossil"
+        }
+      ],
+      "is_prediction": false
+    }
+  },
+  {
+    "name": "auto: many groups become a heatmap",
+    "chart": "auto",
+    "rows": [
+      {
+        "x": "A",
+        "y": 0,
+        "series": "Group 0"
+      },
+      {
+        "x": "A",
+        "y": 1,
+        "series": "Group 1"
+      },
+      {
+        "x": "A",
+        "y": 2,
+        "series": "Group 2"
+      },
+      {
+        "x": "A",
+        "y": 3,
+        "series": "Group 3"
+      },
+      {
+        "x": "B",
+        "y": 1,
+        "series": "Group 0"
+      },
+      {
+        "x": "B",
+        "y": 2,
+        "series": "Group 1"
+      },
+      {
+        "x": "B",
+        "y": 3,
+        "series": "Group 2"
+      },
+      {
+        "x": "B",
+        "y": 4,
+        "series": "Group 3"
+      },
+      {
+        "x": "C",
+        "y": 2,
+        "series": "Group 0"
+      },
+      {
+        "x": "C",
+        "y": 3,
+        "series": "Group 1"
+      },
+      {
+        "x": "C",
+        "y": 4,
+        "series": "Group 2"
+      },
+      {
+        "x": "C",
+        "y": 5,
+        "series": "Group 3"
+      },
+      {
+        "x": "D",
+        "y": 3,
+        "series": "Group 0"
+      },
+      {
+        "x": "D",
+        "y": 4,
+        "series": "Group 1"
+      },
+      {
+        "x": "D",
+        "y": 5,
+        "series": "Group 2"
+      },
+      {
+        "x": "D",
+        "y": 6,
+        "series": "Group 3"
+      },
+      {
+        "x": "E",
+        "y": 4,
+        "series": "Group 0"
+      },
+      {
+        "x": "E",
+        "y": 5,
+        "series": "Group 1"
+      },
+      {
+        "x": "E",
+        "y": 6,
+        "series": "Group 2"
+      },
+      {
+        "x": "E",
+        "y": 7,
+        "series": "Group 3"
+      },
+      {
+        "x": "F",
+        "y": 5,
+        "series": "Group 0"
+      },
+      {
+        "x": "F",
+        "y": 6,
+        "series": "Group 1"
+      },
+      {
+        "x": "F",
+        "y": 7,
+        "series": "Group 2"
+      },
+      {
+        "x": "F",
+        "y": 8,
+        "series": "Group 3"
+      },
+      {
+        "x": "G",
+        "y": 6,
+        "series": "Group 0"
+      },
+      {
+        "x": "G",
+        "y": 7,
+        "series": "Group 1"
+      },
+      {
+        "x": "G",
+        "y": 8,
+        "series": "Group 2"
+      },
+      {
+        "x": "G",
+        "y": 9,
+        "series": "Group 3"
+      }
+    ],
+    "x_title": "Place",
+    "y_title": "Cases",
+    "expected": {
+      "kind": "comparison",
+      "chart_spec": {
+        "mark": {
+          "type": "rect",
+          "tooltip": true
+        },
+        "encoding": {
+          "x": {
+            "field": "x",
+            "type": "ordinal",
+            "title": "Place",
+            "sort": null,
+            "axis": {
+              "labelOverlap": true,
+              "grid": false
+            }
+          },
+          "y": {
+            "field": "series",
+            "type": "nominal",
+            "title": null,
+            "sort": null
+          },
+          "color": {
+            "field": "y",
+            "type": "quantitative",
+            "title": "Cases",
+            "scale": {
+              "range": [
+                "#cce3fd",
+                "#0e3d7e"
+              ]
+            },
+            "legend": {
+              "title": null
+            }
+          }
+        }
+      },
+      "data": [
+        {
+          "x": "A",
+          "y": 0,
+          "series": "Group 0"
+        },
+        {
+          "x": "A",
+          "y": 1,
+          "series": "Group 1"
+        },
+        {
+          "x": "A",
+          "y": 2,
+          "series": "Group 2"
+        },
+        {
+          "x": "A",
+          "y": 3,
+          "series": "Group 3"
+        },
+        {
+          "x": "B",
+          "y": 1,
+          "series": "Group 0"
+        },
+        {
+          "x": "B",
+          "y": 2,
+          "series": "Group 1"
+        },
+        {
+          "x": "B",
+          "y": 3,
+          "series": "Group 2"
+        },
+        {
+          "x": "B",
+          "y": 4,
+          "series": "Group 3"
+        },
+        {
+          "x": "C",
+          "y": 2,
+          "series": "Group 0"
+        },
+        {
+          "x": "C",
+          "y": 3,
+          "series": "Group 1"
+        },
+        {
+          "x": "C",
+          "y": 4,
+          "series": "Group 2"
+        },
+        {
+          "x": "C",
+          "y": 5,
+          "series": "Group 3"
+        },
+        {
+          "x": "D",
+          "y": 3,
+          "series": "Group 0"
+        },
+        {
+          "x": "D",
+          "y": 4,
+          "series": "Group 1"
+        },
+        {
+          "x": "D",
+          "y": 5,
+          "series": "Group 2"
+        },
+        {
+          "x": "D",
+          "y": 6,
+          "series": "Group 3"
+        },
+        {
+          "x": "E",
+          "y": 4,
+          "series": "Group 0"
+        },
+        {
+          "x": "E",
+          "y": 5,
+          "series": "Group 1"
+        },
+        {
+          "x": "E",
+          "y": 6,
+          "series": "Group 2"
+        },
+        {
+          "x": "E",
+          "y": 7,
+          "series": "Group 3"
+        },
+        {
+          "x": "F",
+          "y": 5,
+          "series": "Group 0"
+        },
+        {
+          "x": "F",
+          "y": 6,
+          "series": "Group 1"
+        },
+        {
+          "x": "F",
+          "y": 7,
+          "series": "Group 2"
+        },
+        {
+          "x": "F",
+          "y": 8,
+          "series": "Group 3"
+        },
+        {
+          "x": "G",
+          "y": 6,
+          "series": "Group 0"
+        },
+        {
+          "x": "G",
+          "y": 7,
+          "series": "Group 1"
+        },
+        {
+          "x": "G",
+          "y": 8,
+          "series": "Group 2"
+        },
+        {
+          "x": "G",
+          "y": 9,
+          "series": "Group 3"
+        }
+      ],
+      "is_prediction": false
+    }
+  },
+  {
+    "name": "auto: many values become a histogram",
+    "chart": "auto",
+    "rows": [
+      {
+        "x": "Town 0",
+        "y": 0
+      },
+      {
+        "x": "Town 1",
+        "y": 7
+      },
+      {
+        "x": "Town 2",
+        "y": 14
+      },
+      {
+        "x": "Town 3",
+        "y": 21
+      },
+      {
+        "x": "Town 4",
+        "y": 5
+      },
+      {
+        "x": "Town 5",
+        "y": 12
+      },
+      {
+        "x": "Town 6",
+        "y": 19
+      },
+      {
+        "x": "Town 7",
+        "y": 3
+      },
+      {
+        "x": "Town 8",
+        "y": 10
+      },
+      {
+        "x": "Town 9",
+        "y": 17
+      },
+      {
+        "x": "Town 10",
+        "y": 1
+      },
+      {
+        "x": "Town 11",
+        "y": 8
+      },
+      {
+        "x": "Town 12",
+        "y": 15
+      },
+      {
+        "x": "Town 13",
+        "y": 22
+      },
+      {
+        "x": "Town 14",
+        "y": 6
+      },
+      {
+        "x": "Town 15",
+        "y": 13
+      },
+      {
+        "x": "Town 16",
+        "y": 20
+      },
+      {
+        "x": "Town 17",
+        "y": 4
+      },
+      {
+        "x": "Town 18",
+        "y": 11
+      },
+      {
+        "x": "Town 19",
+        "y": 18
+      },
+      {
+        "x": "Town 20",
+        "y": 2
+      },
+      {
+        "x": "Town 21",
+        "y": 9
+      },
+      {
+        "x": "Town 22",
+        "y": 16
+      },
+      {
+        "x": "Town 23",
+        "y": 0
+      },
+      {
+        "x": "Town 24",
+        "y": 7
+      },
+      {
+        "x": "Town 25",
+        "y": 14
+      },
+      {
+        "x": "Town 26",
+        "y": 21
+      },
+      {
+        "x": "Town 27",
+        "y": 5
+      },
+      {
+        "x": "Town 28",
+        "y": 12
+      },
+      {
+        "x": "Town 29",
+        "y": 19
+      }
+    ],
+    "x_title": "Towns",
+    "y_title": "Income (thousand USD)",
+    "expected": {
+      "kind": "comparison",
+      "chart_spec": {
+        "mark": {
+          "type": "bar",
+          "tooltip": true
+        },
+        "encoding": {
+          "x": {
+            "field": "y",
+            "type": "quantitative",
+            "bin": {
+              "maxbins": 12
+            },
+            "title": "Income (thousand USD)"
+          },
+          "y": {
+            "aggregate": "count",
+            "type": "quantitative",
+            "title": "Number of towns"
+          }
+        }
+      },
+      "data": [
+        {
+          "x": "Town 0",
+          "y": 0
+        },
+        {
+          "x": "Town 1",
+          "y": 7
+        },
+        {
+          "x": "Town 2",
+          "y": 14
+        },
+        {
+          "x": "Town 3",
+          "y": 21
+        },
+        {
+          "x": "Town 4",
+          "y": 5
+        },
+        {
+          "x": "Town 5",
+          "y": 12
+        },
+        {
+          "x": "Town 6",
+          "y": 19
+        },
+        {
+          "x": "Town 7",
+          "y": 3
+        },
+        {
+          "x": "Town 8",
+          "y": 10
+        },
+        {
+          "x": "Town 9",
+          "y": 17
+        },
+        {
+          "x": "Town 10",
+          "y": 1
+        },
+        {
+          "x": "Town 11",
+          "y": 8
+        },
+        {
+          "x": "Town 12",
+          "y": 15
+        },
+        {
+          "x": "Town 13",
+          "y": 22
+        },
+        {
+          "x": "Town 14",
+          "y": 6
+        },
+        {
+          "x": "Town 15",
+          "y": 13
+        },
+        {
+          "x": "Town 16",
+          "y": 20
+        },
+        {
+          "x": "Town 17",
+          "y": 4
+        },
+        {
+          "x": "Town 18",
+          "y": 11
+        },
+        {
+          "x": "Town 19",
+          "y": 18
+        },
+        {
+          "x": "Town 20",
+          "y": 2
+        },
+        {
+          "x": "Town 21",
+          "y": 9
+        },
+        {
+          "x": "Town 22",
+          "y": 16
+        },
+        {
+          "x": "Town 23",
+          "y": 0
+        },
+        {
+          "x": "Town 24",
+          "y": 7
+        },
+        {
+          "x": "Town 25",
+          "y": 14
+        },
+        {
+          "x": "Town 26",
+          "y": 21
+        },
+        {
+          "x": "Town 27",
+          "y": 5
+        },
+        {
+          "x": "Town 28",
+          "y": 12
+        },
+        {
+          "x": "Town 29",
+          "y": 19
+        }
+      ],
+      "is_prediction": false
+    }
+  },
+  {
+    "name": "auto: a few groups compared",
+    "chart": "auto",
+    "rows": [
+      {
+        "x": "Boys",
+        "y": 4,
+        "series": "2020 cohort"
+      },
+      {
+        "x": "Girls",
+        "y": 5,
+        "series": "2020 cohort"
+      },
+      {
+        "x": "Boys",
+        "y": 6,
+        "series": "Later"
+      },
+      {
+        "x": "Girls",
+        "y": 7,
+        "series": "Later"
+      }
+    ],
+    "x_title": "Group",
+    "y_title": "Score",
+    "expected": {
+      "kind": "comparison",
+      "chart_spec": {
+        "mark": {
+          "type": "bar",
+          "tooltip": true
+        },
+        "encoding": {
+          "y": {
+            "field": "x",
+            "type": "nominal",
+            "title": "Group",
+            "sort": null
+          },
+          "x": {
+            "field": "y",
+            "type": "quantitative",
+            "title": "Score"
+          },
+          "color": {
+            "field": "series",
+            "type": "nominal",
+            "title": null
+          },
+          "yOffset": {
+            "field": "series"
+          }
+        }
+      },
+      "data": [
+        {
+          "x": "Boys",
+          "y": 4,
+          "series": "2020 cohort"
+        },
+        {
+          "x": "Girls",
+          "y": 5,
+          "series": "2020 cohort"
+        },
+        {
+          "x": "Boys",
+          "y": 6,
+          "series": "Later"
+        },
+        {
+          "x": "Girls",
+          "y": 7,
+          "series": "Later"
+        }
+      ],
+      "is_prediction": false
+    }
+  },
+  {
+    "name": "scatter hides names that would collide",
+    "chart": "scatter",
+    "rows": [
+      {
+        "label": "Peru",
+        "x": 7.1,
+        "y": 76.5
+      },
+      {
+        "label": "Brazil",
+        "x": 10,
+        "y": 75.9
+      },
+      {
+        "label": "Japan",
+        "x": 34,
+        "y": 84.5
+      }
+    ],
+    "x_title": "Income",
+    "y_title": "Years",
+    "expected": {
+      "kind": "comparison",
+      "chart_spec": {
+        "encoding": {
+          "x": {
+            "field": "x",
+            "type": "quantitative",
+            "title": "Income",
+            "scale": {
+              "zero": false
+            }
+          },
+          "y": {
+            "field": "y",
+            "type": "quantitative",
+            "title": "Years",
+            "scale": {
+              "zero": false
+            }
+          }
+        },
+        "layer": [
+          {
+            "mark": {
+              "type": "point",
+              "size": 80,
+              "tooltip": {
+                "content": "data"
+              }
+            }
+          },
+          {
+            "mark": {
+              "type": "text",
+              "dy": -11
+            },
+            "encoding": {
+              "text": {
+                "field": "tag",
+                "type": "nominal"
+              }
+            }
+          }
+        ]
+      },
+      "data": [
+        {
+          "label": "Peru",
+          "x": 7.1,
+          "y": 76.5,
+          "tag": "Peru"
+        },
+        {
+          "label": "Brazil",
+          "x": 10,
+          "y": 75.9,
+          "tag": ""
+        },
+        {
+          "label": "Japan",
+          "x": 34,
+          "y": 84.5,
+          "tag": "Japan"
+        }
+      ],
+      "is_prediction": false
+    }
+  },
+  {
+    "name": "auto: huge gaps get a log scale",
+    "chart": "auto",
+    "rows": [
+      {
+        "x": "Mosquitoes",
+        "y": 760000
+      },
+      {
+        "x": "Humans",
+        "y": 419927
+      },
+      {
+        "x": "Snakes",
+        "y": 100000
+      },
+      {
+        "x": "Hippos",
+        "y": 500
+      }
+    ],
+    "x_title": "Animal",
+    "y_title": "Deaths per year",
+    "expected": {
+      "kind": "comparison",
+      "chart_spec": {
+        "encoding": {
+          "y": {
+            "field": "x",
+            "type": "nominal",
+            "title": "Animal",
+            "sort": null
+          },
+          "x": {
+            "field": "y",
+            "type": "quantitative",
+            "title": "Deaths per year (each step is 10 times more)",
+            "scale": {
+              "type": "log",
+              "domain": [
+                100,
+                1000000
+              ]
+            },
+            "axis": {
+              "values": [
+                100,
+                1000,
+                10000,
+                100000,
+                1000000
+              ],
+              "format": "~s"
+            }
+          }
+        },
+        "layer": [
+          {
+            "mark": {
+              "type": "point",
+              "size": 130,
+              "tooltip": true
+            }
+          },
+          {
+            "mark": {
+              "type": "text",
+              "align": "left",
+              "dx": 11
+            },
+            "encoding": {
+              "text": {
+                "field": "y",
+                "type": "quantitative",
+                "format": ",~r"
+              }
+            }
+          }
+        ]
+      },
+      "data": [
+        {
+          "x": "Mosquitoes",
+          "y": 760000
+        },
+        {
+          "x": "Humans",
+          "y": 419927
+        },
+        {
+          "x": "Snakes",
+          "y": 100000
+        },
+        {
+          "x": "Hippos",
+          "y": 500
+        }
+      ],
+      "is_prediction": false
+    }
+  },
+  {
+    "name": "log scale below one",
+    "chart": "log",
+    "rows": [
+      {
+        "x": "A",
+        "y": 0.02
+      },
+      {
+        "x": "B",
+        "y": 3
+      }
+    ],
+    "x_title": "Thing",
+    "y_title": "Rate",
+    "expected": {
+      "kind": "comparison",
+      "chart_spec": {
+        "encoding": {
+          "y": {
+            "field": "x",
+            "type": "nominal",
+            "title": "Thing",
+            "sort": null
+          },
+          "x": {
+            "field": "y",
+            "type": "quantitative",
+            "title": "Rate (each step is 10 times more)",
+            "scale": {
+              "type": "log",
+              "domain": [
+                0.01,
+                10
+              ]
+            },
+            "axis": {
+              "values": [
+                0.01,
+                0.1,
+                1,
+                10
+              ],
+              "format": "~s"
+            }
+          }
+        },
+        "layer": [
+          {
+            "mark": {
+              "type": "point",
+              "size": 130,
+              "tooltip": true
+            }
+          },
+          {
+            "mark": {
+              "type": "text",
+              "align": "left",
+              "dx": 11
+            },
+            "encoding": {
+              "text": {
+                "field": "y",
+                "type": "quantitative",
+                "format": ",~r"
+              }
+            }
+          }
+        ]
+      },
+      "data": [
+        {
+          "x": "A",
+          "y": 0.02
+        },
+        {
+          "x": "B",
+          "y": 3
+        }
+      ],
+      "is_prediction": false
+    }
+  },
+  {
+    "name": "new: map",
+    "chart": "map",
+    "x_title": "Name",
+    "y_title": "Value",
+    "rows": [
+      {
+        "x": "Land 0",
+        "y": 0.0
+      },
+      {
+        "x": "Land 1",
+        "y": 1.5
+      },
+      {
+        "x": "Land 2",
+        "y": 3.0
+      },
+      {
+        "x": "Land 3",
+        "y": 4.5
+      },
+      {
+        "x": "Land 4",
+        "y": 6.0
+      },
+      {
+        "x": "Land 5",
+        "y": 7.5
+      },
+      {
+        "x": "Land 6",
+        "y": 9.0
+      },
+      {
+        "x": "Land 7",
+        "y": 10.5
+      },
+      {
+        "x": "Land 8",
+        "y": 12.0
+      },
+      {
+        "x": "Land 9",
+        "y": 13.5
+      }
+    ],
+    "expected": {
+      "kind": "comparison",
+      "chart_spec": {
+        "name": "map",
+        "mark": {
+          "type": "geoshape",
+          "tooltip": true
+        },
+        "encoding": {
+          "detail": {
+            "field": "x",
+            "type": "nominal",
+            "title": "Name"
+          },
+          "color": {
+            "field": "y",
+            "type": "quantitative",
+            "title": "Value"
+          }
+        }
+      },
+      "data": [
+        {
+          "x": "Land 0",
+          "y": 0.0
+        },
+        {
+          "x": "Land 1",
+          "y": 1.5
+        },
+        {
+          "x": "Land 2",
+          "y": 3.0
+        },
+        {
+          "x": "Land 3",
+          "y": 4.5
+        },
+        {
+          "x": "Land 4",
+          "y": 6.0
+        },
+        {
+          "x": "Land 5",
+          "y": 7.5
+        },
+        {
+          "x": "Land 6",
+          "y": 9.0
+        },
+        {
+          "x": "Land 7",
+          "y": 10.5
+        },
+        {
+          "x": "Land 8",
+          "y": 12.0
+        },
+        {
+          "x": "Land 9",
+          "y": 13.5
+        }
+      ],
+      "is_prediction": false
+    }
+  },
+  {
+    "name": "new: swarm",
+    "chart": "swarm",
+    "x_title": "Name",
+    "y_title": "Value",
+    "rows": [
+      {
+        "x": "Land 0",
+        "y": 0
+      },
+      {
+        "x": "Land 1",
+        "y": 2
+      },
+      {
+        "x": "Land 2",
+        "y": 4
+      },
+      {
+        "x": "Land 3",
+        "y": 6
+      },
+      {
+        "x": "Land 4",
+        "y": 8
+      },
+      {
+        "x": "Land 5",
+        "y": 10
+      },
+      {
+        "x": "Land 6",
+        "y": 12
+      },
+      {
+        "x": "Land 7",
+        "y": 14
+      },
+      {
+        "x": "Land 8",
+        "y": 16
+      },
+      {
+        "x": "Land 9",
+        "y": 18
+      },
+      {
+        "x": "Land 10",
+        "y": 20
+      },
+      {
+        "x": "Land 11",
+        "y": 22
+      },
+      {
+        "x": "Land 12",
+        "y": 24
+      },
+      {
+        "x": "Land 13",
+        "y": 26
+      },
+      {
+        "x": "Land 14",
+        "y": 28
+      }
+    ],
+    "expected": {
+      "kind": "comparison",
+      "chart_spec": {
+        "name": "swarm",
+        "mark": {
+          "type": "circle",
+          "tooltip": true
+        },
+        "encoding": {
+          "detail": {
+            "field": "x",
+            "type": "nominal",
+            "title": "Name"
+          },
+          "x": {
+            "field": "y",
+            "type": "quantitative",
+            "title": "Value",
+            "scale": {
+              "zero": false
+            }
+          }
+        }
+      },
+      "data": [
+        {
+          "x": "Land 0",
+          "y": 0
+        },
+        {
+          "x": "Land 1",
+          "y": 2
+        },
+        {
+          "x": "Land 2",
+          "y": 4
+        },
+        {
+          "x": "Land 3",
+          "y": 6
+        },
+        {
+          "x": "Land 4",
+          "y": 8
+        },
+        {
+          "x": "Land 5",
+          "y": 10
+        },
+        {
+          "x": "Land 6",
+          "y": 12
+        },
+        {
+          "x": "Land 7",
+          "y": 14
+        },
+        {
+          "x": "Land 8",
+          "y": 16
+        },
+        {
+          "x": "Land 9",
+          "y": 18
+        },
+        {
+          "x": "Land 10",
+          "y": 20
+        },
+        {
+          "x": "Land 11",
+          "y": 22
+        },
+        {
+          "x": "Land 12",
+          "y": 24
+        },
+        {
+          "x": "Land 13",
+          "y": 26
+        },
+        {
+          "x": "Land 14",
+          "y": 28
+        }
+      ],
+      "is_prediction": false
+    }
+  },
+  {
+    "name": "new: stripes",
+    "chart": "stripes",
+    "x_title": "Name",
+    "y_title": "Value",
+    "rows": [
+      {
+        "x": "2000",
+        "y": 0
+      },
+      {
+        "x": "2001",
+        "y": 2
+      },
+      {
+        "x": "2002",
+        "y": 4
+      },
+      {
+        "x": "2003",
+        "y": 1
+      },
+      {
+        "x": "2004",
+        "y": 3
+      },
+      {
+        "x": "2005",
+        "y": 0
+      },
+      {
+        "x": "2006",
+        "y": 2
+      },
+      {
+        "x": "2007",
+        "y": 4
+      },
+      {
+        "x": "2008",
+        "y": 1
+      },
+      {
+        "x": "2009",
+        "y": 3
+      },
+      {
+        "x": "2010",
+        "y": 0
+      },
+      {
+        "x": "2011",
+        "y": 2
+      },
+      {
+        "x": "2012",
+        "y": 4
+      },
+      {
+        "x": "2013",
+        "y": 1
+      },
+      {
+        "x": "2014",
+        "y": 3
+      }
+    ],
+    "expected": {
+      "kind": "time_series",
+      "chart_spec": {
+        "name": "stripes",
+        "mark": {
+          "type": "rect",
+          "tooltip": true
+        },
+        "encoding": {
+          "x": {
+            "field": "x",
+            "type": "ordinal",
+            "title": "Name",
+            "sort": null,
+            "axis": {
+              "labelOverlap": true
+            }
+          },
+          "color": {
+            "field": "y",
+            "type": "quantitative",
+            "title": "Value"
+          }
+        }
+      },
+      "data": [
+        {
+          "x": "2000",
+          "y": 0
+        },
+        {
+          "x": "2001",
+          "y": 2
+        },
+        {
+          "x": "2002",
+          "y": 4
+        },
+        {
+          "x": "2003",
+          "y": 1
+        },
+        {
+          "x": "2004",
+          "y": 3
+        },
+        {
+          "x": "2005",
+          "y": 0
+        },
+        {
+          "x": "2006",
+          "y": 2
+        },
+        {
+          "x": "2007",
+          "y": 4
+        },
+        {
+          "x": "2008",
+          "y": 1
+        },
+        {
+          "x": "2009",
+          "y": 3
+        },
+        {
+          "x": "2010",
+          "y": 0
+        },
+        {
+          "x": "2011",
+          "y": 2
+        },
+        {
+          "x": "2012",
+          "y": 4
+        },
+        {
+          "x": "2013",
+          "y": 1
+        },
+        {
+          "x": "2014",
+          "y": 3
+        }
+      ],
+      "is_prediction": false
+    }
+  },
+  {
+    "name": "new: waffle",
+    "chart": "waffle",
+    "x_title": "Name",
+    "y_title": "Share (%)",
+    "rows": [
+      {
+        "x": "Gas",
+        "y": 61
+      },
+      {
+        "x": "Wind",
+        "y": 39
+      }
+    ],
+    "expected": {
+      "kind": "direct_numbers",
+      "chart_spec": {
+        "name": "waffle",
+        "mark": {
+          "type": "square",
+          "tooltip": true
+        },
+        "encoding": {
+          "color": {
+            "field": "x",
+            "type": "nominal",
+            "title": "Name"
+          },
+          "theta": {
+            "field": "y",
+            "type": "quantitative",
+            "title": "Share (%)"
+          }
+        }
+      },
+      "data": [
+        {
+          "x": "Gas",
+          "y": 61
+        },
+        {
+          "x": "Wind",
+          "y": 39
+        }
+      ],
+      "is_prediction": false
+    }
+  },
+  {
+    "name": "new: slope",
+    "chart": "slope",
+    "x_title": "Name",
+    "y_title": "Value",
+    "rows": [
+      {
+        "x": "A",
+        "y": 2000,
+        "series": "2000"
+      },
+      {
+        "x": "A",
+        "y": 2025,
+        "series": "2025"
+      },
+      {
+        "x": "B",
+        "y": 2001,
+        "series": "2000"
+      },
+      {
+        "x": "B",
+        "y": 2026,
+        "series": "2025"
+      },
+      {
+        "x": "C",
+        "y": 2002,
+        "series": "2000"
+      },
+      {
+        "x": "C",
+        "y": 2027,
+        "series": "2025"
+      }
+    ],
+    "expected": {
+      "kind": "comparison",
+      "chart_spec": {
+        "name": "slope",
+        "mark": {
+          "type": "line",
+          "tooltip": true
+        },
+        "encoding": {
+          "x": {
+            "field": "series",
+            "type": "ordinal",
+            "title": null,
+            "sort": null
+          },
+          "y": {
+            "field": "y",
+            "type": "quantitative",
+            "title": "Value",
+            "scale": {
+              "zero": false
+            }
+          },
+          "detail": {
+            "field": "x",
+            "type": "nominal",
+            "title": "Name"
+          }
+        }
+      },
+      "data": [
+        {
+          "x": "A",
+          "y": 2000,
+          "series": "2000"
+        },
+        {
+          "x": "A",
+          "y": 2025,
+          "series": "2025"
+        },
+        {
+          "x": "B",
+          "y": 2001,
+          "series": "2000"
+        },
+        {
+          "x": "B",
+          "y": 2026,
+          "series": "2025"
+        },
+        {
+          "x": "C",
+          "y": 2002,
+          "series": "2000"
+        },
+        {
+          "x": "C",
+          "y": 2027,
+          "series": "2025"
+        }
+      ],
+      "is_prediction": false
+    }
+  },
+  {
+    "name": "new: rank",
+    "chart": "rank",
+    "x_title": "Name",
+    "y_title": "Value",
+    "rows": [
+      {
+        "x": "2023",
+        "y": 2,
+        "series": "A"
+      },
+      {
+        "x": "2024",
+        "y": 3,
+        "series": "A"
+      },
+      {
+        "x": "2025",
+        "y": 4,
+        "series": "A"
+      },
+      {
+        "x": "2023",
+        "y": 3,
+        "series": "B"
+      },
+      {
+        "x": "2024",
+        "y": 5,
+        "series": "B"
+      },
+      {
+        "x": "2025",
+        "y": 7,
+        "series": "B"
+      },
+      {
+        "x": "2023",
+        "y": 2,
+        "series": "C"
+      },
+      {
+        "x": "2024",
+        "y": 5,
+        "series": "C"
+      },
+      {
+        "x": "2025",
+        "y": 8,
+        "series": "C"
+      }
+    ],
+    "expected": {
+      "kind": "time_series",
+      "chart_spec": {
+        "name": "rank",
+        "mark": {
+          "type": "line",
+          "tooltip": true
+        },
+        "encoding": {
+          "x": {
+            "field": "x",
+            "type": "ordinal",
+            "title": "Name",
+            "sort": null,
+            "axis": {
+              "labelOverlap": true
+            }
+          },
+          "y": {
+            "field": "y",
+            "type": "quantitative",
+            "title": "Value"
+          },
+          "color": {
+            "field": "series",
+            "type": "nominal",
+            "title": null
+          }
+        }
+      },
+      "data": [
+        {
+          "x": "2023",
+          "y": 2,
+          "series": "A"
+        },
+        {
+          "x": "2024",
+          "y": 3,
+          "series": "A"
+        },
+        {
+          "x": "2025",
+          "y": 4,
+          "series": "A"
+        },
+        {
+          "x": "2023",
+          "y": 3,
+          "series": "B"
+        },
+        {
+          "x": "2024",
+          "y": 5,
+          "series": "B"
+        },
+        {
+          "x": "2025",
+          "y": 7,
+          "series": "B"
+        },
+        {
+          "x": "2023",
+          "y": 2,
+          "series": "C"
+        },
+        {
+          "x": "2024",
+          "y": 5,
+          "series": "C"
+        },
+        {
+          "x": "2025",
+          "y": 8,
+          "series": "C"
+        }
+      ],
+      "is_prediction": false
+    }
+  },
+  {
+    "name": "new: gap",
+    "chart": "gap",
+    "x_title": "Name",
+    "y_title": "Value",
+    "rows": [
+      {
+        "x": "2022",
+        "y": 2,
+        "series": "Yes"
+      },
+      {
+        "x": "2023",
+        "y": 3,
+        "series": "Yes"
+      },
+      {
+        "x": "2024",
+        "y": 4,
+        "series": "Yes"
+      },
+      {
+        "x": "2025",
+        "y": 5,
+        "series": "Yes"
+      },
+      {
+        "x": "2022",
+        "y": 3,
+        "series": "No"
+      },
+      {
+        "x": "2023",
+        "y": 5,
+        "series": "No"
+      },
+      {
+        "x": "2024",
+        "y": 7,
+        "series": "No"
+      },
+      {
+        "x": "2025",
+        "y": 9,
+        "series": "No"
+      }
+    ],
+    "expected": {
+      "kind": "time_series",
+      "chart_spec": {
+        "name": "gap",
+        "mark": {
+          "type": "area",
+          "tooltip": true
+        },
+        "encoding": {
+          "x": {
+            "field": "x",
+            "type": "ordinal",
+            "title": "Name",
+            "sort": null,
+            "axis": {
+              "labelOverlap": true
+            }
+          },
+          "y": {
+            "field": "y",
+            "type": "quantitative",
+            "title": "Value",
+            "scale": {
+              "zero": false
+            }
+          },
+          "color": {
+            "field": "series",
+            "type": "nominal",
+            "title": null
+          }
+        }
+      },
+      "data": [
+        {
+          "x": "2022",
+          "y": 2,
+          "series": "Yes"
+        },
+        {
+          "x": "2023",
+          "y": 3,
+          "series": "Yes"
+        },
+        {
+          "x": "2024",
+          "y": 4,
+          "series": "Yes"
+        },
+        {
+          "x": "2025",
+          "y": 5,
+          "series": "Yes"
+        },
+        {
+          "x": "2022",
+          "y": 3,
+          "series": "No"
+        },
+        {
+          "x": "2023",
+          "y": 5,
+          "series": "No"
+        },
+        {
+          "x": "2024",
+          "y": 7,
+          "series": "No"
+        },
+        {
+          "x": "2025",
+          "y": 9,
+          "series": "No"
+        }
+      ],
+      "is_prediction": false
+    }
+  },
+  {
+    "name": "new: spotlight",
+    "chart": "spotlight",
+    "x_title": "Name",
+    "y_title": "Value",
+    "rows": [
+      {
+        "x": "Jan",
+        "y": 2,
+        "series": "2015"
+      },
+      {
+        "x": "Feb",
+        "y": 3,
+        "series": "2015"
+      },
+      {
+        "x": "Mar",
+        "y": 4,
+        "series": "2015"
+      },
+      {
+        "x": "Apr",
+        "y": 5,
+        "series": "2015"
+      },
+      {
+        "x": "Jan",
+        "y": 3,
+        "series": "2016"
+      },
+      {
+        "x": "Feb",
+        "y": 5,
+        "series": "2016"
+      },
+      {
+        "x": "Mar",
+        "y": 7,
+        "series": "2016"
+      },
+      {
+        "x": "Apr",
+        "y": 9,
+        "series": "2016"
+      },
+      {
+        "x": "Jan",
+        "y": 2,
+        "series": "2017"
+      },
+      {
+        "x": "Feb",
+        "y": 5,
+        "series": "2017"
+      },
+      {
+        "x": "Mar",
+        "y": 8,
+        "series": "2017"
+      },
+      {
+        "x": "Apr",
+        "y": 11,
+        "series": "2017"
+      },
+      {
+        "x": "Jan",
+        "y": -1,
+        "series": "2018"
+      },
+      {
+        "x": "Feb",
+        "y": 3,
+        "series": "2018"
+      },
+      {
+        "x": "Mar",
+        "y": 7,
+        "series": "2018"
+      },
+      {
+        "x": "Apr",
+        "y": 11,
+        "series": "2018"
+      },
+      {
+        "x": "Jan",
+        "y": -6,
+        "series": "2019"
+      },
+      {
+        "x": "Feb",
+        "y": -1,
+        "series": "2019"
+      },
+      {
+        "x": "Mar",
+        "y": 4,
+        "series": "2019"
+      },
+      {
+        "x": "Apr",
+        "y": 9,
+        "series": "2019"
+      },
+      {
+        "x": "Jan",
+        "y": -13,
+        "series": "2020"
+      },
+      {
+        "x": "Feb",
+        "y": -7,
+        "series": "2020"
+      },
+      {
+        "x": "Mar",
+        "y": -1,
+        "series": "2020"
+      },
+      {
+        "x": "Apr",
+        "y": 5,
+        "series": "2020"
+      },
+      {
+        "x": "Jan",
+        "y": -22,
+        "series": "2021"
+      },
+      {
+        "x": "Feb",
+        "y": -15,
+        "series": "2021"
+      },
+      {
+        "x": "Mar",
+        "y": -8,
+        "series": "2021"
+      },
+      {
+        "x": "Apr",
+        "y": -1,
+        "series": "2021"
+      },
+      {
+        "x": "Jan",
+        "y": -33,
+        "series": "2022"
+      },
+      {
+        "x": "Feb",
+        "y": -25,
+        "series": "2022"
+      },
+      {
+        "x": "Mar",
+        "y": -17,
+        "series": "2022"
+      },
+      {
+        "x": "Apr",
+        "y": -9,
+        "series": "2022"
+      },
+      {
+        "x": "Jan",
+        "y": -46,
+        "series": "2023"
+      },
+      {
+        "x": "Feb",
+        "y": -37,
+        "series": "2023"
+      },
+      {
+        "x": "Mar",
+        "y": -28,
+        "series": "2023"
+      },
+      {
+        "x": "Apr",
+        "y": -19,
+        "series": "2023"
+      },
+      {
+        "x": "Jan",
+        "y": -61,
+        "series": "2024"
+      },
+      {
+        "x": "Feb",
+        "y": -51,
+        "series": "2024"
+      },
+      {
+        "x": "Mar",
+        "y": -41,
+        "series": "2024"
+      },
+      {
+        "x": "Apr",
+        "y": -31,
+        "series": "2024"
+      },
+      {
+        "x": "Jan",
+        "y": -78,
+        "series": "2025"
+      },
+      {
+        "x": "Feb",
+        "y": -67,
+        "series": "2025"
+      },
+      {
+        "x": "Mar",
+        "y": -56,
+        "series": "2025"
+      },
+      {
+        "x": "Apr",
+        "y": -45,
+        "series": "2025"
+      },
+      {
+        "x": "Jan",
+        "y": -97,
+        "series": "2026"
+      },
+      {
+        "x": "Feb",
+        "y": -85,
+        "series": "2026"
+      },
+      {
+        "x": "Mar",
+        "y": -73,
+        "series": "2026"
+      },
+      {
+        "x": "Apr",
+        "y": -61,
+        "series": "2026"
+      }
+    ],
+    "expected": {
+      "kind": "time_series",
+      "chart_spec": {
+        "name": "spotlight",
+        "mark": {
+          "type": "line",
+          "tooltip": true
+        },
+        "encoding": {
+          "x": {
+            "field": "x",
+            "type": "ordinal",
+            "title": "Name",
+            "sort": null,
+            "axis": {
+              "labelOverlap": true
+            }
+          },
+          "y": {
+            "field": "y",
+            "type": "quantitative",
+            "title": "Value",
+            "scale": {
+              "zero": false
+            }
+          },
+          "color": {
+            "field": "series",
+            "type": "nominal",
+            "title": null,
+            "sort": null
+          }
+        }
+      },
+      "data": [
+        {
+          "x": "Jan",
+          "y": 2,
+          "series": "2015"
+        },
+        {
+          "x": "Feb",
+          "y": 3,
+          "series": "2015"
+        },
+        {
+          "x": "Mar",
+          "y": 4,
+          "series": "2015"
+        },
+        {
+          "x": "Apr",
+          "y": 5,
+          "series": "2015"
+        },
+        {
+          "x": "Jan",
+          "y": 3,
+          "series": "2016"
+        },
+        {
+          "x": "Feb",
+          "y": 5,
+          "series": "2016"
+        },
+        {
+          "x": "Mar",
+          "y": 7,
+          "series": "2016"
+        },
+        {
+          "x": "Apr",
+          "y": 9,
+          "series": "2016"
+        },
+        {
+          "x": "Jan",
+          "y": 2,
+          "series": "2017"
+        },
+        {
+          "x": "Feb",
+          "y": 5,
+          "series": "2017"
+        },
+        {
+          "x": "Mar",
+          "y": 8,
+          "series": "2017"
+        },
+        {
+          "x": "Apr",
+          "y": 11,
+          "series": "2017"
+        },
+        {
+          "x": "Jan",
+          "y": -1,
+          "series": "2018"
+        },
+        {
+          "x": "Feb",
+          "y": 3,
+          "series": "2018"
+        },
+        {
+          "x": "Mar",
+          "y": 7,
+          "series": "2018"
+        },
+        {
+          "x": "Apr",
+          "y": 11,
+          "series": "2018"
+        },
+        {
+          "x": "Jan",
+          "y": -6,
+          "series": "2019"
+        },
+        {
+          "x": "Feb",
+          "y": -1,
+          "series": "2019"
+        },
+        {
+          "x": "Mar",
+          "y": 4,
+          "series": "2019"
+        },
+        {
+          "x": "Apr",
+          "y": 9,
+          "series": "2019"
+        },
+        {
+          "x": "Jan",
+          "y": -13,
+          "series": "2020"
+        },
+        {
+          "x": "Feb",
+          "y": -7,
+          "series": "2020"
+        },
+        {
+          "x": "Mar",
+          "y": -1,
+          "series": "2020"
+        },
+        {
+          "x": "Apr",
+          "y": 5,
+          "series": "2020"
+        },
+        {
+          "x": "Jan",
+          "y": -22,
+          "series": "2021"
+        },
+        {
+          "x": "Feb",
+          "y": -15,
+          "series": "2021"
+        },
+        {
+          "x": "Mar",
+          "y": -8,
+          "series": "2021"
+        },
+        {
+          "x": "Apr",
+          "y": -1,
+          "series": "2021"
+        },
+        {
+          "x": "Jan",
+          "y": -33,
+          "series": "2022"
+        },
+        {
+          "x": "Feb",
+          "y": -25,
+          "series": "2022"
+        },
+        {
+          "x": "Mar",
+          "y": -17,
+          "series": "2022"
+        },
+        {
+          "x": "Apr",
+          "y": -9,
+          "series": "2022"
+        },
+        {
+          "x": "Jan",
+          "y": -46,
+          "series": "2023"
+        },
+        {
+          "x": "Feb",
+          "y": -37,
+          "series": "2023"
+        },
+        {
+          "x": "Mar",
+          "y": -28,
+          "series": "2023"
+        },
+        {
+          "x": "Apr",
+          "y": -19,
+          "series": "2023"
+        },
+        {
+          "x": "Jan",
+          "y": -61,
+          "series": "2024"
+        },
+        {
+          "x": "Feb",
+          "y": -51,
+          "series": "2024"
+        },
+        {
+          "x": "Mar",
+          "y": -41,
+          "series": "2024"
+        },
+        {
+          "x": "Apr",
+          "y": -31,
+          "series": "2024"
+        },
+        {
+          "x": "Jan",
+          "y": -78,
+          "series": "2025"
+        },
+        {
+          "x": "Feb",
+          "y": -67,
+          "series": "2025"
+        },
+        {
+          "x": "Mar",
+          "y": -56,
+          "series": "2025"
+        },
+        {
+          "x": "Apr",
+          "y": -45,
+          "series": "2025"
+        },
+        {
+          "x": "Jan",
+          "y": -97,
+          "series": "2026"
+        },
+        {
+          "x": "Feb",
+          "y": -85,
+          "series": "2026"
+        },
+        {
+          "x": "Mar",
+          "y": -73,
+          "series": "2026"
+        },
+        {
+          "x": "Apr",
+          "y": -61,
+          "series": "2026"
+        }
+      ],
+      "is_prediction": false
+    }
   }
- }
 ]

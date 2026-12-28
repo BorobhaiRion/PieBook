@@ -18,13 +18,14 @@ now = datetime.now(timezone.utc)
 from piebook import creative, feeds, official, worldbank, pipeline
 from piebook.ai import Ai
 from piebook.db import Db
+from piebook.figure import build_figure
 def item(n, title, text, hours=1):
     return {"outlet": "BBC News", "url": f"https://www.bbc.com/news/{n}", "title": title, "published_at": (now - timedelta(hours=hours)).isoformat(), "text": text}
 feeds.fetch_feeds = lambda limit=15: ([
-    item("good", "Exports climb again", "Exports were 40 in 2021 and 52 in 2022 and 61 in 2023."),
-    item("doubt", "Rice harvest shrinks sharply", "Harvest DOUBT was 9 in 2021 and 7 in 2022 and 3 in 2023."),
-    item("invented", "Tourism numbers in Peru", "Tourism INVENTED was 9 in 2021 and 7 in 2022 and 3 in 2023."),
-    item("stale", "Last week in shipping", "Ships were 40 in 2021 and 52 in 2022 and 61 in 2023.", 60),
+    item("good", "Exports climb again", "Exports were 40 in 2021 and 52 in 2022 and 61 in 2023 and 70 in 2024."),
+    item("doubt", "Rice harvest shrinks sharply", "Harvest DOUBT was 9 in 2021 and 7 in 2022 and 3 in 2023 and 2 in 2024."),
+    item("invented", "Tourism numbers in Peru", "Tourism INVENTED was 9 in 2021 and 7 in 2022 and 3 in 2023 and 2 in 2024."),
+    item("stale", "Last week in shipping", "Ships were 40 in 2021 and 52 in 2022 and 61 in 2023 and 70 in 2024.", 60),
     item("plain", "A quiet day in town", "Nothing to count here."),
 ], [])
 feeds.fetch_guardian = lambda hours=66: []
@@ -33,7 +34,12 @@ feeds.fetch_sections = lambda: ([], [])
 creative.wikipedia = lambda query: ["https://en.wikipedia.org/wiki/Homicide"]
 creative.fetch_text = lambda url: "Mosquitoes kill 760,000 people every year. Snakes kill 100,000 people a year. Dogs kill 59 000 people a year."
 first = date.today().year - 15
-official.STORIES = [official.Official("World Bank", worldbank.INDICATORS[code][4], lambda code=code: worldbank.make_story(code, [(str(first + i), 15 + 3 * i) for i in range(15)])) for code in worldbank.INDICATORS]
+def made(n, code):
+    story = worldbank.make_story(code, [(str(first + i), 15 + 3 * i) for i in range(15)])
+    if n % 2:  # every other one with a livelier figure
+        story["figure"] = build_figure("stripes", [{"x": str(first + i), "y": 15 + 3 * i} for i in range(15)], "Year", "Amount")
+    return story
+official.STORIES = [official.Official("World Bank", worldbank.INDICATORS[code][4], lambda n=n, code=code: made(n, code)) for n, code in enumerate(worldbank.INDICATORS)]
 db = Db()
 print(json.dumps([pipeline.run_headlines(db), pipeline.run_stories(db, Ai(db)), pipeline.run_revisions(db, Ai(db)), pipeline.run_creative(db, Ai(db))]))
 `;
@@ -59,7 +65,7 @@ before(async () => {
     }
     asked.push({ model, auth: req.headers.authorization });
     const fact = (label, value, quote) => ({ label, value, unit: "deaths per year", quote });
-    const answer = user.sentences
+    const answer = user.headlines ? { picks: [] } : user.sentences
       ? { facts: user.question.includes("unicorns") ? [fact("Unicorns", 7, "Unicorns kill 7 people a year")]
           : [fact("Mosquitoes", 760000, "Mosquitoes kill 760,000 people every year"), fact("Snakes", 100000, "Snakes kill 100,000 people a year"), fact("Dogs", 59000, "Dogs kill 59 000 people a year"), fact("Humans", 61651610, "World 61,651,610 deaths")] }
       : user.question && !user.facts
@@ -96,7 +102,7 @@ test("with a model: news is submitted with its check result, invented numbers ar
   const env = { AI_BASE_URL: `http://127.0.0.1:${ai.address().port}/v1`, AI_MODEL: "open-model", AI_API_KEY: "k" };
   const [headlines, stories] = await runWorker(env);
   assert.equal(headlines.new, 0);
-  // 4 further official stories plus two articles, one of which failed its check
+  // Two of each look, so 4 further official stories plus two articles, one of which failed its check
   assert.deepEqual([stories.submitted, stories.analyzed], [6, 2], "articles from last week are not read again");
   const { rows: checks } = await be.db.query("select passed, count(*)::int n from verifications where verifier = 'open-model' group by 1 order by 1");
   assert.deepEqual(checks, [{ passed: false, n: 1 }, { passed: true, n: 1 }]);

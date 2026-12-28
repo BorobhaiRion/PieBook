@@ -110,7 +110,7 @@ def _by_year(points) -> dict[str, dict[int, float]]:
     return years
 
 
-def seasons_story(points, *, name, axis, digits, source, today=None, years=4, unit="", chart="line", **where) -> dict:
+def seasons_story(points, *, name, axis, digits, source, today=None, years=4, unit="", chart="spotlight", **where) -> dict:
     """This year month by month, against the years before it."""
     last = points[-1][0]
     check_fresh(last, today or date.today())
@@ -126,6 +126,8 @@ def seasons_story(points, *, name, axis, digits, source, today=None, years=4, un
     # Months must come out in calendar order even when the first year starts late.
     rows.sort(key=lambda r: ([n[:3] for n in MONTHS].index(r["x"]), r["series"]))
     value = f"{now:,.{digits}f}{unit}"
+    if len({r["series"] for r in rows}) < 3:
+        chart = "line"  # nothing to stand out from
     return _story(rows, chart, label="Month", axis=axis,
                   title=f"{name} in {spoken(last)} are {way} a year earlier, at {value}",
                   summary=f"{name} came to {value} in {spoken(last)}, against {before:,.{digits}f}{unit} in {spoken(f'{int(last[:4]) - 1}{last[4:]}')}, according to {source}. "
@@ -136,7 +138,7 @@ def _place(n: int) -> str:
     return {1: "", 2: "second ", 3: "third "}.get(n, f"{n}{'th' if 10 <= n % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')} ")
 
 
-def same_month_story(points, *, what, most, axis, digits, unit, source, today=None, **where) -> dict:
+def same_month_story(points, *, what, most, axis, digits, unit, source, today=None, chart="line", **where) -> dict:
     """The newest month against the same month in every earlier year."""
     last = points[-1][0]
     check_fresh(last, today or date.today())
@@ -148,7 +150,7 @@ def same_month_story(points, *, what, most, axis, digits, unit, source, today=No
     average = sum(r["y"] for r in rows[:30]) / len(rows[:30])
     top = max(rows[:-1], key=lambda r: r["y"])
     best = f"That beats the {top['y']:.{digits}f}{unit} of {top['x']}" if rank == 1 else f"The record is {top['y']:.{digits}f}{unit}, from {top['x']}"
-    return _story(rows, "line", label="Year", axis=axis,
+    return _story(rows, chart, label="Year", axis=axis,
                   title=f"{spoken(last)} was the {_place(rank)}{most} {month} {what} since {rows[0]['x']}",
                   summary=f"It averaged {now['y']:.{digits}f}{unit}, according to {source}. {best}. "
                           f"The average for {rows[0]['x']} to {rows[:30][-1]['x']} was {average:.{digits}f}{unit}. The figure shows every {month} since {rows[0]['x']}.", **where)
@@ -176,8 +178,10 @@ def parts_story(parts: dict[str, list[tuple[str, float]]], *, title, summary, ax
     return _story(rows, "area", label="Month" if len(shared[-1]) == 7 else "Year", axis=axis, title=title(told), summary=summary(told), **where)
 
 
-def race_story(places: dict[str, list[tuple[str, float]]], *, what, axis, unit, digits, source, note="", today=None, **where) -> dict:
-    """The same measure in several places over time, told through the place that moved most."""
+def race_story(places: dict[str, list[tuple[str, float]]], *, what, axis, unit, digits, source, note="", today=None, chart="line", **where) -> dict:
+    """The same measure in several places over time, told through the place that moved most.
+
+    chart: "slope" shows only the first and the last moment, "rank" who overtook whom."""
     shared = sorted(set.intersection(*({when for when, _ in points} for points in places.values())))
     if len(shared) < 5 or len(places) < 3:
         raise ValueError("not enough data")
@@ -188,8 +192,12 @@ def race_story(places: dict[str, list[tuple[str, float]]], *, what, axis, unit, 
     most = max(move, key=lambda n: abs(move[n]))
     show = lambda v: f"{v:,.{digits}f}{unit}"
     top, bottom = (pick(values, key=lambda n: values[n][last]) for pick in (max, min))
-    rows = [{"x": when, "y": round(values[name][when], digits), "series": name} for name in places for when in shared]
-    return _story(rows, "line", label="Month" if len(last) == 7 else "Year", axis=axis,
+    rows = [{"x": when, "y": round(values[name][when], digits), "series": name} for name in places for when in ([first, last] if chart == "slope" else shared)]
+    if chart == "slope":
+        rows = [{"x": r["series"], "y": r["y"], "series": spoken(r["x"])} for r in rows]
+    if chart == "rank" and len(shared) * len(places) != len(rows):
+        chart = "line"
+    return _story(rows, chart, label="Place" if chart == "slope" else "Month" if len(last) == 7 else "Year", axis=axis,
                   title=f"{what} {'rises' if move[most] > 0 else 'falls'} most in {the(most)}: from {show(values[most][first]) if round(values[most][first], digits) else 'almost none'} in {spoken(first)} to {show(values[most][last])}",
                   summary=f"In {spoken(last)}, {the(top)} had the highest figure at {show(values[top][last])} and {the(bottom)} the lowest at {show(values[bottom][last])}, "
                           f"according to {source}. {note}".strip(), **where)

@@ -10,7 +10,13 @@ KIND = {
     "line": "time_series", "area": "time_series", "column": "time_series", "timeline": "time_series",
     "bar": "comparison", "stacked": "comparison", "dumbbell": "comparison", "scatter": "comparison",
     "heatmap": "comparison", "histogram": "comparison", "log": "comparison", "pie": "direct_numbers", "forecast": "forecast",
+    "map": "comparison", "slope": "comparison", "swarm": "comparison", "waffle": "direct_numbers",
+    "rank": "time_series", "stripes": "time_series", "spotlight": "time_series", "gap": "time_series",
 }
+# Drawn by the website itself (web/src/lib/figure-special.ts). The stored figure only names them, because the
+# database refuses drawing instructions that calculate or load anything.
+SPECIAL = ("map", "slope", "swarm", "waffle", "rank", "stripes", "spotlight", "gap")
+MAX_YEARS = 30  # earlier years are all grey, so a spotlight can have more groups than colours
 MIN_FORECAST_POINTS = 6
 MAX_ROWS = 300
 MAX_GROUPS = 8  # as many colours as readers can tell apart
@@ -94,7 +100,7 @@ def build_figure(chart: str, rows: list[dict], x_title: str, y_title: str) -> di
     if not 2 <= len(rows) <= MAX_ROWS:
         raise ValueError(f"Figures need 2 to {MAX_ROWS} rows")
     series = _groups(rows)
-    if len(series) > MAX_GROUPS and chart != "heatmap":
+    if len(series) > (MAX_YEARS if chart == "spotlight" else MAX_GROUPS) and chart != "heatmap":
         raise ValueError(f"Use at most {MAX_GROUPS} groups, or a heatmap")
     color = {"field": "series", "type": "nominal", "title": None}
 
@@ -145,6 +151,37 @@ def build_figure(chart: str, rows: list[dict], x_title: str, y_title: str) -> di
     amount = {"field": "y", "type": "quantitative", "title": y_title}
     by_name = {"field": "x", "type": "nominal", "title": x_title, "sort": None}
     bar = {"type": "bar", "tooltip": True}
+
+    if chart in SPECIAL:
+        times = list(dict.fromkeys(r["x"] for r in rows))
+        full = len(rows) == len(times) * max(1, len(series))
+        named = {"field": "x", "type": "nominal", "title": x_title}
+        level = {**amount, "scale": {"zero": False}}
+        if chart == "map":
+            need(not series and len(rows) >= 10, "Maps need at least 10 countries and no groups")
+            mark, encoding = "geoshape", {"detail": named, "color": amount}
+        elif chart == "swarm":
+            need(not series and len(rows) >= 15, "Dot crowds need at least 15 names and no groups")
+            mark, encoding = "circle", {"detail": named, "x": level}
+        elif chart == "waffle":
+            need(not series and len(rows) <= 6 and _is_whole(rows, y_title), "Square figures need 2 to 6 shares in % that add up to 100")
+            mark, encoding = "square", {"color": named, "theta": amount}
+        elif chart == "slope":
+            need(len(series) == 2 and full and len(times) <= 12, "Slope figures need exactly 2 groups, and up to 12 names that are in both")
+            mark, encoding = "line", {"x": {"field": "series", "type": "ordinal", "title": None, "sort": None}, "y": level, "detail": named}
+        elif chart == "stripes":
+            need(not series and len(rows) >= 15, "Stripes need at least 15 moments and no groups")
+            mark, encoding = "rect", {"x": over_time, "color": amount}
+        elif chart == "spotlight":
+            need(len(series) >= 3 and len(times) >= 4, "Spotlights need at least 3 groups, the newest one last, and 4 moments")
+            mark, encoding = "line", {"x": over_time, "y": level, "color": {**color, "sort": None}}
+        elif chart == "rank":
+            need(len(series) >= 3 and full and len(times) >= 3, "Rank figures need 3 to 8 groups, each with a number at every moment")
+            mark, encoding = "line", {"x": over_time, "y": amount, "color": color}
+        else:
+            need(len(series) == 2 and full and len(times) >= 4, "Gap figures need exactly 2 groups, each with a number at every moment")
+            mark, encoding = "area", {"x": over_time, "y": level, "color": color}
+        return done({"name": chart, "mark": {"type": mark, "tooltip": True}, "encoding": encoding})
 
     if chart == "pie":
         need(positive and not series and len(rows) <= MAX_GROUPS, "Data does not fit a pie figure")
@@ -213,6 +250,8 @@ def chart_of(kind: str, spec: dict) -> str:
     """Which figure type a finished figure is. Same as chartOf() in figure.ts."""
     if kind == "forecast":
         return "forecast"
+    if spec.get("name") in SPECIAL:
+        return spec["name"]
     e, mark = spec.get("encoding", {}), spec.get("mark")
     mark = mark.get("type") if isinstance(mark, dict) else mark
     x, y = e.get("x", {}), e.get("y", {})

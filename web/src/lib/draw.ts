@@ -10,6 +10,7 @@ import { withLook } from "./figure-look";
 import { readableSpec } from "./figure-text";
 import { textWidth } from "./text-width";
 import type { Figure } from "./types";
+import { needsWorld, loadWorld } from "./world";
 import { compileChart } from "./vega-lite-server";
 
 const { parse, View, Warn } = vega;
@@ -33,14 +34,14 @@ const withPieNumbers = (figure: Figure): Figure["data"] =>
     : figure.data;
 
 async function drawSvg(figure: Figure, width: number, maxHeight: number, title: string): Promise<string> {
-  const data = withPieNumbers(figure);
+  const data = withPieNumbers(figure), world = needsWorld(figure) ? await loadWorld() : undefined;
   const spec = {
     $schema: "https://vega.github.io/schema/vega-lite/v6.json",
     width: Math.round(width),
     height: Math.round(fitHeight(figure, maxHeight)),
     autosize: { type: "fit", contains: "padding" },
     background: "transparent",
-    ...withLook(readableSpec(figure), figure, { width, title, height: fitHeight(figure, maxHeight) }),
+    ...withLook(readableSpec(figure), figure, { width, title, height: fitHeight(figure, maxHeight), world }),
     data: { values: data },
   } as unknown as TopLevelSpec;
   const view = new View(parse(compileChart(spec, chartTheme("Libre Franklin", legendColumns(data, width)) as never)), { renderer: "none", logLevel: Warn });
@@ -59,5 +60,5 @@ export async function drawPng(figure: Figure, width: number, maxHeight: number, 
 
 /** For pages. Letters become shapes, because a picture can't use the page's typeface. */
 export async function drawForPage(figure: Figure, width: number, maxHeight: number, title: string): Promise<string> {
-  return compactSvg(new Resvg(await drawSvg(figure, width, maxHeight, title), { font: CHART_FONT }).toString());
+  return compactSvg(new Resvg(await drawSvg(figure, width, maxHeight, title), { font: CHART_FONT }).toString(), needsWorld(figure));
 }

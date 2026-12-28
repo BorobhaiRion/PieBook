@@ -57,7 +57,22 @@ Set once in `web/src/app/globals.css`, and repeated for the app in `mobile/src/l
 | Amounts where the largest is over 100 times the smallest | **Huge gaps**: dots on a scale where each step is 10 times more, with the numbers printed |
 | 6 or more even steps with a clear trend | **Forecast**, chosen by hand or by the AI |
 
-Left out on purpose: maps (they need outside files, which stories may not load), 3D and gauges (hard to read truthfully), and two different scales on one figure (misleading).
+Eight more are chosen by hand, by the AI or by the official-data code:
+
+| To show | Figure |
+|---|---|
+| Where in the world a number is high or low | **World map** |
+| Who rose and who fell between two moments | **Slope** |
+| Who overtook whom | **Ranking race** |
+| Shares that readers can count | **100 squares** |
+| Which years were above or below normal | **Stripes** |
+| This year against every earlier one | **Spotlight** |
+| Where one country stands among all | **Dot crowd** |
+| The distance between two groups | **Gap** |
+
+The database refuses drawing instructions that calculate or load anything, so a stored figure only names one of these eight. `web/src/lib/figure-special.ts` works out the drawing. Map outlines are simplified from [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) (public domain), which draws borders as they are controlled on the ground. They live in `world.json`, which loads only for maps.
+
+Left out on purpose: 3D and gauges (hard to read truthfully), and two different scales on one figure (misleading).
 
 ### Rules
 

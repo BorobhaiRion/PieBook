@@ -12,8 +12,16 @@ export type Dot = { label: string; x: number; y: number; series?: string };
 export type Span = { x: string; start: string; end: string; series?: string };
 export type Row = Point | Dot | Span;
 
-export const CHARTS = ["line", "area", "column", "bar", "stacked", "dumbbell", "pie", "scatter", "heatmap", "histogram", "timeline", "forecast", "log"] as const;
+export const CHARTS = ["line", "area", "column", "bar", "stacked", "dumbbell", "pie", "scatter", "heatmap", "histogram", "timeline", "forecast", "log", "map", "slope", "rank", "waffle", "stripes", "spotlight", "swarm", "gap"] as const;
 export type ChartType = (typeof CHARTS)[number];
+
+/**
+ * Drawn by the website itself (figure-special.ts). The stored figure only names them, because the database
+ * refuses drawing instructions that calculate or load anything.
+ */
+export const SPECIAL = ["map", "slope", "rank", "waffle", "stripes", "spotlight", "swarm", "gap"] as const;
+export type Special = (typeof SPECIAL)[number];
+export const specialOf = (f: { chart_spec: Record<string, unknown> }): Special | null => SPECIAL.find((s) => s === f.chart_spec.name) ?? null;
 
 export type BuiltFigure = {
   kind: FigureKind;
@@ -26,11 +34,14 @@ const KIND: Record<ChartType, FigureKind> = {
   line: "time_series", area: "time_series", column: "time_series", timeline: "time_series",
   bar: "comparison", stacked: "comparison", dumbbell: "comparison", scatter: "comparison", heatmap: "comparison", histogram: "comparison", log: "comparison",
   pie: "direct_numbers", forecast: "forecast",
+  map: "comparison", slope: "comparison", swarm: "comparison", waffle: "direct_numbers",
+  rank: "time_series", stripes: "time_series", spotlight: "time_series", gap: "time_series",
 };
 
 export const MAX_ROWS = 300;
 export const MIN_FORECAST_POINTS = 6;
 const MAX_GROUPS = 8; // as many colours as readers can tell apart
+const MAX_YEARS = 30; // earlier years are all grey, so a spotlight can have more groups than colours
 
 const DATE = /^\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?)?$/;
 const isTime = (label: string) => DATE.test(label) || /^\d{4}-Q[1-4]$/.test(label);
@@ -134,7 +145,8 @@ function withTags(rows: Dot[]): Record<string, unknown>[] {
 export function buildFigure(type: ChartType | "auto", rows: Row[], xTitle: string, yTitle: string): BuiltFigure {
   const chart = type === "auto" ? recommend(rows, yTitle) : type;
   const series = groups(rows);
-  if (series.length > MAX_GROUPS && chart !== "heatmap") throw new Error(`Use at most ${MAX_GROUPS} groups, or a heatmap.`);
+  const most = chart === "spotlight" ? MAX_YEARS : MAX_GROUPS;
+  if (series.length > most && chart !== "heatmap") throw new Error(`Use at most ${most} groups, or a heatmap.`);
   const color = { field: "series", type: "nominal", title: null };
   const done = (chart_spec: Record<string, unknown>, data: Record<string, unknown>[] = rows): BuiltFigure =>
     ({ kind: KIND[chart], chart_spec, data, is_prediction: false });
@@ -195,7 +207,37 @@ export function buildFigure(type: ChartType | "auto", rows: Row[], xTitle: strin
   const amount = { field: "y", type: "quantitative", title: yTitle };
   const byName = { field: "x", type: "nominal", title: xTitle, sort: null };
 
+  const need = (ok: boolean, problem: string) => { if (!ok) throw new Error(problem); };
+  const times = new Set(points.map((r) => r.x)).size, full = points.length === times * Math.max(1, series.length);
+  const named = { field: "x", type: "nominal", title: xTitle };
+  const level = { ...amount, scale: { zero: false } };
+  const special = (mark: string, encoding: object) => done({ name: chart, mark: { type: mark, tooltip: true }, encoding });
+
   switch (chart) {
+    case "map":
+      need(!series.length && points.length >= 10, "Maps need at least 10 countries and no groups.");
+      return special("geoshape", { detail: named, color: amount });
+    case "swarm":
+      need(!series.length && points.length >= 15, "Dot crowds need at least 15 names and no groups.");
+      return special("circle", { detail: named, x: level });
+    case "waffle":
+      need(!series.length && points.length <= 6 && isWhole(points, yTitle), "Square figures need 2 to 6 shares that add up to 100, and a % in the measure.");
+      return special("square", { color: named, theta: amount });
+    case "slope":
+      need(series.length === 2 && full && times <= 12, "Slope figures need exactly 2 groups, such as two years, and up to 12 names that are in both.");
+      return special("line", { x: { field: "series", type: "ordinal", title: null, sort: null }, y: level, detail: named });
+    case "stripes":
+      need(!series.length && points.length >= 15, "Stripes need at least 15 moments and no groups.");
+      return special("rect", { x: overTime, color: amount });
+    case "spotlight":
+      need(series.length >= 3 && times >= 4, "Spotlights need at least 3 groups, the newest one last, and 4 moments.");
+      return special("line", { x: overTime, y: level, color: { ...color, sort: null } });
+    case "rank":
+      need(series.length >= 3 && full && times >= 3, "Rank figures need 3 to 8 groups, each with a number at every moment.");
+      return special("line", { x: overTime, y: amount, color });
+    case "gap":
+      need(series.length === 2 && full && times >= 4, "Gap figures need exactly 2 groups, each with a number at every moment.");
+      return special("area", { x: overTime, y: level, color });
     case "pie":
       if (series.length) throw new Error("Pie figures can't have groups.");
       notNegative("Pie figures");
@@ -276,6 +318,8 @@ type Encoding = Record<string, { field?: string; type?: string; title?: string |
 /** Which figure type a finished figure is. */
 export function chartOf(f: { kind: FigureKind; chart_spec: Record<string, unknown> }): ChartType {
   if (f.kind === "forecast") return "forecast";
+  const special = specialOf(f);
+  if (special) return special;
   const spec = f.chart_spec as { mark?: string | { type?: string }; encoding?: Encoding; layer?: { mark?: { type?: string }; encoding?: Encoding }[] };
   const e = spec.encoding ?? {};
   const mark = typeof spec.mark === "string" ? spec.mark : spec.mark?.type;

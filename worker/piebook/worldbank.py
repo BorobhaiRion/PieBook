@@ -3,7 +3,7 @@ from datetime import date
 
 from .figure import build_figure
 from .http import request_json
-from .stats import check_fresh, check_plausible, race_story, trend_story
+from .stats import check_fresh, check_plausible, race_story, the, trend_story
 
 # code: (what it measures, axis title, text after a value, decimals, topic)
 INDICATORS = {
@@ -54,6 +54,29 @@ RACES = {
     "SP.DYN.TFRT.IN": ("The number of births per woman", "Births per woman", " births per woman", 1, "Society", REGIONS, 1),
 }
 
+# Races whose order changes over the years.
+ORDERS = ("SP.POP.TOTL", "NY.GDP.MKTP.CD", "IP.PAT.RESD", "SM.POP.RHCR.EA")
+
+# One number for every country, drawn as a map or as a crowd of dots.
+# what (starts a headline), axis title, text after a value, decimals, topic, chart
+ATLAS = {
+    "SP.DYN.LE00.IN": ("Life expectancy", "Life expectancy (years)", " years", 1, "Health", "map"),
+    "SP.DYN.TFRT.IN": ("The number of births per woman", "Births per woman", "", 1, "Society", "swarm"),
+    "IT.NET.USER.ZS": ("Internet use", "Internet users (% of population)", "%", 0, "Science & tech", "map"),
+    "SG.GEN.PARL.ZS": ("Women's share of parliament seats", "Seats held by women (%)", "%", 0, "Politics", "swarm"),
+    "MS.MIL.XPND.GD.ZS": ("Military spending", "Military spending (% of GDP)", "% of GDP", 1, "War & conflict", "map"),
+    "EN.GHG.CO2.PC.CE.AR5": ("CO\u2082 per person", "CO\u2082 emissions (tonnes per person)", " tonnes", 2, "Climate & disasters", "swarm"),
+    "FP.CPI.TOTL.ZG": ("Inflation", "Inflation (% per year)", "%", 1, "Economy", "map"),
+    "EN.ATM.PM25.MC.M3": ("Air pollution", "Fine dust, PM2.5 (micrograms per cubic metre)", " micrograms", 0, "Climate & disasters", "map"),
+    "SP.URB.TOTL.IN.ZS": ("The share of people living in cities", "Urban population (% of total)", "%", 0, "World", "map"),
+    "TX.VAL.TECH.MF.ZS": ("The high-tech share of factory exports", "High-tech goods (% of manufactured exports)", "%", 1, "Science & tech", "map"),
+    "AG.LND.FRST.ZS": ("The share of land covered by forest", "Forest area (% of land)", "%", 1, "Climate & disasters", "map"),
+    "SH.DYN.MORT": ("The number of children who die before the age of five", "Deaths per 1,000 births", " per 1,000 births", 0, "Health", "swarm"),
+    "SL.TLF.CACT.FE.ZS": ("The share of women who work or look for work", "Women aged 15 and over in the labour force (%)", "%", 0, "Society", "map"),
+    "SL.UEM.1524.ZS": ("Youth unemployment", "Unemployment, ages 15 to 24 (%)", "%", 1, "Economy", "swarm"),
+    "GB.XPD.RSDV.GD.ZS": ("Spending on research", "Research and development (% of GDP)", "% of GDP", 2, "Science & tech", "swarm"),
+}
+
 # Bangladesh beside its neighbours: what (as it starts a headline), axis title, text after a value, decimals, topic, divide by
 NEIGHBOURS = {"BGD": "Bangladesh", "IND": "India", "PAK": "Pakistan", "NPL": "Nepal", "LKA": "Sri Lanka"}
 AT_HOME = {
@@ -95,30 +118,60 @@ def fetch_race(code: str) -> dict:
             lines[name].append((r["date"], float(r["value"]) / scale))
     lines = {name: sorted(points) for name, points in lines.items() if len(points) >= 5}
     end = max((points[-1][0] for points in lines.values()), default="")
-    return race_story(lines, what=what, axis=axis, unit=unit, digits=digits, topic=topic, source="the World Bank", note=REGION_NOTE if places is REGIONS else "",
+    # Seven regions make seven tangled lines, so those show then and now. Among countries, the order is the story.
+    return race_story(lines, chart="slope" if places is REGIONS else "rank" if code in ORDERS else "line", what=what, axis=axis, unit=unit, digits=digits, topic=topic, source="the World Bank", note=REGION_NOTE if places is REGIONS else "",
                       url=f"https://data.worldbank.org/indicator/{code}?locations={'-'.join(places)}&end={end}", excerpt=f"World Bank indicator {code}, since 2000: {', '.join(lines)}.")
 
 
+RECENT = 10  # years in which overtaking a neighbour is still news
+
+
+def home_headline(what: str, at: dict[str, dict[str, float]], shared: list[str], show) -> str:
+    """What is most telling about Bangladesh's own numbers: a neighbour it passed lately, a record, or the latest change.
+
+    The neighbour is whichever one the data points to, never always the same."""
+    mine = at["Bangladesh"]
+    years = sorted(mine)
+    last, now = years[-1], mine[years[-1]]
+    passed = []
+    for name, theirs in at.items():
+        ahead = [mine[y] > theirs[y] for y in shared]
+        turn = next((n for n in range(len(shared) - 1, 0, -1) if ahead[n] != ahead[n - 1]), None) if name != "Bangladesh" else None
+        # The last time they changed places, so it has held ever since. Ties are no overtaking.
+        if turn is not None and int(shared[-1]) - int(shared[turn]) <= RECENT and mine[shared[-1]] != theirs[shared[-1]] and mine[shared[turn - 1]] != theirs[shared[turn - 1]]:
+            passed.append((shared[turn], name, ahead[turn]))
+    if passed:
+        year, name, above = max(passed)
+        return f"{what} {'rose above' if above else 'fell below'} {name}'s level in {year}, " + (f"at {show(now)}" if year == last else f"and stood at {show(now)} in {last}")
+    before = [mine[y] for y in years[:-1]]
+    if now > max(before) or now < min(before):
+        return f"{what} {'reached a record' if now > max(before) else 'fell to a record low of'} {show(now)} in {last}, from {show(mine[years[0]])} in {years[0]}"
+    if now == before[-1]:
+        return f"{what} stayed at {show(now)} in {last}"
+    return f"{what} {'rose' if now > before[-1] else 'fell'} to {show(now)} in {last}, from {show(before[-1])} a year earlier"
+
+
 def home_story(lines: dict[str, list[tuple[str, float]]], code: str, today=None) -> dict:
-    """Bangladesh against its neighbours, in the newest year all of them have."""
+    """Bangladesh beside its neighbours. Its own newest number counts, also when a neighbour reports later."""
     what, axis, unit, digits, topic, _ = AT_HOME[code]
     shared = sorted(set.intersection(*({year for year, _ in points} for points in lines.values())))
     if len(lines) < 4 or "Bangladesh" not in lines or len(shared) < 5:
         raise ValueError("not enough data")
-    first, last = shared[0], shared[-1]
+    first, both = shared[0], shared[-1]
+    at = {name: {year: round(value, digits) for year, value in points if year >= first} for name, points in lines.items()}
+    last = max(at["Bangladesh"])
     check_fresh(last, today or date.today())
-    at = {name: {year: round(value, digits) for year, value in points if year in shared} for name, points in lines.items()}
     check_plausible([v for years in at.values() for v in years.values()])
     show = lambda v: f"{v:,.{digits}f}{unit}"
-    order = sorted(at, key=lambda n: -at[n][last])
-    here, rival = at["Bangladesh"][last], at["India"][last] if "India" in at else None
-    beside = f", against {show(rival)} in India" if rival is not None else ""
+    order = sorted(at, key=lambda n: -at[n][both])
+    place = order.index("Bangladesh") + 1
+    middle = "" if place in (1, len(order)) else f" Bangladesh was number {place}."
     return {
-        "topic": topic, "title": f"{what} was {show(here)} in {last}{beside}",
-        "summary": f"{order[0]} had the highest figure of the {len(order)} South Asian countries compared, at {show(at[order[0]][last])}, and {order[-1]} the lowest, at {show(at[order[-1]][last])}. "
+        "topic": topic, "newest": int(last), "title": home_headline(what, at, shared, show),
+        "summary": f"In {both}, the newest year with numbers for all {len(order)} South Asian countries compared, {order[0]} had the highest figure, at {show(at[order[0]][both])}, and {order[-1]} the lowest, at {show(at[order[-1]][both])}.{middle} "
                    f"Bangladesh was at {show(at['Bangladesh'][first])} in {first}. Data: World Bank, CC BY 4.0.",
         "url": f"https://data.worldbank.org/indicator/{code}?locations=BD-IN-PK-NP-LK&end={last}", "excerpt": f"World Bank indicator {code}, {first} to {last}: {', '.join(at)}.",
-        "figure": build_figure("line", [{"x": year, "y": at[name][year], "series": name} for name in at for year in shared], "Year", axis),
+        "figure": build_figure("line", [{"x": year, "y": at[name][year], "series": name} for name in at for year in sorted(at[name])], "Year", axis),
     }
 
 
@@ -129,3 +182,41 @@ def fetch_home(code: str) -> dict:
         if r["value"] is not None and r["countryiso3code"] in NEIGHBOURS:
             lines[NEIGHBOURS[r["countryiso3code"]]].append((r["date"], float(r["value"]) / AT_HOME[code][5]))
     return home_story({name: sorted(points) for name, points in lines.items() if len(points) >= 5}, code)
+
+
+def atlas_story(values: dict[str, float], code: str, year: str, today=None) -> dict:
+    """All countries in one year. Bangladesh's place is always told."""
+    what, axis, unit, digits, topic, chart = ATLAS[code]
+    check_fresh(year, today or date.today())
+    if len(values) < 60:
+        raise ValueError(f"only {len(values)} countries have a number for {year}")
+    # A few countries far from all others are often real, such as runaway inflation, so only impossible sizes are refused.
+    if max(map(abs, values.values())) > 100_000:
+        raise ValueError("a number looks wrong")
+    rows = [{"x": name, "y": round(value, digits) if digits else round(value)} for name, value in sorted(values.items(), key=lambda v: -v[1])]
+    show = lambda r: f"{r['y']:,.{digits}f}{unit}"
+    top, bottom, middle = rows[0], rows[-1], rows[len(rows) // 2]
+    at = next((i for i, r in enumerate(rows) if r["x"] == "Bangladesh"), None)
+    alone = rows[1]["y"] < top["y"] and rows[-2]["y"] > bottom["y"]  # nobody shares first or last place
+    ends = (f"is highest in {the(top['x'])}, at {show(top)}, and lowest in {the(bottom['x'])}, at {show(bottom)}" if alone
+            else f"reaches {show(top)} in {the(top['x'])} and is as low as {show(bottom)} in {the(bottom['x'])}")
+    home = "" if at is None else f"Bangladesh, at {show(rows[at])}, is number {at + 1} of {len(rows)} countries. "
+    return {
+        "topic": topic, "title": f"{what} {ends}",
+        "summary": f"{home}Half of all countries were above {show(middle)} in {year}. Countries with fewer than a million people are left out. Data: World Bank, CC BY 4.0.",
+        "url": f"https://data.worldbank.org/indicator/{code}?view={chart}&year={year}", "excerpt": f"World Bank indicator {code}, {len(rows)} countries, {year}.",
+        "figure": build_figure(chart, rows, "Country", axis),
+    }
+
+
+def fetch_atlas(code: str) -> dict:
+    from . import compare  # it reads this module's neighbours, so not at the top
+    table, small = compare.load(f"wb:{code}"), compare.small_countries()
+    years = {}
+    for country, values in table.values.items():
+        if len(country) == 3 and country not in small:
+            for year in values:
+                years.setdefault(year, []).append(country)
+    # The newest year that nearly as many countries have reported as ever do.
+    year = max(y for y, c in years.items() if len(c) >= 0.8 * max(map(len, years.values())))
+    return atlas_story({table.places[c]: table.values[c][year] for c in years[year]}, code, str(year))

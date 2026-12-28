@@ -16,7 +16,7 @@ export const FRAMES = {
 export type Frame = keyof typeof FRAMES;
 
 /** Raise this when the look of figures changes, so nobody keeps an old drawing. */
-const LOOK = 5;
+const LOOK = 6;
 
 /** "card-0.svg" and so on. Null for anything the site doesn't use, so nobody can order odd sizes. */
 export function parseFrame(file: string): { width: number; height: number } | null {
@@ -42,7 +42,9 @@ export const visibleOnly = (svg: string) =>
   svg.replace(/<text\b[^>]* opacity="0"[^>]*>[^<]*<\/text>|<path\b[^>]* opacity="0"[^>]*\/>/g, "");
 
 /** Cuts a drawing's size: hundredths of a pixel are enough, and tags need no spaces between them. */
-export const compactSvg = (svg: string) =>
-  svg.replace(/-?\d+\.\d{2,}/g, (n) => String(Math.round(Number(n) * 100) / 100)).replace(/>\s+</g, "><")
+export const compactSvg = (svg: string, outlines = false) =>
+  // A map has thousands of points along its coasts, where tenths are enough.
+  (outlines ? svg.replace(/ d="([^"]+)"/g, (_, d: string) => ` d="${d.replace(/-?\d+\.\d+/g, (n) => String(Math.round(Number(n) * 10) / 10)).replace(/ ?([MLCZ]) ?/g, "$1").replace(/L([-\d.]+ [-\d.]+)(?=L\1)/g, "")}"`) : svg)
+    .replace(/-?\d+\.\d{2,}/g, (n) => String(Math.round(Number(n) * 100) / 100)).replace(/>\s+</g, "><")
     // A dot arrives as four curves in a group of its own. With 160 countries that adds up.
     .replace(/<g transform="matrix\(1 0 0 1 (-?[\d.]+) (-?[\d.]+)\)"><path fill="([^"]+)" stroke="none" d="M ([\d.]+) 0 C \4 [-\d. ]+ 0 \4 C [-\d. C]+ \4 -?0"\/><\/g>/g, '<circle cx="$1" cy="$2" r="$4" fill="$3"/>');

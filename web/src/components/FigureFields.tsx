@@ -23,6 +23,14 @@ const CHARTS: Record<Choice, { label: string; hint: string }> = {
   timeline: { label: "Timeline", hint: "When things start and end" },
   log: { label: "Huge gaps", hint: "From tiny to enormous" },
   forecast: { label: "Forecast", hint: "Trend plus projection" },
+  map: { label: "World map", hint: "Countries by colour" },
+  slope: { label: "Slope", hint: "Who rose, who fell" },
+  rank: { label: "Ranking race", hint: "Who overtook whom" },
+  waffle: { label: "100 squares", hint: "Shares you can count" },
+  stripes: { label: "Stripes", hint: "Above or below normal" },
+  spotlight: { label: "Spotlight", hint: "This year against the past" },
+  swarm: { label: "Dot crowd", hint: "Where one stands among all" },
+  gap: { label: "Gap", hint: "The distance between two" },
 };
 
 /** What to type for each figure: the columns, and an example. */
@@ -33,7 +41,14 @@ function dataHelp(chart: Choice): { columns: string; example: string } {
     case "timeline": return { columns: "One per line: name, start, end. Dates can be 2024, 2024-05 or 2024-05-31. A fourth column makes groups.", example: "Planning, 2023-04, 2023-12\nBuilding, 2024, 2025\nOpening, 2026-03-01, 2026-03-14" };
     case "histogram": return { columns: "One per line: label, number. At least 10 lines.", example: "Dhaka, 34.1\nOslo, 12.4\nLima, 24.8" };
     case "forecast": return { columns: "One per line: year (2024) or month (2024-05), number. At least 6 lines, with no gaps.", example: "2019, 31\n2020, 35\n2021, 40\n2022, 44\n2023, 47\n2024, 52" };
-    case "dumbbell": return { columns: "One per line: name, number, group. Use exactly two groups, such as two years.", example: "Italy, 3.1, 2020\nItaly, 5.4, 2025\nSpain, 4.0, 2020\nSpain, 4.9, 2025" };
+    case "map": return { columns: "One per line: country name in English, number. At least 10 countries.", example: "Bangladesh, 74.9\nIndia, 72.2\nNepal, 70.6" };
+    case "swarm": return { columns: "One per line: name, number. At least 15 lines.", example: "Bangladesh, 2.1\nIndia, 2.0\nNepal, 1.9" };
+    case "waffle": return { columns: "One per line: name, share. 2 to 6 shares that add up to 100. Write % in what is measured.", example: "Gas, 52\nCoal, 31\nOther, 17" };
+    case "stripes": return { columns: "One per line: year (2024) or month (2024-05), number. At least 15 lines.", example: "2009, 0.7\n2010, 0.8\n2011, 0.6" };
+    case "spotlight": return { columns: "One per line: moment, number, group. At least 3 groups, the newest one last. Months with years as groups work best.", example: "Jan, 40, 2024\nFeb, 44, 2024\nJan, 47, 2025\nFeb, 52, 2025\nJan, 61, 2026" };
+    case "rank": return { columns: "One per line: year, number, name. 3 to 8 names, each with a number for every year.", example: "2000, 10.3, United States\n2000, 1.2, China\n2000, 4.9, Japan\n2025, 30.8, United States" };
+    case "gap": return { columns: "One per line: moment, number, group. Exactly 2 groups, at least 4 moments.", example: "2022, 44, Approve\n2022, 52, Disapprove\n2023, 41, Approve\n2023, 55, Disapprove" };
+    case "slope": case "dumbbell": return { columns: "One per line: name, number, group. Use exactly two groups, such as two years.", example: "Italy, 3.1, 2020\nItaly, 5.4, 2025\nSpain, 4.0, 2020\nSpain, 4.9, 2025" };
     case "stacked": case "heatmap": return { columns: "One per line: label, number, group.", example: groups };
     case "auto": return { columns: "One per line: label, number. Add a third column to compare groups. You can also paste name, start, end for a timeline, or name, number, number for a scatter figure.", example: "2021, 40\n2022, 52\n2023, 61\n2024, 70" };
     default: return { columns: "One per line: label, number. Add a third column to compare groups.", example: "2021, 40\n2022, 52\n2023, 61\n2024, 70" };

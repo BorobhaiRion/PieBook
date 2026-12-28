@@ -3,6 +3,7 @@ import html
 import os
 import re
 import xml.etree.ElementTree as ET
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from urllib.parse import urlencode
@@ -20,12 +21,46 @@ FEEDS = {
 }
 
 # Read for stories only, so that quieter sections get articles too. Not part of "What top outlets are covering".
-SECTION_FEEDS = {
-    "Sport": "https://www.theguardian.com/sport/rss",
-    "Science & tech": "https://www.theguardian.com/science/rss",
-    "Health": "https://www.theguardian.com/society/health/rss",
-    "Politics": "https://www.theguardian.com/politics/rss",
-}
+# Without a section, the headline decides. Each publisher offers these feeds, and its robots.txt allows reading them.
+GUARDIAN, BBC = "https://www.theguardian.com", "https://feeds.bbci.co.uk/news"
+SECTION_FEEDS = [
+    ("The Guardian", "Sport", f"{GUARDIAN}/sport/rss"),
+    ("The Guardian", "Sport", f"{GUARDIAN}/football/rss"),
+    ("The Guardian", "Sport", f"{GUARDIAN}/sport/cricket/rss"),
+    ("The Guardian", "Science & tech", f"{GUARDIAN}/science/rss"),
+    ("The Guardian", "Science & tech", f"{GUARDIAN}/technology/rss"),
+    ("The Guardian", "Health", f"{GUARDIAN}/society/health/rss"),
+    ("The Guardian", "Politics", f"{GUARDIAN}/politics/rss"),
+    ("The Guardian", "Economy", f"{GUARDIAN}/business/economics/rss"),
+    ("The Guardian", "Climate & disasters", f"{GUARDIAN}/environment/rss"),
+    ("The Guardian", "Society", f"{GUARDIAN}/global-development/rss"),
+    ("The Guardian", "Society", f"{GUARDIAN}/education/rss"),
+    ("BBC News", "Economy", f"{BBC}/business/rss.xml"),
+    ("BBC News", "Health", f"{BBC}/health/rss.xml"),
+    ("BBC News", "Science & tech", f"{BBC}/technology/rss.xml"),
+    ("BBC News", "", f"{BBC}/science_and_environment/rss.xml"),
+    ("BBC News", "Sport", "https://feeds.bbci.co.uk/sport/rss.xml"),
+    ("BBC News", "Sport", "https://feeds.bbci.co.uk/sport/football/rss.xml"),
+    ("The New York Times", "Economy", "https://rss.nytimes.com/services/xml/rss/nyt/Business.xml"),
+    ("The New York Times", "Health", "https://rss.nytimes.com/services/xml/rss/nyt/Health.xml"),
+    ("The New York Times", "Climate & disasters", "https://rss.nytimes.com/services/xml/rss/nyt/Climate.xml"),
+    ("NPR", "Health", "https://feeds.npr.org/1128/rss.xml"),
+    ("NPR", "Politics", "https://feeds.npr.org/1014/rss.xml"),
+    ("Deutsche Welle", "Science & tech", "https://rss.dw.com/xml/rss-en-science"),
+    ("France 24", "Economy", "https://www.france24.com/en/business-tech/rss"),
+    ("France 24", "Health", "https://www.france24.com/en/health/rss"),
+    ("France 24", "Sport", "https://www.france24.com/en/sport/rss"),
+    ("The Hindu", "", "https://www.thehindu.com/news/international/feeder/default.rss"),
+    ("The Daily Star", "Economy", "https://www.thedailystar.net/business/rss.xml"),
+    ("The Daily Star", "Sport", "https://www.thedailystar.net/sports/rss.xml"),
+    ("The Business Standard", "Economy", "https://www.tbsnews.net/economy/rss.xml"),
+    ("CBS News", "", "https://www.cbsnews.com/latest/rss/world"),
+    ("The Daily Star", "", "https://www.thedailystar.net/frontpage/rss.xml"),
+    ("Prothom Alo English", "", "https://en.prothomalo.com/feed"),
+    ("The Business Standard", "", "https://www.tbsnews.net/top-news/rss.xml"),
+    # CC BY 4.0. One short piece a day about a striking number.
+    ("Our World in Data", "", "https://ourworldindata.org/atom-data-insights.xml"),
+]
 
 # First match wins, so more specific topics come first.
 TOPICS = [
@@ -65,21 +100,21 @@ def _date(text: str | None) -> datetime | None:
 
 
 def parse_feed(outlet: str, raw: bytes, limit: int, now: datetime, full_text=False) -> list[dict]:
-    """Reads RSS 2.0 and RDF feeds. full_text uses the whole article where the feed carries it."""
+    """Reads RSS 2.0, RDF and Atom feeds. full_text uses the whole article where the feed carries it."""
     items = []
     for node in ET.fromstring(raw).iter():
-        if node.tag.rpartition("}")[2] != "item":
+        if node.tag.rpartition("}")[2] not in ("item", "entry"):
             continue
-        fields = {c.tag.rpartition("}")[2]: c.text for c in reversed(node)}
+        fields = {c.tag.rpartition("}")[2]: "".join(c.itertext()).strip() or c.get("href") for c in reversed(node)}
         title, url = clean(fields.get("title")), (fields.get("link") or "").strip()
-        when = _date(fields.get("pubDate") or fields.get("date"))
+        when = _date(fields.get("pubDate") or fields.get("date") or fields.get("published") or fields.get("updated"))
         if not 5 <= len(title) <= 300 or not url.startswith("https://") or not when:
             continue
         items.append({
             "outlet": outlet, "title": title, "url": url,
             # Some feeds stamp items slightly in the future.
             "published_at": min(when, now).isoformat(),
-            "text": f"{title}. {clean(full_text and fields.get('encoded') or fields.get('description'))}"[:12_000],
+            "text": f"{title}. {clean(full_text and (fields.get('encoded') or fields.get('content')) or fields.get('description') or fields.get('summary'))}"[:12_000],
         })
         if len(items) == limit:
             break
@@ -99,13 +134,40 @@ def fetch_feeds(limit: int = 15) -> tuple[list[dict], list[str]]:
 
 def fetch_sections(limit: int = 12) -> tuple[list[dict], list[str]]:
     """Articles for the quieter sections, each marked with its section."""
-    items, errors, now = [], [], datetime.now(timezone.utc)
-    for topic, url in SECTION_FEEDS.items():
+    now = datetime.now(timezone.utc)
+
+    def read(feed):
+        outlet, topic, url = feed
         try:
-            items += [{**item, "topic": topic} for item in parse_feed("The Guardian", request(url), limit, now)]
+            return [{**item, **({"topic": topic} if topic else {})} for item in parse_feed(outlet, request(url), limit, now, full_text=True)], None
         except Exception as e:
-            errors.append(f"The Guardian, {topic}: {e}")
-    return items, errors
+            return [], f"{outlet}, {topic or 'news'}: {e}"
+
+    with ThreadPoolExecutor(8) as pool:
+        read_all = list(pool.map(read, SECTION_FEEDS))
+    return [i for items, _ in read_all for i in items], [e for _, e in read_all if e]
+
+
+# Words that many unrelated headlines share.
+COMMON = set("""about after against ahead amid among another back before behind being best between biggest call calls century christmas come comes could country day
+days dead death deaths down during early even every face faces fear fears find finds first five four from full gets give global good have help here high his home
+hundreds into just killed kills know last late latest least leave left life like live long made make makes many million more most need never news next night over
+part people plan plans police report reports says second seven should show shows since some still take takes tell than that their them then there these they third
+this those thousands three through time today under until very want warns week weeks were what when where which while will with within without women world worst
+would year years your billion percent review video watch photos opinion analysis podcast""".split())
+
+
+def subject_of(title: str) -> set[str]:
+    return {w.removesuffix("s") for w in re.findall(r"[^\W\d_]{4,}", re.sub(r"['\u2019]s\b", "", title).casefold())} - COMMON
+
+
+def mark_trending(items: list[dict]) -> list[dict]:
+    """Gives every item its "heat": how many different outlets have a headline about the same thing."""
+    subjects = [(i, subject_of(i["title"])) for i in items]
+    for item, words in subjects:
+        same = {other["outlet"] for other, theirs in subjects if len(words & theirs) >= 2 and len(words & theirs) >= 0.3 * min(len(words), len(theirs))}
+        item["heat"] = len(same | {item["outlet"]})
+    return items
 
 
 def fetch_global_voices() -> list[dict]:

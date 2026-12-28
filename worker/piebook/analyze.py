@@ -21,15 +21,25 @@ CHOICES = """Choose the chart that shows the point of the story best:
 - "heatmap": one measure for many groups at many points, such as countries by month.
 - "histogram": how 10 or more individual values are spread.
 - "timeline": when 2 or more events, projects or conflicts started and ended.
-Row formats: {"x": "label", "y": 12.3} for most, plus "series": "group" to compare groups or for area, stacked, dumbbell and heatmap.
+- "slope": who rose and who fell between exactly two moments, for 3 to 12 places or things. The two moments are the "series".
+- "rank": how the order of 3 to 8 places or things changed over 3 or more moments, with a number for each at every moment.
+- "waffle": 2 to 6 shares in % that add up to 100, drawn as 100 squares. More striking than a pie when a share is what the story is about.
+- "gap": the distance between exactly two groups over 4 or more moments, such as men and women, or imports and exports.
+- "spotlight": this year month by month against 2 or more earlier years. The years are the "series", the newest last.
+- "map": one number for 10 or more countries, with their English names.
+- "swarm": where one name stands among 15 or more.
+- "stripes": 15 or more moments, to show which were above or below normal.
+Row formats: {"x": "label", "y": 12.3} for most, plus "series": "group" to compare groups or for area, stacked, dumbbell, heatmap, slope, rank, gap and spotlight.
 Scatter: {"label": "name", "x": 1.2, "y": 3.4}. Timeline: {"x": "event", "start": "2024-05", "end": "2025"}, with dates as year, year-month or year-month-day."""
 
 SYSTEM = """You turn news into figures for PieBook. Decide whether the article reports numbers that make an honest figure.
 Use only numbers written in the article, exactly as written. Never estimate, convert, round or fill gaps. Never add a remainder such as "Other" that you worked out yourself.
 Put numbers in one figure only if they measure the same thing in the same unit. People against businesses, or savings against yearly income, is not a comparison.
 If the numbers are all equal, or the figure would only repeat one fact, it is not figurable.
+Look for at least 4 comparable numbers. Use only two or three when they are the heart of important news and say something surprising side by side. A final score, dead beside injured, or one count beside its total is not worth a figure: answer that it is not figurable.
+Look for what makes readers stop: a gap wider than expected, a record, someone overtaking someone else, a change of direction. Choose the rows and the chart that show it, and prefer the most telling chart over a plain bar when both fit.
 """ + CHOICES + """
-If the numbers are unrelated, are in different units, or there are fewer than 2 comparable ones or dates, it is not figurable.
+If the numbers are unrelated or are in different units, it is not figurable.
 Never make figures out of individual people's deaths, injuries or private details.
 Write the title as a news headline of 8 to 100 characters: say what happened, in the present tense, with the most important number. "Women with two children get 10% fewer interview calls", not "Interview callback reduction for women". The headline's number must be one of the numbers in the rows.
 "y_title" names what is measured: "People affected", never just "Count", "Number" or "Value".
@@ -70,9 +80,32 @@ If anything is unsupported or unclear, it does not pass.
 Reply with only a JSON object: {"passed": true or false, "reasons": "one or two short sentences"}"""
 
 
+FEWEST = 4  # numbers in a full news figure. Shares of a whole and timelines say enough with three.
+BIG_NEWS = 3  # outlets with the same subject
+MOST_TEXT = 7_000  # characters of one article for the AI, so that a free plan's tokens last the day
+
+
 def worth_asking(item: dict) -> bool:
-    """Cheap filter so the model only sees articles with several numbers."""
-    return len(numbers_in(item["text"])) >= 3
+    """Cheap filter so the model only sees articles that could make a figure: with several numbers, or with two on a
+    subject that many outlets cover. Years alone make no figure."""
+    return amounts(item) >= (2 if item.get("heat", 1) >= BIG_NEWS else FEWEST)
+
+
+def amounts(item: dict) -> int:
+    return sum(not (n.is_integer() and 1900 <= n <= 2100) for n in numbers_in(item["text"]))
+
+
+def shorten(text: str, most=MOST_TEXT) -> str:
+    """A long article's beginning, then its sentences with numbers."""
+    if len(text) <= most:
+        return text
+    start = text[:1500].rsplit(" ", 1)[0]
+    out, used = [start], len(start)
+    for sentence in re.split(r"(?<=[.!?])\s+", text[len(start):]):
+        if re.search(r"\d", sentence) and used + len(sentence) < most:
+            out.append(sentence.strip())
+            used += len(sentence) + 1
+    return " ".join(out)
 
 
 def _row(r: dict) -> dict:
@@ -128,6 +161,12 @@ def to_story(item: dict, answer: dict) -> dict | None:
 # Words that say nothing about what was counted. Often a sign that unlike things were put side by side.
 VAGUE = {"", "count", "counts", "number", "numbers", "value", "values", "total", "totals", "quantity", "figure", "figures", "data"}
 SCALES = {"thousand": 1e3, "million": 1e6, "billion": 1e9, "trillion": 1e12}
+
+
+def too_thin(figure: dict) -> bool:
+    """Two or three numbers side by side. Fine now and then, dull when every story is like that."""
+    rows, chart = reported_rows(figure["data"]), chart_of(figure["kind"], figure["chart_spec"])
+    return len(rows) < (3 if chart in ("pie", "waffle", "timeline") else FEWEST)
 
 
 def refuse_weak(story: dict, y_title: str) -> None:
@@ -195,7 +234,7 @@ def wrong_way(text: str) -> str | None:
 
 def analyze(ai, item: dict) -> dict | None:
     answer = ai.ask_json("analyze", SYSTEM, json.dumps(
-        {"outlet": item["outlet"], "published": item["published_at"], "article": item["text"]}, ensure_ascii=False))
+        {"outlet": item["outlet"], "published": item["published_at"], "article": shorten(item["text"])}, ensure_ascii=False))
     story = to_story(item, answer)
     if story:
         refuse_weak(story, str(answer["y_title"]))
@@ -260,7 +299,7 @@ def verify(ai, item: dict, story: dict) -> tuple[bool, str]:
         return False, f"The title or summary has numbers that are not in the source: {stray[:10]}."
     answer = ai.ask_json("verify", VERIFY, json.dumps({
         "title": story["title"], "summary": story["summary"], "spec": story["figure"]["chart_spec"],
-        "data": story["figure"]["data"][:MANY_ROWS], "source_text": source}, ensure_ascii=False))
+        "data": story["figure"]["data"][:MANY_ROWS], "source_text": shorten(source, 9_000)}, ensure_ascii=False))
     passed, reasons = answer.get("passed") is True, str(answer.get("reasons", "No reason given."))
     backwards = wrong_way(f"{story['title']}. {story['summary']}")
     if backwards:

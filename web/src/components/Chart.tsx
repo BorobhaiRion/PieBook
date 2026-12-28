@@ -5,6 +5,7 @@ import { chartTheme, fitHeight, legendColumns } from "@/lib/chart-theme";
 import { withLook } from "@/lib/figure-look";
 import { readableSpec } from "@/lib/figure-text";
 import type { Figure } from "@/lib/types";
+import { loadWorld, needsWorld } from "@/lib/world";
 
 type Props = {
   figure: Figure;
@@ -31,7 +32,7 @@ export default function Chart({ figure, height: maxHeight = 240, exact, label, o
 
     async function draw() {
       try {
-        const { default: embed } = await import("vega-embed");
+        const [{ default: embed }, world] = await Promise.all([import("vega-embed"), needsWorld(figure) ? loadWorld() : undefined]);
         if (cancelled || !el) return;
         const result = await embed(
           el,
@@ -41,7 +42,7 @@ export default function Chart({ figure, height: maxHeight = 240, exact, label, o
             height,
             autosize: { type: "fit", contains: "padding" },
             background: "transparent",
-            ...withLook(readableSpec(figure), figure, { width: el.clientWidth, title: label, height }),
+            ...withLook(readableSpec(figure), figure, { width: el.clientWidth, title: label, height, world }),
             data: { values: figure.data },
           } as never,
           { actions: false, renderer: "svg", config: chartTheme(getComputedStyle(el).fontFamily, legendColumns(figure.data, el.clientWidth)) as never },

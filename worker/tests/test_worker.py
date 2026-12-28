@@ -14,7 +14,7 @@ from datetime import date, datetime, timedelta, timezone
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "worker"))
 
-from piebook import analyze, compare, creative, feeds, notify, official, opendata, pipeline, sport, stats, web, worldbank  # noqa: E402
+from piebook import analyze, compare, creative, feeds, history, notify, official, opendata, pipeline, sport, stats, web, worldbank  # noqa: E402
 from piebook import ai as ai_module  # noqa: E402
 from piebook.http import request  # noqa: E402
 from piebook.ai import Ai, AiUnavailable, _limit  # noqa: E402
@@ -479,6 +479,170 @@ class Feeds(unittest.TestCase):
         self.assertEqual(feeds.topic_of("Electricity returns to the island"), "Other")
 
 
+class Trending(unittest.TestCase):
+    ITEMS = [{"outlet": o, "title": t, "text": t, "url": f"https://a.org/{n}", "published_at": "2026-12-28T00:00:00Z"} for n, (o, t) in enumerate((
+        ("BBC News", "US launches strike against Cuba, Trump says"), ("NPR", "Trump says strike on Cuba hit drones"), ("NPR", "Cuba strike: what Trump wants"),
+        ("The Guardian", "Serbia elects newcomer as president"), ("France 24", "Newcomer wins Serbia presidential vote"), ("CBS News", "Parrots use play calls")))]
+
+    def test_heat_counts_outlets_not_headlines(self):
+        self.assertEqual([i["heat"] for i in feeds.mark_trending([dict(i) for i in self.ITEMS])], [2, 2, 2, 2, 2, 1])
+
+    def test_one_event_cannot_fill_the_list(self):
+        items = feeds.mark_trending([dict(i) for i in self.ITEMS])
+        chosen = history.subjects(items, lambda i: "World")
+        self.assertEqual(sum("Cuba" in i["title"] for i in chosen), 1)
+        self.assertLessEqual(len(history.subjects([{**i, "title": f"Alpha{n}x Beta{n}x".replace(str(n), "abcdef"[n])} for n, i in enumerate(items)], lambda i: "World")), 3)
+
+    def test_reads_atom(self):
+        raw = b"""<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>Poverty fell again</title><link href="https://ourworldindata.org/x"/><updated>2026-12-27T00:00:00Z</updated>
+        <content type="html">&lt;p&gt;It fell from 40% to 9%.&lt;/p&gt;</content></entry></feed>"""
+        item, = feeds.parse_feed("Our World in Data", raw, 5, datetime(2026, 12, 28, tzinfo=timezone.utc), full_text=True)
+        self.assertEqual((item["url"], item["text"]), ("https://ourworldindata.org/x", "Poverty fell again. It fell from 40% to 9%."))
+
+    def test_two_numbers_are_not_a_figure(self):
+        thin = {**ANSWER, "chart": "bar", "title": "Exports reach 40 in the north", "rows": [{"x": "North", "y": 40}, {"x": "South", "y": 52.5}]}
+        ai = mock.Mock(ask_json=lambda *a, **k: thin)
+        self.assertTrue(analyze.too_thin(analyze.analyze(ai, ITEM)["figure"]))
+        two = {"text": "In 2024, 73 people died and 13 were hurt."}
+        self.assertFalse(analyze.worth_asking(two))
+        self.assertTrue(analyze.worth_asking({**two, "heat": 5}))  # big news may be small in numbers
+        self.assertTrue(analyze.worth_asking({"text": "Prices: 12, 15, 19 and 44."}))
+        self.assertFalse(analyze.too_thin(build_figure("waffle", [{"x": "A", "y": 50}, {"x": "B", "y": 30}, {"x": "C", "y": 20}], "Part", "Share (%)")))
+
+    def test_long_articles_keep_their_numbers(self):
+        text = "Start. " + "Words without any amount here. " * 600 + "Prices rose by 17 percent."
+        short = analyze.shorten(text)
+        self.assertLessEqual(len(short), analyze.MOST_TEXT)
+        self.assertIn("17 percent", short)
+
+
+class DailyMix(unittest.TestCase):
+    """A whole run with made-up sources: how many plain and small figures get through."""
+    def run_day(self, official_figures, articles, excerpt="e"):
+        filed = []
+        db = mock.Mock()
+        db.insert.return_value = [{"id": 1}]
+        db.select.return_value = []
+        db.rpc.side_effect = lambda name, **k: (filed.append(k["p_title"]) or len(filed)) if name == "submit_ai_story" else []
+        plain = build_figure("bar", [{"x": c, "y": i} for i, c in enumerate("ABCD")], "Name", "People")
+        rich = build_figure("slope", [{"x": c, "y": i, "series": s} for i, c in enumerate("ABC") for s in ("Before", "After")], "Name", "People")
+        story = lambda title, figure: {"topic": title, "url": "https://a.org", "title": title, "summary": "s", "excerpt": excerpt, "figure": figure}
+        sources = [official.Official("X", f"{kind}{n}", lambda t=f"{kind}{n}", k=kind: story(t, rich if k == "rich" else plain)) for n, kind in enumerate(official_figures)]
+        small = build_figure("bar", [{"x": "A", "y": 1}, {"x": "B", "y": 2}], "Name", "People")
+        items = [{"outlet": "NPR", "title": f"Item {w}{w}{w}{w}", "url": f"https://a.org/{w}", "published_at": datetime.now(timezone.utc).isoformat(), "text": "1.5 2.5 3.5 4.5 5.5"} for w in "abcdefgh"[:articles]]
+        with mock.patch.multiple(official, STORIES=sources, in_turn=lambda s, d: s), mock.patch.multiple(feeds, fetch_feeds=lambda limit: (items, []), fetch_sections=lambda: ([], []), fetch_global_voices=list, fetch_guardian=list), \
+                mock.patch.object(history, "write_some"), mock.patch.object(analyze, "analyze", lambda ai, i: story(i["title"], small)), mock.patch.object(analyze, "verify", return_value=(True, "ok")):
+            stats = pipeline.run_stories(db, mock.Mock(configured=True, model="m"))
+        return filed, stats
+
+    def test_two_places_are_kept_for_livelier_figures(self):
+        filed, _ = self.run_day(["plain"] * 8 + ["rich"] * 3, 0)
+        # Two bars at most, and the rest of the places for livelier ones, again two of a kind.
+        self.assertEqual([t[:4] for t in filed], ["plai", "plai", "rich", "rich"])
+
+    def test_the_year_a_story_ends_in(self):
+        story = lambda excerpt, rows: {"excerpt": excerpt, "url": "https://a.org/SL.UEM.1524", "figure": {"data": rows}}
+        self.assertEqual(pipeline.newest_year(story("World Bank, 161 countries, 2024.", [{"x": "Peru", "y": 1}])), 2024)
+        self.assertEqual(pipeline.newest_year(story("Eurostat.", [{"x": "2025-11", "y": 2050}])), 2025)
+
+    def test_old_numbers_get_one_place(self):
+        filed, _ = self.run_day(["plain", "rich", "rich"], 0, excerpt="Data for 2019.")
+        self.assertEqual(len(filed), 1)
+
+    def test_small_figures_are_limited(self):
+        with mock.patch.object(feeds, "mark_trending", lambda items: [{**i, "heat": 1 + 4 * (n > 0)} for n, i in enumerate(items)]):
+            filed, stats = self.run_day(["rich"], 7)
+        self.assertNotIn("Item aaaa", filed)  # only one outlet had it
+        self.assertEqual((stats["thin"], len(filed), stats["errors"]), (3, 4, []))
+
+
+class Past(unittest.TestCase):
+    TODAY = date(2026, 12, 28)
+
+    def table(self):
+        names = {"AAA": "Avaland", "BBB": "Borduria", "CCC": "Cascara", "DDD": "Dorne", "BGD": "Bangladesh"}
+        slope = {"AAA": 3, "BBB": 1, "CCC": 2, "DDD": 0.5, "BGD": 4}
+        rows = [(names[c], c, y, 20 + slope[c] * (y - 2000) - (30 if c == "BGD" else 0)) for c in names for y in range(2000, 2026)]
+        rows += [(f"Land {n}", f"L{n:02d}", y, 10.0 + n) for n in range(60) for y in range(2000, 2026)]
+        return compare.Table("wb:X", "Income", "%", "World Bank", rows)
+
+    def pick(self, view, **more):
+        return {"place": "Avaland", "others": ["Borduria", "Cascara", "Dorne", "Bangladesh"], "view": view, "measure": "income", **more}
+
+    def test_every_view_draws_its_own_figure(self):
+        with mock.patch.object(compare, "small_countries", return_value=set()):
+            for view, chart in (("years", None), ("change", "slope"), ("race", "rank"), ("world", "swarm")):
+                result = history.past(self.table(), self.pick(view), self.TODAY)
+                self.assertEqual(result["figure"]["chart_spec"].get("name"), chart, view)
+                self.assertIn("95%", " ".join(result["found"]))
+            found = " ".join(history.past(self.table(), self.pick("years"), self.TODAY)["found"])
+            self.assertIn("2025 is the highest year on record, going back to 2000.", found)
+            self.assertIn("Bangladesh", " ".join(history.past(self.table(), self.pick("race"), self.TODAY)["found"]))
+
+    def test_unknown_or_old_numbers_are_refused(self):
+        with mock.patch.object(compare, "small_countries", return_value=set()):
+            for pick, today in ((self.pick("years", place="Nowhere"), self.TODAY), (self.pick("years"), date(2031, 1, 1))):
+                with self.assertRaises(ValueError):
+                    history.past(self.table(), pick, today)
+
+    def test_answers_that_make_no_sense_are_dropped(self):
+        items = [{"title": "One"}, {"title": "Two"}]
+        answer = {"picks": ["x", {"headline": 9, "measure": "gdp", "place": "Peru"}, {"headline": True, "measure": "gdp", "place": "Peru"}, {"headline": 1, "measure": "inflation", "place": "Peru", "view": "3d", "others": "Chile"},
+                            {"headline": 2, "measure": "Inflation", "place": "Chile"}]}
+        chosen = history.picks(mock.Mock(search_model="", ask_json=lambda *a, **k: answer), items)
+        self.assertEqual([(p["place"], p["view"], p["others"]) for p in chosen], [("Peru", "years", [])])
+
+    def test_two_a_day_and_a_second_measure_when_the_first_has_no_numbers(self):
+        items = feeds.mark_trending([{"outlet": "NPR", "title": t, "text": t, "url": "https://a.org/x", "published_at": "2026-12-28T00:00:00Z"} for t in ("Alpha beta gamma", "Delta epsilon zeta", "Theta kappa lambda", "Sigma omega omicron")])
+        chosen = [{"item": i, "measure": f"m{n}", "second": f"s{n}", "place": "Peru", "others": [], "view": "years"} for n, i in enumerate(items)]
+        asked, filed = [], []
+
+        def make(ai, pick, taken):
+            asked.append(pick["measure"])
+            if pick["measure"] == "m0":
+                raise ValueError("not known for Peru")
+            return {"title": pick["measure"], "checked": (True, "fine")}
+        stats = {"past": 0, "errors": []}
+        with mock.patch.object(history, "picks", return_value=chosen), mock.patch.object(history, "make", make):
+            history.write_some(None, items, lambda i: "World", lambda story, passed, reasons: filed.append(story["title"]) or True, stats, 2)
+        self.assertEqual((asked, filed, stats["past"], len(stats["errors"])), (["m0", "s0", "m1"], ["s0", "m1"], 2, 1))
+
+    def test_a_story_names_its_news_and_its_dataset(self):
+        item = {"outlet": "NPR", "title": "Avaland votes on wages", "url": "https://npr.org/a", "published_at": "2026-12-28T00:00:00Z"}
+        words = {"title": "Income in Avaland reaches 95 %, a record", "summary": "Avaland votes on wages, and this figure looks at the background. Income there was 95 % in 2025, up from 20% in 2000."}
+        ai = mock.Mock(ask_json=lambda purpose, *a, **k: {"passed": True, "reasons": "ok"} if purpose == "creative-check" else words)
+        with mock.patch.object(compare, "small_countries", return_value=set()), mock.patch.object(compare, "tables_for", return_value=((self.table(),), "")):
+            taken = set()
+            story = history.make(ai, {**self.pick("years"), "item": item, "topic": "Economy"}, self.TODAY, taken)
+            self.assertEqual((story["title"], story["checked"]), ("Income in Avaland reaches 95%, a record", (True, "ok")))
+            self.assertIn("https://npr.org/a", story["excerpt"])
+            with self.assertRaises(ValueError):  # one figure a day from each dataset
+                history.make(ai, {**self.pick("years"), "item": item, "topic": "Economy"}, self.TODAY, taken)
+
+
+class NewSources(unittest.TestCase):
+    def test_asteroids_by_month(self):
+        passes = [f"{y}-{m}-05 10:00" for y in range(2021, 2027) for m in ("Oct", "Nov") for _ in range(4)] + ["2026-Nov-09 01:00", "2026-Dec-01 01:00"]
+        story = opendata.asteroid_story(passes, date(2026, 12, 28))
+        self.assertIn("in November 2026 are 25% above a year earlier, at 5", story["title"])
+        self.assertEqual(story["figure"]["chart_spec"]["name"], "spotlight")
+
+    def test_planets_add_up(self):
+        rows = [{"disc_year": 1995, "discoverymethod": "Radial Velocity", "n": 10}, {"disc_year": 2016, "discoverymethod": "Transit", "n": 1200}, {"disc_year": 2026, "discoverymethod": "Astrometry", "n": 5}]
+        story = opendata.exoplanet_story(rows, date(2026, 12, 28))
+        self.assertEqual(story["title"], "Astronomers now know 1,215 planets around other stars, 5 of them found in 2026")
+
+    def test_all_countries_in_one_figure(self):
+        values = {**{f"Land {n}": 60.0 + n / 10 for n in range(100)}, "Bangladesh": 74.94}
+        story = worldbank.atlas_story(values, "SP.DYN.LE00.IN", "2024", date(2026, 12, 28))
+        self.assertIn("Bangladesh, at 74.9 years, is number 1 of 101 countries.", story["summary"])
+        self.assertIn("is highest in Bangladesh, at 74.9 years, and lowest in Land 0, at 60.0 years", story["title"])
+        shared = worldbank.atlas_story({**values, "Malta": 74.9}, "SP.DYN.LE00.IN", "2024", date(2026, 12, 28))
+        self.assertIn("reaches 74.9 years in", shared["title"])
+        with self.assertRaises(ValueError):
+            worldbank.atlas_story({"A": 1.0}, "SP.DYN.LE00.IN", "2024", date(2026, 12, 28))
+
+
 class WorldBank(unittest.TestCase):
     NOW = date(2020, 6, 1)
 
@@ -642,11 +806,26 @@ class Bangladesh(unittest.TestCase):
         lines = {name: [(y, start + i) for i, y in enumerate(years)] for name, start in (("Bangladesh", 60), ("India", 58), ("Pakistan", 50), ("Nepal", 55), ("Sri Lanka", 70))}
         lines["India"].append(("2025", 90))  # only one country has 2025, so 2024 is compared
         story = worldbank.home_story(lines, "SP.DYN.LE00.IN", today=date(2026, 12, 24))
-        self.assertEqual(story["title"], "Life expectancy in Bangladesh was 69.0 years in 2024, against 67.0 years in India")
+        self.assertEqual(story["title"], "Life expectancy in Bangladesh reached a record 69.0 years in 2024, from 60.0 years in 2015")
         self.assertIn("Sri Lanka had the highest", story["summary"])
         self.assertIn("Bangladesh was at 60.0 years in 2015", story["summary"])
         with self.assertRaises(ValueError):
             worldbank.home_story({k: v for k, v in lines.items() if k != "Bangladesh"}, "SP.DYN.LE00.IN", today=date(2026, 12, 24))
+
+    def test_the_numbers_choose_the_headline_not_a_fixed_neighbour(self):
+        years = [str(y) for y in range(2015, 2026)]
+        flat = {"Bangladesh": [50.0] * 11, "India": [70.0] * 11, "Pakistan": [40.0] * 11, "Nepal": [30.0] * 11}
+        title = lambda **change: worldbank.home_story({n: list(zip(years, v)) for n, v in {**flat, **change}.items()}, "SP.DYN.LE00.IN", today=date(2026, 12, 28))["title"]
+        rising = [50.0 + i for i in range(11)]
+        self.assertEqual(title(Bangladesh=rising, Pakistan=[55.5] * 11), "Life expectancy in Bangladesh rose above Pakistan's level in 2021, and stood at 60.0 years in 2025")
+        self.assertEqual(title(Nepal=[45.5 + i for i in range(11)]), "Life expectancy in Bangladesh fell below Nepal's level in 2020, and stood at 50.0 years in 2025")
+        self.assertEqual(title(India=[40.0] * 10 + [60.0]), "Life expectancy in Bangladesh fell below India's level in 2025, at 50.0 years")
+        self.assertEqual(title(Bangladesh=[52.0] + [50.0] * 9 + [51.0]), "Life expectancy in Bangladesh rose to 51.0 years in 2025, from 50.0 years a year earlier")
+        self.assertEqual(title(), "Life expectancy in Bangladesh stayed at 50.0 years in 2025")
+        # A neighbour that reports late doesn't hold back Bangladesh's own newest number.
+        late = worldbank.home_story({n: list(zip(years, v))[:None if n == "Bangladesh" else 10] for n, v in {**flat, "Bangladesh": rising}.items()}, "SP.DYN.LE00.IN", today=date(2026, 12, 28))
+        self.assertIn("60.0 years in 2025", late["title"])
+        self.assertIn("In 2024, the newest year with numbers for all 4", late["summary"])
 
     def test_refugees_from_myanmar(self):
         points = [(str(y), 200_000 + 50_000 * i) for i, y in enumerate(range(2015, 2027))]

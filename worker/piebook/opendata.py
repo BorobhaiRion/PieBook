@@ -15,7 +15,7 @@ from xml.etree import ElementTree
 
 from .figure import build_figure
 from .http import request, request_json
-from .stats import check_fresh, ranking_story, spoken, the, trend_story
+from .stats import check_fresh, parts_story, ranking_story, seasons_story, spoken, the, trend_story
 
 
 def _table(raw: bytes) -> list[dict]:
@@ -313,4 +313,52 @@ def approval_story(days: dict[str, dict], today: date) -> dict:
     return {"topic": "Politics", "url": f"https://votehub.com/polls/?average=trump_approval&month={last}", "excerpt": f"VoteHub polling average of US presidential approval, end of {last}.",
             "title": f"{yes}% of Americans approve of President Trump at the end of {spoken(last)}, polls suggest",
             "summary": f"The average of polls was {change}, and {value(last, 'disapprove')}% disapproved. Each point is the average on the last day of a month. Polls have a margin of error. Data: VoteHub Polling API, CC BY 4.0.",
-            "figure": build_figure("line", rows, "Month", "Share of people polled (%)")}
+            "figure": build_figure("gap", rows, "Month", "Share of people polled (%)")}
+
+
+# ------------------------------------------------------------------- NASA / JPL
+# US government data, free to use: https://ssd-api.jpl.nasa.gov/doc/cad.html
+MOON = 384_400  # kilometres
+
+
+def asteroids():
+    today = date.today()
+    res = request_json(f"https://ssd-api.jpl.nasa.gov/cad.api?dist-max=1LD&date-min={today.year - 5}-01-01&date-max={today:%Y-%m}-01&sort=date", timeout=40)
+    at = res["fields"].index("cd")
+    return asteroid_story([r[at] for r in res["data"]], today)
+
+
+def asteroid_story(passes: list[str], today: date) -> dict:
+    """Asteroids that came closer than the Moon, by month. passes: dates like "2026-Dec-21 10:02"."""
+    names = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+    count = Counter(f"{p[:4]}-{names.index(p[5:8]) + 1:02d}" for p in passes)
+    points = whole_months([(f"{y}-{m:02d}", count[f"{y}-{m:02d}"]) for y in range(today.year - 5, today.year + 1) for m in range(1, 13)], today)
+    story = seasons_story(points, name="Known asteroids passing closer than the Moon", axis="Asteroids closer than the Moon", digits=0, source="NASA's Jet Propulsion Laboratory", today=today, years=6,
+                          topic="Science & tech", url=f"https://cneos.jpl.nasa.gov/ca/?month={points[-1][0]}", excerpt="NASA/JPL Small-Body Database, close approaches within one lunar distance.")
+    story["summary"] += f" The Moon is about {MOON:,} kilometres away. Better telescopes find more of them, so higher counts don't mean more danger."
+    return story
+
+
+# ------------------------------------------------------ NASA Exoplanet Archive
+# Free to use with this credit: https://exoplanetarchive.ipac.caltech.edu/docs/acknowledge.html
+METHODS = {"Transit": "Dimming of a star", "Radial Velocity": "Wobble of a star", "Microlensing": "Bent light", "Imaging": "Direct picture"}
+
+
+def exoplanets():
+    rows = request_json("https://exoplanetarchive.ipac.caltech.edu/TAP/sync?query=select+disc_year,discoverymethod,count(*)+as+n+from+pscomppars+group+by+disc_year,discoverymethod&format=json", timeout=40)
+    return exoplanet_story(rows, date.today())
+
+
+def exoplanet_story(rows: list[dict], today: date) -> dict:
+    """How the number of known planets around other stars grew, by the way they were found."""
+    found = Counter()
+    for r in rows:
+        found[int(r["disc_year"]), METHODS.get(r["discoverymethod"], "Other ways")] += int(r["n"])
+    ways = [w for w in [*METHODS.values(), "Other ways"] if any(k[1] == w for k in found)]
+    parts = {w: [(str(y), float(sum(n for (when, way), n in found.items() if way == w and when <= y))) for y in range(2000, today.year + 1)] for w in ways}
+    total, new = sum(found.values()), sum(n for (y, _), n in found.items() if y == today.year)
+    return parts_story(parts, axis="Known planets around other stars", digits=0, topic="Science & tech", today=today,
+                       title=lambda t: f"Astronomers now know {total:,} planets around other stars, {new:,} of them found in {today.year}",
+                       summary=lambda t: f"In {t['first']} there were {sum(t['was'].values()):.0f}. Most were found because a star dims a little when a planet passes in front of it. The figure adds them up year by year. "
+                                         "Data: NASA Exoplanet Archive, operated by Caltech under contract with NASA.",
+                       url=f"https://exoplanetarchive.ipac.caltech.edu/docs/counts_detail.html?month={today:%Y-%m}", excerpt="NASA Exoplanet Archive, confirmed planets by year and method of discovery.")
