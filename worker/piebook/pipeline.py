@@ -17,9 +17,10 @@ ARTICLE_AGE = timedelta(hours=36)
 HEADLINE_INTERVAL = timedelta(hours=6)
 # The schedule fires every hour and can drift; without slack, runs would slip an hour each time.
 SLACK = timedelta(minutes=30)
-# Besides these, every day has places for sport and for what people talk about (sport_today and hot_today in official.py).
-OFFICIAL_PER_RUN = 3
-VARIED_PER_RUN = 2  # of the official ones, at least this many go beyond bars and lines
+# Besides these, every day has places for sport and for what people talk about (sport_today, hot_today
+# and world_today in official.py).
+OFFICIAL_PER_RUN = 2
+VARIED_PER_RUN = 1  # of the official ones, at least this many go beyond bars and lines
 SAME_LOOK = 2  # official figures of one kind
 OLD_PER_RUN = 1  # official figures that end before last year
 THIN_PER_RUN = 3  # news figures with only two or three numbers, and only when several outlets cover the subject
@@ -203,7 +204,7 @@ def by_need(items: list, topic_of, have: Counter) -> list:
 def run_stories(db, ai) -> dict:
     def work(stats):
         have = recent_topics(db)
-        stats.update(submitted=0, duplicates=0, not_figurable=0, past=0, analyzed=0, thin=0, sport=0, hot=0, tried=0)
+        stats.update(submitted=0, duplicates=0, not_figurable=0, past=0, analyzed=0, thin=0, sport=0, hot=0, world=0, tried=0)
 
         def file(story, verifier, passed, reasons):
             story_id = _submit(db, story)
@@ -230,8 +231,8 @@ def run_stories(db, ai) -> dict:
                 stats["errors"].append(f"{source.provider}: {e}")
                 return False
 
-        # One story from each of today's lists: three from sport, two about what people talk about.
-        for kind, lists in (("sport", official.sport_today(date.today())), ("hot", official.hot_today(date.today()))):
+        # One story from each of today's lists: three from sport, two about what people talk about, three from around the world.
+        for kind, lists in (("sport", official.sport_today(date.today())), ("hot", official.hot_today(date.today())), ("world", official.world_today(date.today()))):
             asked = set()
             for sources in lists:
                 for source in sources:

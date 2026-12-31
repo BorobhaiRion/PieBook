@@ -9,7 +9,7 @@ from collections import Counter
 from datetime import date, timedelta
 from typing import Callable, NamedTuple
 
-from . import games, opendata, popular, sport, worldbank
+from . import games, globe, opendata, popular, sport, worldbank
 from .figure import build_figure
 from .http import request, request_json
 from .stats import MONTHS, check_fresh, heat_story, parts_story, race_story, ranking_story, same_month_story, seasons_story, spoken, the, trend_story
@@ -456,6 +456,19 @@ EVERY_MONTH = [Official("Wikipedia", "Society", popular.spotify_artists), Offici
                Official("Wikipedia", "Society", popular.youtube_channels)]
 
 
+# Many places and many sides of life. Each list has something from Asia, Africa, Europe and the Americas, and gives one story a day.
+PEOPLE = [Official("UNHCR", "World", globe.refugee_flows), Official("World Bank", "Society", globe.ages("BGD")), Official("OCHA", "World", globe.aid_funding), Official("DATA.GOV.HK", "Society", globe.hong_kong),
+          Official("UNHCR", "World", globe.refugee_hosts), Official("World Bank", "Society", globe.ages("JPN")), Official("World Bank", "World", globe.world_growth), Official("data.gov.my", "Health", globe.blood_donors),
+          Official("UNHCR", "World", globe.refugees_in_asia), Official("World Bank", "Society", globe.ages("NGA")), Official("UNHCR", "World", globe.refugee_years),
+          *(Official("World Bank", "Society", globe.ages(code)) for code in globe.OLD_AND_YOUNG if code not in ("BGD", "JPN", "NGA"))]
+WORK = [Official("International Labour Organization", "Economy", globe.inflation_map), Official("GitHub Innovation Graph", "Science & tech", globe.languages), Official("data.gov.sg", "Economy", globe.singapore_cars),
+        Official("CISA", "Science & tech", globe.software_holes), Official("International Labour Organization", "Economy", globe.youth_jobs), Official("data.gov.my", "Economy", globe.malaysia_fuel)]
+_FOOD = [Official("World Food Programme", "Society", globe.food_prices(place)) for place in globe.MARKETS]
+PLANET = [Official("Copernicus", "Climate & disasters", globe.warm_today()), _FOOD[1], Official("Our World in Data", "Society", globe.harvest("rice-production", "rice")), _FOOD[6], Official("Copernicus", "Climate & disasters", globe.warm_today(sea=True)),
+          _FOOD[3], Official("GCAT", "Science & tech", globe.launches), _FOOD[2], Official("Our World in Data", "Climate & disasters", globe.seasons), _FOOD[4], Official("Our World in Data", "Society", globe.harvest("wheat-production", "wheat")),
+          *(f for n, f in enumerate(_FOOD) if n not in (1, 2, 3, 4, 6))]
+
+
 def _from(items: list, start: int) -> list:
     """The same list, beginning further on each day."""
     n = start % len(items)
@@ -477,5 +490,11 @@ def hot_today(today: date) -> list[list[Official]]:
     return [daily, [*_from(EVERY_MONTH, day), *daily]]
 
 
+def world_today(today: date) -> list[list[Official]]:
+    """Three lists: people, work and prices, and the planet with its food."""
+    day = today.toordinal()
+    return [_from(group, day) for group in (PEOPLE, WORK, PLANET)]
+
+
 def every_story() -> list[Official]:
-    return [*STORIES, *(s for group in SPORTS.values() for s in group), *EVERY_DAY, *EVERY_MONTH]
+    return [*STORIES, *PEOPLE, *WORK, *PLANET, *(s for group in SPORTS.values() for s in group), *EVERY_DAY, *EVERY_MONTH]

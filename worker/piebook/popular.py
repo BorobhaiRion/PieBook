@@ -128,7 +128,7 @@ def countries_story(items: list[dict], today: date, site: str) -> dict:
     return {"topic": "World", "url": f"{site}/?headlines={today}", "excerpt": f"PieBook's count of {len(world)} headlines from {outlets} outlets, two days to {today}.",
             "title": f"{start(a)} is in {share(a):.0f}% of the world's headlines, {'level with' if f'{share(a):.0f}' == f'{share(b):.0f}' else 'ahead of'} {the(b)}{'' if f'{share(a):.0f}' == f'{share(b):.0f}' else f' with {share(b):.0f}%'}",
             "summary": f"PieBook counted {len(world)} headlines from {outlets} news outlets over two days, up to {spoken_date(today.isoformat())}. {start(c)} came third with {share(c):.0f}%. A headline that names two countries counts for both, "
-                       "and leaders and capitals count for their country. Most of the outlets are Western or Bangladeshi and write in English, so the map shows their view of the world.",
+                       "and leaders and capitals count for their country. All of them write in English and more of them are in Asia, Europe and North America than elsewhere, so the map shows their view of the world.",
             "figure": build_figure("map", [{"x": k, "y": round(share(k), 1)} for k in order], "Country", "Share of headlines (%)")}
 
 

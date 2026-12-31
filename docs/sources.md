@@ -4,7 +4,7 @@ What PieBook reads automatically, and why. Licences were read on 22 December 202
 
 ## Official numbers
 
-No key and no AI needed. Each day files three sport stories, two hot statistics (see below) and up to three more stories, each for a different section, starting with the sections that had the fewest stories in the last week. At least two use a livelier figure than bars or a single line. All wait for a moderator.
+No key and no AI needed. Each day files three sport stories, two hot statistics, three stories from around the world (see below) and up to two more, each for a different section, starting with the sections that had the fewest stories in the last week. At least two use a livelier figure than bars or a single line. All wait for a moderator.
 
 | Provider | Stories | Licence |
 |---|---|---|
@@ -48,6 +48,26 @@ Added on 1 January 2027, after a live test of each. `sport_today()` and `hot_tod
 | Frankfurter | Which currencies moved most in a month | Blended rates may be used commercially |
 | PieBook's own count | Which countries are in the headlines | Ours |
 
+### Around the world
+
+Added on 1 January 2027, in `globe.py`. `world_today()` in `official.py` decides whose turn it is.
+
+| Provider | Stories | Licence |
+|---|---|---|
+| UNHCR | Refugees: from where to where, hosts, Asia, year by year | CC BY 4.0 |
+| [OCHA Financial Tracking Service](https://data.humdata.org/dataset/global-requirements-and-funding-data) | What the UN's appeals asked for and got | CC BY-IGO |
+| [International Labour Organization](https://www.ilo.org/rights-and-permissions) | Inflation in about 140 countries, young people without work | CC BY 4.0 |
+| World Food Programme | Food prices in 16 countries. A change above 150% is refused as unlikely | CC BY-IGO |
+| World Bank | Men and women by age, where the world grew | CC BY 4.0 |
+| [Copernicus Climate Pulse](https://pulse.climate.copernicus.eu/) | Yesterday's temperature of the world and its seas against the same date since 1940 | Copernicus licence: any lawful use, with credit |
+| Our World in Data | Rice and wheat harvests, seasons in seven countries | CC BY 4.0, original licences checked each time |
+| [data.gov.my](https://developer.data.gov.my/faq) | Fuel prices and blood donations in Malaysia | CC BY 4.0 |
+| [data.gov.sg](https://data.gov.sg/open-data-licence) | The price of a car permit in Singapore | Any use, with credit |
+| [DATA.GOV.HK](https://data.gov.hk/en/terms-and-conditions) | Trips out of Hong Kong, day by day | Any use, with credit |
+| [CISA](https://www.cisa.gov/known-exploited-vulnerabilities-catalog) | Software holes that attackers used | Public domain (CC0) |
+| GitHub Innovation Graph | Programming languages | Public domain (CC0) |
+| [GCAT](https://planet4589.org/space/gcat/) | Rocket launches | CC BY |
+
 - **SportsDataverse and nflverse collect from the leagues' own sites.** They label the files CC BY 4.0, but read the leagues' terms before PieBook earns money.
 - **Files on GitHub** are read through its interface for programs, because its `robots.txt` keeps programs away from the download links. The daily run uses its own `GITHUB_TOKEN`. Without one, GitHub allows 60 questions an hour.
 - **Wikipedia's most-read list** includes pornographic titles and robots' clicks. Only subjects that two or more outlets have in a headline are used, and only readers' own visits are counted.
@@ -69,6 +89,8 @@ Used only once an AI model is set up. PieBook makes its own figure and summary a
 | The Guardian | Full, with a free key in `GUARDIAN_API_KEY` | The free key is reported to be for non-commercial use. Read the terms when you sign up |
 | Section feeds of the BBC, The Guardian, New York Times, NPR, Deutsche Welle and France 24 | A sentence or a paragraph | For the quieter sections. Each has its own terms |
 | CBS News, The Hindu, The Daily Star, Prothom Alo English, The Business Standard | A sentence to a whole article | Each has its own terms. The last three are from Bangladesh |
+| Dawn, The Express Tribune, Malay Mail, Rappler, The Korea Herald, The Korea Times, Yonhap, Japan Today, South China Morning Post, The Straits Times, VnExpress, Antara, Bangkok Post, The Times of India, EconomyNext, The Times of Central Asia, The Diplomat | A sentence to a whole article | Each has its own terms, and its robots.txt allows reading the feed |
+| Premium Times, AllAfrica, Agência Brasil, MercoPress, Buenos Aires Times, TechCrunch, Rest of World, Mongabay, Inside Climate News, Human Rights Watch | A sentence to a whole article | The same |
 | [Our World in Data's Data Insights](https://ourworldindata.org/data-insights) | Full | CC BY 4.0 |
 | BBC, The Guardian, New York Times, Al Jazeera, Deutsche Welle, NPR, France 24 | Headline and a sentence, by RSS | Each has its own. They also feed "What top outlets are covering" |
 
@@ -90,6 +112,9 @@ Used only once an AI model is set up. PieBook makes its own figure and summary a
 | ProPublica | No commercial use, no changes, no automatic republishing |
 | UN News, Channel NewsAsia, US EIA news | `robots.txt` keeps programs away from their feeds |
 | SciDev.Net, UNHCR news | Refused the request |
+| Brazil's daily fire counts (INPE) | No clear open licence |
+| Steam, arXiv, Lichess, NSIDC sea ice, The Register | `robots.txt` keeps programs away |
+| The New Humanitarian, Climate Home News, Arab News, Daily Sabah | Refused the request |
 | Voice of America | Only short blurbs without numbers |
 | GDELT | Free and open, but turns programs away after a few questions, and gives links rather than article text |
 | NOAA's CO₂ file and NASA's temperature table | `robots.txt` keeps programs out of those folders. Our World in Data already covers both |

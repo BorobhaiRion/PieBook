@@ -49,6 +49,10 @@ export function fitHeight(figure: Figure, height: number) {
   if (isPair(figure)) return Math.min(height, 210);
   const rows = new Set(figure.data.map((d) => d.series)).size;
   if (figure.chart_spec.name === "rank") return Math.min(height, 40 + 42 * rows);
+  const names = new Set(figure.data.map((d) => d.x)).size;
+  if (figure.chart_spec.name === "icons") return Math.min(height, 26 + 38 * names);
+  if (figure.chart_spec.name === "pyramid") return Math.min(height, 30 + 22 * names);
+  if (figure.chart_spec.name === "calendar") return Math.min(height, 230);
   if (figure.chart_spec.name === "swarm" || figure.chart_spec.name === "stripes") return Math.min(height, 270);
   const y = (figure.chart_spec.encoding as { y?: { type?: string; field?: string } } | undefined)?.y;
   if (y?.type !== "nominal" || !y.field) return height;

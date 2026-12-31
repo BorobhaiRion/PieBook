@@ -12,13 +12,19 @@ KIND = {
     "heatmap": "comparison", "histogram": "comparison", "log": "comparison", "pie": "direct_numbers", "forecast": "forecast",
     "map": "comparison", "slope": "comparison", "swarm": "comparison", "waffle": "direct_numbers",
     "rank": "time_series", "stripes": "time_series", "spotlight": "time_series", "gap": "time_series",
+    "treemap": "direct_numbers", "icons": "direct_numbers", "flow": "comparison", "pyramid": "comparison", "waterfall": "comparison", "bubblemap": "comparison",
+    "stream": "time_series", "calendar": "time_series", "rose": "time_series", "ridges": "time_series",
 }
 # Drawn by the website itself (web/src/lib/figure-special.ts). The stored figure only names them, because the
 # database refuses drawing instructions that calculate or load anything.
-SPECIAL = ("map", "slope", "swarm", "waffle", "rank", "stripes", "spotlight", "gap")
+SPECIAL = ("map", "slope", "swarm", "waffle", "rank", "stripes", "spotlight", "gap",
+           "treemap", "icons", "flow", "pyramid", "waterfall", "bubblemap", "stream", "calendar", "rose", "ridges")
 MAX_YEARS = 30  # earlier years are all grey, so a spotlight can have more groups than colours
 MIN_FORECAST_POINTS = 6
 MAX_ROWS = 300
+MAX_DAYS = 370  # a calendar shows a whole year
+MONTH_NAMES = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
+SEXES = ({"men", "women"}, {"male", "female"}, {"males", "females"}, {"boys", "girls"})
 MAX_GROUPS = 8  # as many colours as readers can tell apart
 DATE = re.compile(r"\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?)?")
 
@@ -60,21 +66,31 @@ def recommend(rows: list[dict], unit: str) -> str:
     if any("label" in r for r in rows):
         return "scatter"
     series, labels = _groups(rows), list(dict.fromkeys(r["x"] for r in rows))
-    time = all(map(is_time, labels))
+    time, positive = all(map(is_time, labels)), all(r["y"] >= 0 for r in rows)
+    months = all(x[:3].casefold() in MONTH_NAMES for x in labels)
+    full = len(rows) == len(labels) * max(1, len(series))
     if not series:
+        if time and len(rows) >= 60 and all(len(x) == 10 for x in labels):
+            return "calendar"
         if time:
             return "column" if len(labels) <= 3 else "line"
-        if len(rows) <= 6 and _is_whole(rows, unit):
-            return "pie"
+        if months and len(rows) == 12 and positive and max(r["y"] for r in rows) >= 1.5 * min(r["y"] for r in rows):  # petals of one length say little
+            return "rose"
+        if _is_whole(rows, unit) and len(rows) <= 20:
+            return "pie" if len(rows) <= 3 else "waffle" if len(rows) <= 6 else "treemap"
         if len(rows) > 25:
-            return "histogram"
+            return "swarm"
         return "log" if _is_huge_gap(rows) else "bar"
+    if full and not time and len(labels) >= 4 and positive and {s.casefold() for s in series} in SEXES and all(re.match(r"\d", x) for x in labels):
+        return "pyramid"
+    if months and len(labels) >= 4 and 3 <= len(series) <= MAX_YEARS and all(re.fullmatch(r"\d{4}", s) for s in series):
+        return "spotlight"
     if len(series) > MAX_GROUPS or (not time and len(series) > 2 and len(labels) * len(series) > 24):
         return "heatmap"
     if time:
-        return "line"
+        return "gap" if len(series) == 2 and full and len(labels) >= 6 else "line"
     if len(series) == 2 and len(labels) >= 3 and all(map(is_time, series)):
-        return "dumbbell"
+        return "slope" if full and 5 <= len(labels) <= 12 else "dumbbell"
     if len(series) > 1 and all(_is_whole([r for r in rows if r["x"] == x], unit) for x in labels):
         return "stacked"
     return "bar"
@@ -97,8 +113,9 @@ def build_figure(chart: str, rows: list[dict], x_title: str, y_title: str) -> di
         chart = recommend(rows, y_title)
     if chart not in KIND:
         raise ValueError(f"Unknown figure type: {chart}")
-    if not 2 <= len(rows) <= MAX_ROWS:
-        raise ValueError(f"Figures need 2 to {MAX_ROWS} rows")
+    most = MAX_DAYS if chart == "calendar" else MAX_ROWS
+    if not 2 <= len(rows) <= most:
+        raise ValueError(f"Figures need 2 to {most} rows")
     series = _groups(rows)
     if len(series) > (MAX_YEARS if chart == "spotlight" else MAX_GROUPS) and chart != "heatmap":
         raise ValueError(f"Use at most {MAX_GROUPS} groups, or a heatmap")
@@ -178,6 +195,37 @@ def build_figure(chart: str, rows: list[dict], x_title: str, y_title: str) -> di
         elif chart == "rank":
             need(len(series) >= 3 and full and len(times) >= 3, "Rank figures need 3 to 8 groups, each with a number at every moment")
             mark, encoding = "line", {"x": over_time, "y": amount, "color": color}
+        elif chart == "treemap":
+            need(not series and 4 <= len(rows) <= 30 and all(r["y"] > 0 for r in rows), "Treemaps need 4 to 30 amounts above zero and no groups")
+            mark, encoding = "rect", {"detail": named, "theta": amount}
+        elif chart == "icons":
+            need(not series and len(rows) <= 8 and positive and any(r["y"] for r in rows), "People figures need 2 to 8 counts and no groups")
+            mark, encoding = "point", {"detail": named, "theta": amount}
+        elif chart == "bubblemap":
+            need(not series and len(rows) >= 3 and all(r["y"] > 0 for r in rows), "Bubble maps need at least 3 countries with amounts above zero and no groups")
+            mark, encoding = "circle", {"detail": named, "theta": amount}
+        elif chart == "rose":
+            need(not series and 5 <= len(rows) <= 24 and positive, "Rose figures need 5 to 24 moments of a cycle, such as months, and no groups")
+            mark, encoding = "arc", {"detail": named, "theta": amount}
+        elif chart == "waterfall":
+            need(not series and 4 <= len(rows) <= 12 and abs(sum(r["y"] for r in rows[:-1]) - rows[-1]["y"]) <= 0.01 * max(abs(r["y"]) for r in rows),
+                 "Waterfalls need a start, 2 to 10 changes and the end they add up to")
+            mark, encoding = "bar", {"detail": named, "y": amount}
+        elif chart == "calendar":
+            need(not series and len(rows) >= 28 and all(len(x) == 10 and is_time(x) for x in times), "Calendars need at least 28 days, like 2027-01-31, and no groups")
+            mark, encoding = "rect", {"x": over_time, "color": amount}
+        elif chart == "flow":
+            need(1 <= len(series) <= 6 and all(r.get("series") and r["y"] > 0 for r in rows) and len(times) <= 10, "Flows need up to 6 origins as groups, up to 10 destinations, and amounts above zero")
+            mark, encoding = "trail", {"detail": named, "theta": amount, "color": color}
+        elif chart == "pyramid":
+            need(len(series) == 2 and full and 4 <= len(times) <= 21 and positive, "Pyramids need exactly 2 groups, such as men and women, for 4 to 21 ages")
+            mark, encoding = "bar", {"y": named, "x": amount, "color": color}
+        elif chart == "stream":
+            need(len(series) >= 3 and full and len(times) >= 5 and positive, "Streams need 3 to 8 groups, each with an amount at every one of 5 or more moments")
+            mark, encoding = "area", {"x": over_time, "y": amount, "color": color}
+        elif chart == "ridges":
+            need(len(series) >= 3 and full and len(times) >= 5, "Ridges need 3 to 8 groups, each with a number at every one of 5 or more moments")
+            mark, encoding = "area", {"x": over_time, "y": level, "color": color}
         else:
             need(len(series) == 2 and full and len(times) >= 4, "Gap figures need exactly 2 groups, each with a number at every moment")
             mark, encoding = "area", {"x": over_time, "y": level, "color": color}

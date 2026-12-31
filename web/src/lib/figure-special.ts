@@ -4,28 +4,29 @@
  */
 import { specialOf, type Special } from "./figure.ts";
 import { figureMeasure, writtenLabel } from "./figure-text.ts";
+import { MORE } from "./figure-more.ts";
 import { namedRow } from "./named-row.ts";
 import { textWidth } from "./text-width.ts";
 import type { Figure } from "./types";
 
-type Row = { x: string; y: number; series?: string };
-type Size = { width: number; height: number; title: string; world?: Land[] };
+export type Row = { x: string; y: number; series?: string };
+export type Size = { width: number; height: number; title: string; world?: Land[] };
 type Layer = Record<string, unknown>;
 /** One country: what it is called, where its label goes, and its outline. The smallest ones are only a point. */
 export type Land = { names: string[]; at: number[]; shape?: number[][][][] };
 
-const BLUE = "#257de0", SOFT = "#9dc3ee", ORANGE = "#f47230", INK = "#191919", MUTED = "#666666", GREY = "#c4c4c4";
-const COLOURS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"];
-const STEPS = ["#d6e6fa", "#9dc3ee", "#5f9fe6", "#2169bd", "#0c3a74"];
+export const BLUE = "#257de0", SOFT = "#9dc3ee", ORANGE = "#f47230", INK = "#191919", MUTED = "#666666", GREY = "#c4c4c4";
+export const COLOURS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"];
+export const STEPS = ["#d6e6fa", "#9dc3ee", "#5f9fe6", "#2169bd", "#0c3a74"];
 
 /** A field that already holds pixels. */
-const px = (field: string) => ({ field, type: "quantitative", scale: null, axis: null });
-const own = (field: string, type = "nominal") => ({ field, type, scale: null, legend: null });
-const words = (field = "text") => ({ field, type: "nominal" });
-const text = (more: object = {}) => ({ type: "text", fontSize: 12, color: INK, baseline: "middle", align: "left", ...more });
-const layer = (values: object[], mark: object, encoding: object): Layer => ({ data: { values }, mark, encoding });
+export const px = (field: string) => ({ field, type: "quantitative", scale: null, axis: null });
+export const own = (field: string, type = "nominal") => ({ field, type, scale: null, legend: null });
+export const words = (field = "text") => ({ field, type: "nominal" });
+export const text = (more: object = {}) => ({ type: "text", fontSize: 12, color: INK, baseline: "middle", align: "left", ...more });
+export const layer = (values: object[], mark: object, encoding: object): Layer => ({ data: { values }, mark, encoding });
 /** White behind words that may cross a line. */
-const halo = (values: object[], mark: object, encoding: object): Layer[] =>
+export const halo = (values: object[], mark: object, encoding: object): Layer[] =>
   [layer(values, { ...mark, stroke: "#ffffff", strokeWidth: 4, strokeJoin: "round" }, encoding), layer(values, mark, encoding)];
 
 function speller(values: number[], unit: string) {
@@ -35,13 +36,13 @@ function speller(values: number[], unit: string) {
 }
 
 /** "2026-10" as "Oct 2026" and "2026-10-05" as "5 Oct". */
-const short = (label: string) => {
+export const short = (label: string) => {
   if (/^\d{4}-\d{2}-\d{2}$/.test(label)) return `${Number(label.slice(8))} ${writtenLabel(label.slice(0, 7)).slice(0, 3)}`;
   const full = writtenLabel(label);
   return full === label ? label : `${full.slice(0, 3)} ${full.slice(-4)}`;
 };
 
-const fits = (label: string, room: number, size = 12) => {
+export const fits = (label: string, room: number, size = 12) => {
   if (textWidth(label, size) <= room) return label;
   let cut = label;
   while (cut && textWidth(`${cut}…`, size) > room) cut = cut.slice(0, -1);
@@ -61,7 +62,7 @@ export function spread(wanted: number[], gap: number, low: number, high: number)
 }
 
 /** Which moments get a label, so that they don't touch. Always the first and the last. */
-function ticks(labels: string[], room: number): number[] {
+export function ticks(labels: string[], room: number): number[] {
   const wide = Math.max(...labels.map((l) => textWidth(l, 12))) + 16, last = labels.length - 1;
   const every = Math.max(1, Math.ceil(wide / (room / Math.max(1, last))));
   const out = labels.map((_, i) => i).filter((i) => i % every === 0 && (i === last || last - i >= every));
@@ -246,7 +247,7 @@ function steps(low: number, high: number, count = 4): number[] {
 }
 
 /** The frame that lines share: a scale on the left and moments along the bottom. */
-function frame(values: number[], labels: string[], { width, height }: Size, right: number, top: number) {
+export function frame(values: number[], labels: string[], { width, height }: Size, right: number, top: number) {
   const low = Math.min(...values), high = Math.max(...values), pad = (high - low || Math.abs(high) || 1) * 0.06;
   const from = low >= 0 && low - pad < 0 ? 0 : low - pad, to = high + pad, bottom = height - 24;
   const y = (v: number) => bottom - ((v - from) / (to - from)) * (bottom - top);
@@ -377,7 +378,8 @@ function swarm(rows: Row[], { width, height, title }: Size, say: (v: number) => 
   };
 }
 
-const DRAW: Record<Special, (rows: Row[], size: Size, say: (v: number) => string) => Record<string, unknown>> = { map, slope, rank, waffle, stripes, spotlight, swarm, gap };
+/** A function, because the two files use each other. */
+const drawers = (): Record<Special, (rows: Row[], size: Size, say: (v: number) => string) => Record<string, unknown>> => ({ map, slope, rank, waffle, stripes, spotlight, swarm, gap, ...MORE });
 
 /** Null for figures the chart library draws by itself. */
 export function drawSpecial(figure: Pick<Figure, "data" | "chart_spec">, size: Size): Record<string, unknown> | null {
@@ -385,5 +387,5 @@ export function drawSpecial(figure: Pick<Figure, "data" | "chart_spec">, size: S
   if (!chart) return null;
   const rows = figure.data as Row[];
   // Every position is final, so the library may neither add an edge nor resize anything.
-  return { width: Math.round(size.width), height: Math.round(size.height), padding: 0, autosize: { type: "none" }, ...DRAW[chart](rows, size, speller(rows.map((r) => r.y), figureMeasure(figure as Figure) ?? "")) };
+  return { width: Math.round(size.width), height: Math.round(size.height), padding: 0, autosize: { type: "none" }, ...drawers()[chart](rows, size, speller(rows.map((r) => r.y), figureMeasure(figure as Figure) ?? "")) };
 }

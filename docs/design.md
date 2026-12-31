@@ -47,17 +47,17 @@ Set once in `web/src/app/globals.css`, and repeated for the app in `mobile/src/l
 | 2 or 3 moments | **Column** |
 | Amounts compared | **Bar**, grouped when there are groups |
 | Two dates for 3 or more places | **Before and after** (dumbbell) |
-| 2 to 6 shares adding up to 100% | **Pie** |
+| 2 or 3 shares adding up to 100% | **Pie**. 4 to 6 become 100 squares, 7 to 20 a treemap |
 | Several totals, each split into shares | **Stacked** |
 | Many groups at many points | **Heatmap** |
-| Over 25 separate values | **Histogram** |
+| Over 25 separate names | **Dot crowd**. A histogram is chosen by hand |
 | Two numbers for each name | **Scatter** |
 | Starts and ends | **Timeline** (Gantt) |
 | How a total builds up | **Area**, chosen by hand or by the AI |
 | Amounts where the largest is over 100 times the smallest | **Huge gaps**: dots on a scale where each step is 10 times more, with the numbers printed |
 | 6 or more even steps with a clear trend | **Forecast**, chosen by hand or by the AI |
 
-Eight more are chosen by hand, by the AI or by the official-data code:
+Eighteen more are drawn by PieBook itself. Best fit picks many of them too; the rest are chosen by hand, by the AI or by the official-data code:
 
 | To show | Figure |
 |---|---|
@@ -69,8 +69,18 @@ Eight more are chosen by hand, by the AI or by the official-data code:
 | This year against every earlier one | **Spotlight** |
 | Where one country stands among all | **Dot crowd** |
 | The distance between two groups | **Gap** |
+| Many parts of one whole | **Treemap** |
+| How much went from where to where | **Flow** (Sankey) |
+| Parts that swell and shrink over time | **Stream** |
+| A number for every day | **Calendar** |
+| Months or hours, when some are much higher | **Rose** |
+| The course of a year in several places | **Ridges** |
+| Men and women by age | **Age pyramid** |
+| What was added and taken away between two totals | **Waterfall** |
+| Counts of people | **People** |
+| Totals by country | **Bubble map**. A filled map is for shares, because it makes large countries look important |
 
-The database refuses drawing instructions that calculate or load anything, so a stored figure only names one of these eight. `web/src/lib/figure-special.ts` works out the drawing. Map outlines are simplified from [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) (public domain), which draws borders as they are controlled on the ground. They live in `world.json`, which loads only for maps.
+The database refuses drawing instructions that calculate or load anything, so a stored figure only names one of these. `figure-special.ts` and `figure-more.ts` in `web/src/lib` work out the drawing. Map outlines are simplified from [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) (public domain), which draws borders as they are controlled on the ground. They live in `world.json`, which loads only for maps.
 
 Left out on purpose: 3D and gauges (hard to read truthfully), and two different scales on one figure (misleading).
 

@@ -29,7 +29,17 @@ CHOICES = """Choose the chart that shows the point of the story best:
 - "map": one number for 10 or more countries, with their English names.
 - "swarm": where one name stands among 15 or more.
 - "stripes": 15 or more moments, to show which were above or below normal.
-Row formats: {"x": "label", "y": 12.3} for most, plus "series": "group" to compare groups or for area, stacked, dumbbell, heatmap, slope, rank, gap and spotlight.
+- "treemap": 4 to 30 parts of one total, such as countries' shares of a harvest or a budget's items. Better than bars when the whole matters.
+- "flow": how much went from where to where. "series" is the origin, "x" the destination: refugees, trade, votes that moved between parties.
+- "stream": how 3 to 8 parts of a total swelled and shrank over 5 or more moments.
+- "calendar": one number for each of 28 or more days, written like 2027-01-31.
+- "rose": the 12 months, or other steps of a cycle, when some are much higher than others.
+- "ridges": the course of the same measure in 3 to 8 places over the same 5 or more moments, when their shapes differ.
+- "pyramid": men and women, or two other groups, by age.
+- "waterfall": a start, what was added (+) and taken away (-), and the end they add up to. The first and last rows are the totals.
+- "icons": 2 to 8 counts of people.
+- "bubblemap": totals, not shares, for 3 or more countries, with their English names.
+Row formats: {"x": "label", "y": 12.3} for most, plus "series": "group" to compare groups or for area, stacked, dumbbell, heatmap, slope, rank, gap, spotlight, flow, stream, ridges and pyramid.
 Scatter: {"label": "name", "x": 1.2, "y": 3.4}. Timeline: {"x": "event", "start": "2024-05", "end": "2025"}, with dates as year, year-month or year-month-day."""
 
 SYSTEM = """You turn news into figures for PieBook. Decide whether the article reports numbers that make an honest figure.

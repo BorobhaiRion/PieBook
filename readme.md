@@ -19,13 +19,14 @@
 - **Story pages** with the figure, its data as a table, the source, and who checked it.
 - **Share cards:** every story figure becomes a picture for Instagram, X and Facebook. Posted links show the figure too.
 - **AI reporter** that looks for new stories once a day, from 6 am Bangladesh time, and refreshes headlines every 6 hours.
-- **Twenty-one kinds of figure:** line, area, column, bar, stacked, before and after, pie, scatter, heatmap, histogram, timeline, forecast, huge gaps, world map, slope, ranking race, 100 squares, stripes, spotlight, dot crowd and gap. "Best fit" picks one from the data.
+- **Thirty-one kinds of figure:** line, area, column, bar, stacked, before and after, pie, scatter, heatmap, histogram, timeline, forecast, huge gaps, world map, slope, ranking race, 100 squares, stripes, spotlight, dot crowd, gap, treemap, flow, stream, calendar, rose, ridges, age pyramid, waterfall, people and bubble map. "Best fit" picks one from the shape of the data.
 - **Reporter tools:** live figure preview and a check against the source.
-- **What everybody is talking about:** the worker compares headlines from 14 outlets, and subjects that more of them cover go first. Two of these a day are set beside their own past, with a figure from open data: a strike on Cuba brings up Cuba's numbers over the years.
+- **What everybody is talking about:** the worker compares headlines from some 40 outlets, half of them in Asia, Africa and Latin America, and subjects that more of them cover go first. Two of these a day are set beside their own past, with a figure from open data: a strike on Cuba brings up Cuba's numbers over the years.
 - **Headlines from the data:** a story about Bangladesh leads with what its own numbers show, such as a record or a neighbour it passed. Monthly numbers go first, and at most one official story a day may end before last year.
 - **A mix of figures:** at least two official stories a day use one of the livelier kinds, and at most three news figures show only two or three numbers, for subjects that several outlets cover.
 - **New numbers against their history:** this November beside every November since 1940, or this year's months beside the last three years.
 - **Three sport stories a day, from this week's numbers:** always football, then basketball or tennis, then cricket, Formula 1, ice hockey or American football. Last night's best NBA scorers, who improved most on last season, title races week by week, tennis rankings and prize money, the Champions League, every club in Europe's five big leagues, cricket over by over, and Bangladesh's own football year.
+- **Three stories a day from around the world:** people on the move, aid, ages and daily life; jobs, prices and software; and the planet with its food. From Malaysia's petrol and Singapore's car permits to food prices in Nigeria, refugees in Chad and inflation in 140 countries.
 - **Two hot statistics a day:** what the world suddenly reads about, which countries are in the headlines (on a map), currencies, Spotify and YouTube, Instagram and the most valuable companies.
 - **Every section gets its turn:** the emptiest ones go first each day.
 - **Official numbers** from Eurostat, the European Central Bank, the US Geological Survey, Our World in Data, the World Bank, UNHCR, the US Treasury and others ([full list](docs/sources.md)). They need no key and no AI.
@@ -85,7 +86,7 @@ cd worker
 python -m piebook --force
 ```
 
-Each run sends up to eight official figures to **Moderate**, where you approve them. It takes about a minute. `--dry-run` prints what it would find without saving.
+Each run sends up to ten official figures to **Moderate**, where you approve them. It takes about a minute. `--dry-run` prints what it would find without saving.
 
 **Mobile app:** in `mobile`, copy `.env.example` to `.env.local`, run `npm install`, then `npx expo start`. A real phone can't reach `localhost`, so point it at the deployed site.
 
@@ -176,6 +177,7 @@ GitHub Actions runs all of these, plus the mobile type check, on every push to `
 - [x] **M29** Columns in plain text, an AI check on every reporter's figure, and an invitation to write
 - [x] **M30** Livelier daily stories: creative first, trending subjects, past-year comparisons, 31 more news feeds, new data sources and eight new kinds of figure
 - [x] **M31** Fresh sport and hot statistics every day: NBA, NHL, NFL, Formula 1, tennis, Champions League, news map, readers, music, followers, companies and currencies
+- [x] **M32** The whole world: ten more kinds of figure, 34 more news feeds from Asia, Africa, Latin America and on software, nature and rights, and daily stories on refugees, aid, jobs, prices, food, ages, warming, software and space
 - [ ] Next: weekly email (needs a domain), columns in the app
 - [ ] Before earning money: Vercel Pro, and new terms for the Guardian and the news feeds
 - [ ] Ideas: several AI reporters, comments, dark mode, more languages

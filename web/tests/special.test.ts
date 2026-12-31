@@ -7,19 +7,20 @@ import { chartTheme, fitHeight } from "../src/lib/chart-theme.ts";
 import { buildFigure, chartOf, parseRows, SPECIAL, toForm, type Row, type Special } from "../src/lib/figure.ts";
 import { withLook } from "../src/lib/figure-look.ts";
 import { limits, spread, squares, type Land } from "../src/lib/figure-special.ts";
+import { boxes } from "../src/lib/figure-more.ts";
 import { figureMeasure, figureTable, readableSpec } from "../src/lib/figure-text.ts";
 import { arrangeFront } from "../src/lib/front.ts";
 import { sampleStories } from "../src/lib/sample-data.ts";
 import { compileChart } from "../src/lib/vega-lite-server.ts";
 
 const world = JSON.parse(readFileSync(new URL("../src/lib/world.json", import.meta.url), "utf8")) as Land[];
-const cases = (JSON.parse(readFileSync(new URL("../../shared/figure-cases.json", import.meta.url), "utf8")) as { name: string; chart: Special; rows: Row[]; x_title: string; y_title: string }[]).filter((c) => c.name.startsWith("new: "));
+const cases = (JSON.parse(readFileSync(new URL("../../shared/figure-cases.json", import.meta.url), "utf8")) as { name: string; chart: Special; rows: Row[]; x_title: string; y_title: string }[]).filter((c) => /^(new|more): /.test(c.name));
 const figureOf = (c: (typeof cases)[number]) => ({ id: 1, ...buildFigure(c.chart, c.rows, c.x_title, c.y_title) });
 
 test("every new kind of figure is drawn at every size, without gaps or stray words", async () => {
   assert.deepEqual(cases.map((c) => c.chart).sort(), [...SPECIAL].sort());
   for (const c of cases) {
-    const rows = c.chart === "map" ? world.slice(0, 40).map((l, i) => ({ x: l.names[0], y: i })) : c.rows;
+    const rows = ["map", "bubblemap"].includes(c.chart) ? world.slice(0, 40).map((l, i) => ({ x: l.names[0], y: i + 1 })) : c.rows;
     const figure = figureOf({ ...c, rows });
     for (const [width, tallest] of [[320, 190], [820, 340]]) {
       const height = Math.round(fitHeight(figure, tallest));
@@ -48,9 +49,24 @@ test("new kinds can be edited again, and have a measure and a table", () => {
   }
 });
 
+test("best fit picks the new kinds when the data asks for them", () => {
+  const pick = (rows: string, unit = "Amount") => chartOf(buildFigure("auto", parseRows(rows, "auto"), "Name", unit));
+  assert.equal(pick("0-19, 20, Men\n0-19, 19, Women\n20-39, 18, Men\n20-39, 18, Women\n40-59, 12, Men\n40-59, 13, Women\n60+, 6, Men\n60+, 8, Women"), "pyramid");
+  assert.equal(pick(Array.from({ length: 365 }, (_, i) => `${new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10)}, ${i % 9}`).join("\n")), "calendar");
+  assert.equal(pick("A, 40\nB, 30\nC, 20\nD, 10", "Share (%)"), "waffle");
+});
+
+test("a treemap's boxes fill the space and are as large as their amounts", () => {
+  const values = [50, 25, 12, 8, 5], found = boxes(values, 300, 200);
+  found.forEach((b, i) => assert.ok(Math.abs(b.w * b.h - (values[i] / 100) * 60000) < 1, `${i}`));
+  assert.ok(found.every((b) => b.x >= -0.01 && b.y >= -0.01 && b.x + b.w <= 300.01 && b.y + b.h <= 200.01));
+});
+
 test("data that doesn't suit a new kind is refused with a reason", () => {
   const two = parseRows("2024, 1\n2025, 2");
-  for (const chart of SPECIAL) assert.throws(() => buildFigure(chart, two, "Year", "Value"), /need/, chart);
+  // Two counts of people are few, but they make a figure.
+  for (const chart of SPECIAL) if (chart !== "icons") assert.throws(() => buildFigure(chart, two, "Year", "Value"), /need/, chart);
+  assert.throws(() => buildFigure("waterfall", parseRows("Start, 100\nUp, 30\nDown, -10\nEnd, 150"), "", ""), /add up/);
 });
 
 test("labels step aside, squares add up to 100 and map colours have round limits", () => {

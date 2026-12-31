@@ -2191,7 +2191,7 @@
     }
   },
   {
-    "name": "auto: many values become a histogram",
+    "name": "auto: many names become a crowd of dots",
     "chart": "auto",
     "rows": [
       {
@@ -2320,23 +2320,24 @@
     "expected": {
       "kind": "comparison",
       "chart_spec": {
+        "name": "swarm",
         "mark": {
-          "type": "bar",
+          "type": "circle",
           "tooltip": true
         },
         "encoding": {
+          "detail": {
+            "field": "x",
+            "type": "nominal",
+            "title": "Towns"
+          },
           "x": {
             "field": "y",
             "type": "quantitative",
-            "bin": {
-              "maxbins": 12
-            },
-            "title": "Income (thousand USD)"
-          },
-          "y": {
-            "aggregate": "count",
-            "type": "quantitative",
-            "title": "Number of towns"
+            "title": "Income (thousand USD)",
+            "scale": {
+              "zero": false
+            }
           }
         }
       },
@@ -4176,6 +4177,3591 @@
           "x": "Apr",
           "y": -61,
           "series": "2026"
+        }
+      ],
+      "is_prediction": false
+    }
+  },
+  {
+    "name": "more: treemap",
+    "chart": "treemap",
+    "x_title": "Name",
+    "y_title": "Amount",
+    "rows": [
+      {
+        "x": "India",
+        "y": 150
+      },
+      {
+        "x": "China",
+        "y": 145
+      },
+      {
+        "x": "Bangladesh",
+        "y": 39
+      },
+      {
+        "x": "Indonesia",
+        "y": 34
+      },
+      {
+        "x": "Others",
+        "y": 90
+      }
+    ],
+    "expected": {
+      "kind": "direct_numbers",
+      "chart_spec": {
+        "name": "treemap",
+        "mark": {
+          "type": "rect",
+          "tooltip": true
+        },
+        "encoding": {
+          "detail": {
+            "field": "x",
+            "type": "nominal",
+            "title": "Name"
+          },
+          "theta": {
+            "field": "y",
+            "type": "quantitative",
+            "title": "Amount"
+          }
+        }
+      },
+      "data": [
+        {
+          "x": "India",
+          "y": 150
+        },
+        {
+          "x": "China",
+          "y": 145
+        },
+        {
+          "x": "Bangladesh",
+          "y": 39
+        },
+        {
+          "x": "Indonesia",
+          "y": 34
+        },
+        {
+          "x": "Others",
+          "y": 90
+        }
+      ],
+      "is_prediction": false
+    }
+  },
+  {
+    "name": "more: flow",
+    "chart": "flow",
+    "x_title": "Name",
+    "y_title": "Amount",
+    "rows": [
+      {
+        "x": "Germany",
+        "y": 1.2,
+        "series": "Ukraine"
+      },
+      {
+        "x": "Poland",
+        "y": 1,
+        "series": "Ukraine"
+      },
+      {
+        "x": "Turkey",
+        "y": 2.8,
+        "series": "Syria"
+      },
+      {
+        "x": "Germany",
+        "y": 0.7,
+        "series": "Syria"
+      }
+    ],
+    "expected": {
+      "kind": "comparison",
+      "chart_spec": {
+        "name": "flow",
+        "mark": {
+          "type": "trail",
+          "tooltip": true
+        },
+        "encoding": {
+          "detail": {
+            "field": "x",
+            "type": "nominal",
+            "title": "Name"
+          },
+          "theta": {
+            "field": "y",
+            "type": "quantitative",
+            "title": "Amount"
+          },
+          "color": {
+            "field": "series",
+            "type": "nominal",
+            "title": null
+          }
+        }
+      },
+      "data": [
+        {
+          "x": "Germany",
+          "y": 1.2,
+          "series": "Ukraine"
+        },
+        {
+          "x": "Poland",
+          "y": 1,
+          "series": "Ukraine"
+        },
+        {
+          "x": "Turkey",
+          "y": 2.8,
+          "series": "Syria"
+        },
+        {
+          "x": "Germany",
+          "y": 0.7,
+          "series": "Syria"
+        }
+      ],
+      "is_prediction": false
+    }
+  },
+  {
+    "name": "more: stream",
+    "chart": "stream",
+    "x_title": "Name",
+    "y_title": "Amount",
+    "rows": [
+      {
+        "x": "2019",
+        "y": 2,
+        "series": "Coal"
+      },
+      {
+        "x": "2020",
+        "y": 3,
+        "series": "Coal"
+      },
+      {
+        "x": "2021",
+        "y": 4,
+        "series": "Coal"
+      },
+      {
+        "x": "2022",
+        "y": 5,
+        "series": "Coal"
+      },
+      {
+        "x": "2023",
+        "y": 6,
+        "series": "Coal"
+      },
+      {
+        "x": "2024",
+        "y": 7,
+        "series": "Coal"
+      },
+      {
+        "x": "2025",
+        "y": 8,
+        "series": "Coal"
+      },
+      {
+        "x": "2026",
+        "y": 9,
+        "series": "Coal"
+      },
+      {
+        "x": "2019",
+        "y": 4,
+        "series": "Gas"
+      },
+      {
+        "x": "2020",
+        "y": 7,
+        "series": "Gas"
+      },
+      {
+        "x": "2021",
+        "y": 10,
+        "series": "Gas"
+      },
+      {
+        "x": "2022",
+        "y": 10,
+        "series": "Gas"
+      },
+      {
+        "x": "2023",
+        "y": 13,
+        "series": "Gas"
+      },
+      {
+        "x": "2024",
+        "y": 16,
+        "series": "Gas"
+      },
+      {
+        "x": "2025",
+        "y": 16,
+        "series": "Gas"
+      },
+      {
+        "x": "2026",
+        "y": 19,
+        "series": "Gas"
+      },
+      {
+        "x": "2019",
+        "y": 6,
+        "series": "Wind"
+      },
+      {
+        "x": "2020",
+        "y": 11,
+        "series": "Wind"
+      },
+      {
+        "x": "2021",
+        "y": 13,
+        "series": "Wind"
+      },
+      {
+        "x": "2022",
+        "y": 15,
+        "series": "Wind"
+      },
+      {
+        "x": "2023",
+        "y": 20,
+        "series": "Wind"
+      },
+      {
+        "x": "2024",
+        "y": 22,
+        "series": "Wind"
+      },
+      {
+        "x": "2025",
+        "y": 24,
+        "series": "Wind"
+      },
+      {
+        "x": "2026",
+        "y": 29,
+        "series": "Wind"
+      }
+    ],
+    "expected": {
+      "kind": "time_series",
+      "chart_spec": {
+        "name": "stream",
+        "mark": {
+          "type": "area",
+          "tooltip": true
+        },
+        "encoding": {
+          "x": {
+            "field": "x",
+            "type": "ordinal",
+            "title": "Name",
+            "sort": null,
+            "axis": {
+              "labelOverlap": true
+            }
+          },
+          "y": {
+            "field": "y",
+            "type": "quantitative",
+            "title": "Amount"
+          },
+          "color": {
+            "field": "series",
+            "type": "nominal",
+            "title": null
+          }
+        }
+      },
+      "data": [
+        {
+          "x": "2019",
+          "y": 2,
+          "series": "Coal"
+        },
+        {
+          "x": "2020",
+          "y": 3,
+          "series": "Coal"
+        },
+        {
+          "x": "2021",
+          "y": 4,
+          "series": "Coal"
+        },
+        {
+          "x": "2022",
+          "y": 5,
+          "series": "Coal"
+        },
+        {
+          "x": "2023",
+          "y": 6,
+          "series": "Coal"
+        },
+        {
+          "x": "2024",
+          "y": 7,
+          "series": "Coal"
+        },
+        {
+          "x": "2025",
+          "y": 8,
+          "series": "Coal"
+        },
+        {
+          "x": "2026",
+          "y": 9,
+          "series": "Coal"
+        },
+        {
+          "x": "2019",
+          "y": 4,
+          "series": "Gas"
+        },
+        {
+          "x": "2020",
+          "y": 7,
+          "series": "Gas"
+        },
+        {
+          "x": "2021",
+          "y": 10,
+          "series": "Gas"
+        },
+        {
+          "x": "2022",
+          "y": 10,
+          "series": "Gas"
+        },
+        {
+          "x": "2023",
+          "y": 13,
+          "series": "Gas"
+        },
+        {
+          "x": "2024",
+          "y": 16,
+          "series": "Gas"
+        },
+        {
+          "x": "2025",
+          "y": 16,
+          "series": "Gas"
+        },
+        {
+          "x": "2026",
+          "y": 19,
+          "series": "Gas"
+        },
+        {
+          "x": "2019",
+          "y": 6,
+          "series": "Wind"
+        },
+        {
+          "x": "2020",
+          "y": 11,
+          "series": "Wind"
+        },
+        {
+          "x": "2021",
+          "y": 13,
+          "series": "Wind"
+        },
+        {
+          "x": "2022",
+          "y": 15,
+          "series": "Wind"
+        },
+        {
+          "x": "2023",
+          "y": 20,
+          "series": "Wind"
+        },
+        {
+          "x": "2024",
+          "y": 22,
+          "series": "Wind"
+        },
+        {
+          "x": "2025",
+          "y": 24,
+          "series": "Wind"
+        },
+        {
+          "x": "2026",
+          "y": 29,
+          "series": "Wind"
+        }
+      ],
+      "is_prediction": false
+    }
+  },
+  {
+    "name": "more: ridges",
+    "chart": "ridges",
+    "x_title": "Name",
+    "y_title": "Amount",
+    "rows": [
+      {
+        "x": "Jan",
+        "y": 2,
+        "series": "Norway"
+      },
+      {
+        "x": "Feb",
+        "y": 3,
+        "series": "Norway"
+      },
+      {
+        "x": "Mar",
+        "y": 4,
+        "series": "Norway"
+      },
+      {
+        "x": "Apr",
+        "y": 5,
+        "series": "Norway"
+      },
+      {
+        "x": "May",
+        "y": 6,
+        "series": "Norway"
+      },
+      {
+        "x": "Jun",
+        "y": 7,
+        "series": "Norway"
+      },
+      {
+        "x": "Jul",
+        "y": 8,
+        "series": "Norway"
+      },
+      {
+        "x": "Aug",
+        "y": 9,
+        "series": "Norway"
+      },
+      {
+        "x": "Sep",
+        "y": 10,
+        "series": "Norway"
+      },
+      {
+        "x": "Oct",
+        "y": 11,
+        "series": "Norway"
+      },
+      {
+        "x": "Nov",
+        "y": 12,
+        "series": "Norway"
+      },
+      {
+        "x": "Dec",
+        "y": 13,
+        "series": "Norway"
+      },
+      {
+        "x": "Jan",
+        "y": 4,
+        "series": "Egypt"
+      },
+      {
+        "x": "Feb",
+        "y": 7,
+        "series": "Egypt"
+      },
+      {
+        "x": "Mar",
+        "y": 10,
+        "series": "Egypt"
+      },
+      {
+        "x": "Apr",
+        "y": 10,
+        "series": "Egypt"
+      },
+      {
+        "x": "May",
+        "y": 13,
+        "series": "Egypt"
+      },
+      {
+        "x": "Jun",
+        "y": 16,
+        "series": "Egypt"
+      },
+      {
+        "x": "Jul",
+        "y": 16,
+        "series": "Egypt"
+      },
+      {
+        "x": "Aug",
+        "y": 19,
+        "series": "Egypt"
+      },
+      {
+        "x": "Sep",
+        "y": 22,
+        "series": "Egypt"
+      },
+      {
+        "x": "Oct",
+        "y": 22,
+        "series": "Egypt"
+      },
+      {
+        "x": "Nov",
+        "y": 25,
+        "series": "Egypt"
+      },
+      {
+        "x": "Dec",
+        "y": 28,
+        "series": "Egypt"
+      },
+      {
+        "x": "Jan",
+        "y": 6,
+        "series": "Peru"
+      },
+      {
+        "x": "Feb",
+        "y": 11,
+        "series": "Peru"
+      },
+      {
+        "x": "Mar",
+        "y": 13,
+        "series": "Peru"
+      },
+      {
+        "x": "Apr",
+        "y": 15,
+        "series": "Peru"
+      },
+      {
+        "x": "May",
+        "y": 20,
+        "series": "Peru"
+      },
+      {
+        "x": "Jun",
+        "y": 22,
+        "series": "Peru"
+      },
+      {
+        "x": "Jul",
+        "y": 24,
+        "series": "Peru"
+      },
+      {
+        "x": "Aug",
+        "y": 29,
+        "series": "Peru"
+      },
+      {
+        "x": "Sep",
+        "y": 31,
+        "series": "Peru"
+      },
+      {
+        "x": "Oct",
+        "y": 33,
+        "series": "Peru"
+      },
+      {
+        "x": "Nov",
+        "y": 38,
+        "series": "Peru"
+      },
+      {
+        "x": "Dec",
+        "y": 40,
+        "series": "Peru"
+      }
+    ],
+    "expected": {
+      "kind": "time_series",
+      "chart_spec": {
+        "name": "ridges",
+        "mark": {
+          "type": "area",
+          "tooltip": true
+        },
+        "encoding": {
+          "x": {
+            "field": "x",
+            "type": "ordinal",
+            "title": "Name",
+            "sort": null,
+            "axis": {
+              "labelOverlap": true
+            }
+          },
+          "y": {
+            "field": "y",
+            "type": "quantitative",
+            "title": "Amount",
+            "scale": {
+              "zero": false
+            }
+          },
+          "color": {
+            "field": "series",
+            "type": "nominal",
+            "title": null
+          }
+        }
+      },
+      "data": [
+        {
+          "x": "Jan",
+          "y": 2,
+          "series": "Norway"
+        },
+        {
+          "x": "Feb",
+          "y": 3,
+          "series": "Norway"
+        },
+        {
+          "x": "Mar",
+          "y": 4,
+          "series": "Norway"
+        },
+        {
+          "x": "Apr",
+          "y": 5,
+          "series": "Norway"
+        },
+        {
+          "x": "May",
+          "y": 6,
+          "series": "Norway"
+        },
+        {
+          "x": "Jun",
+          "y": 7,
+          "series": "Norway"
+        },
+        {
+          "x": "Jul",
+          "y": 8,
+          "series": "Norway"
+        },
+        {
+          "x": "Aug",
+          "y": 9,
+          "series": "Norway"
+        },
+        {
+          "x": "Sep",
+          "y": 10,
+          "series": "Norway"
+        },
+        {
+          "x": "Oct",
+          "y": 11,
+          "series": "Norway"
+        },
+        {
+          "x": "Nov",
+          "y": 12,
+          "series": "Norway"
+        },
+        {
+          "x": "Dec",
+          "y": 13,
+          "series": "Norway"
+        },
+        {
+          "x": "Jan",
+          "y": 4,
+          "series": "Egypt"
+        },
+        {
+          "x": "Feb",
+          "y": 7,
+          "series": "Egypt"
+        },
+        {
+          "x": "Mar",
+          "y": 10,
+          "series": "Egypt"
+        },
+        {
+          "x": "Apr",
+          "y": 10,
+          "series": "Egypt"
+        },
+        {
+          "x": "May",
+          "y": 13,
+          "series": "Egypt"
+        },
+        {
+          "x": "Jun",
+          "y": 16,
+          "series": "Egypt"
+        },
+        {
+          "x": "Jul",
+          "y": 16,
+          "series": "Egypt"
+        },
+        {
+          "x": "Aug",
+          "y": 19,
+          "series": "Egypt"
+        },
+        {
+          "x": "Sep",
+          "y": 22,
+          "series": "Egypt"
+        },
+        {
+          "x": "Oct",
+          "y": 22,
+          "series": "Egypt"
+        },
+        {
+          "x": "Nov",
+          "y": 25,
+          "series": "Egypt"
+        },
+        {
+          "x": "Dec",
+          "y": 28,
+          "series": "Egypt"
+        },
+        {
+          "x": "Jan",
+          "y": 6,
+          "series": "Peru"
+        },
+        {
+          "x": "Feb",
+          "y": 11,
+          "series": "Peru"
+        },
+        {
+          "x": "Mar",
+          "y": 13,
+          "series": "Peru"
+        },
+        {
+          "x": "Apr",
+          "y": 15,
+          "series": "Peru"
+        },
+        {
+          "x": "May",
+          "y": 20,
+          "series": "Peru"
+        },
+        {
+          "x": "Jun",
+          "y": 22,
+          "series": "Peru"
+        },
+        {
+          "x": "Jul",
+          "y": 24,
+          "series": "Peru"
+        },
+        {
+          "x": "Aug",
+          "y": 29,
+          "series": "Peru"
+        },
+        {
+          "x": "Sep",
+          "y": 31,
+          "series": "Peru"
+        },
+        {
+          "x": "Oct",
+          "y": 33,
+          "series": "Peru"
+        },
+        {
+          "x": "Nov",
+          "y": 38,
+          "series": "Peru"
+        },
+        {
+          "x": "Dec",
+          "y": 40,
+          "series": "Peru"
+        }
+      ],
+      "is_prediction": false
+    }
+  },
+  {
+    "name": "more: calendar",
+    "chart": "calendar",
+    "x_title": "Name",
+    "y_title": "Amount",
+    "rows": [
+      {
+        "x": "2026-01-01",
+        "y": 100
+      },
+      {
+        "x": "2026-01-02",
+        "y": 137
+      },
+      {
+        "x": "2026-01-03",
+        "y": 124
+      },
+      {
+        "x": "2026-01-04",
+        "y": 111
+      },
+      {
+        "x": "2026-01-05",
+        "y": 148
+      },
+      {
+        "x": "2026-01-06",
+        "y": 135
+      },
+      {
+        "x": "2026-01-07",
+        "y": 122
+      },
+      {
+        "x": "2026-01-08",
+        "y": 109
+      },
+      {
+        "x": "2026-01-09",
+        "y": 146
+      },
+      {
+        "x": "2026-01-10",
+        "y": 133
+      },
+      {
+        "x": "2026-01-11",
+        "y": 120
+      },
+      {
+        "x": "2026-01-12",
+        "y": 107
+      },
+      {
+        "x": "2026-01-13",
+        "y": 144
+      },
+      {
+        "x": "2026-01-14",
+        "y": 131
+      },
+      {
+        "x": "2026-01-15",
+        "y": 118
+      },
+      {
+        "x": "2026-01-16",
+        "y": 105
+      },
+      {
+        "x": "2026-01-17",
+        "y": 142
+      },
+      {
+        "x": "2026-01-18",
+        "y": 129
+      },
+      {
+        "x": "2026-01-19",
+        "y": 116
+      },
+      {
+        "x": "2026-01-20",
+        "y": 103
+      },
+      {
+        "x": "2026-01-21",
+        "y": 140
+      },
+      {
+        "x": "2026-01-22",
+        "y": 127
+      },
+      {
+        "x": "2026-01-23",
+        "y": 114
+      },
+      {
+        "x": "2026-01-24",
+        "y": 101
+      },
+      {
+        "x": "2026-01-25",
+        "y": 138
+      },
+      {
+        "x": "2026-01-26",
+        "y": 125
+      },
+      {
+        "x": "2026-01-27",
+        "y": 112
+      },
+      {
+        "x": "2026-01-28",
+        "y": 149
+      },
+      {
+        "x": "2026-01-29",
+        "y": 136
+      },
+      {
+        "x": "2026-01-30",
+        "y": 123
+      },
+      {
+        "x": "2026-01-31",
+        "y": 110
+      },
+      {
+        "x": "2026-02-01",
+        "y": 147
+      },
+      {
+        "x": "2026-02-02",
+        "y": 134
+      },
+      {
+        "x": "2026-02-03",
+        "y": 121
+      },
+      {
+        "x": "2026-02-04",
+        "y": 108
+      },
+      {
+        "x": "2026-02-05",
+        "y": 145
+      },
+      {
+        "x": "2026-02-06",
+        "y": 132
+      },
+      {
+        "x": "2026-02-07",
+        "y": 119
+      },
+      {
+        "x": "2026-02-08",
+        "y": 106
+      },
+      {
+        "x": "2026-02-09",
+        "y": 143
+      },
+      {
+        "x": "2026-02-10",
+        "y": 130
+      },
+      {
+        "x": "2026-02-11",
+        "y": 117
+      },
+      {
+        "x": "2026-02-12",
+        "y": 104
+      },
+      {
+        "x": "2026-02-13",
+        "y": 141
+      },
+      {
+        "x": "2026-02-14",
+        "y": 128
+      },
+      {
+        "x": "2026-02-15",
+        "y": 115
+      },
+      {
+        "x": "2026-02-16",
+        "y": 102
+      },
+      {
+        "x": "2026-02-17",
+        "y": 139
+      },
+      {
+        "x": "2026-02-18",
+        "y": 126
+      },
+      {
+        "x": "2026-02-19",
+        "y": 113
+      },
+      {
+        "x": "2026-02-20",
+        "y": 100
+      },
+      {
+        "x": "2026-02-21",
+        "y": 137
+      },
+      {
+        "x": "2026-02-22",
+        "y": 124
+      },
+      {
+        "x": "2026-02-23",
+        "y": 111
+      },
+      {
+        "x": "2026-02-24",
+        "y": 148
+      },
+      {
+        "x": "2026-02-25",
+        "y": 135
+      },
+      {
+        "x": "2026-02-26",
+        "y": 122
+      },
+      {
+        "x": "2026-02-27",
+        "y": 109
+      },
+      {
+        "x": "2026-02-28",
+        "y": 146
+      },
+      {
+        "x": "2026-03-01",
+        "y": 133
+      },
+      {
+        "x": "2026-03-02",
+        "y": 120
+      },
+      {
+        "x": "2026-03-03",
+        "y": 107
+      },
+      {
+        "x": "2026-03-04",
+        "y": 144
+      },
+      {
+        "x": "2026-03-05",
+        "y": 131
+      },
+      {
+        "x": "2026-03-06",
+        "y": 118
+      },
+      {
+        "x": "2026-03-07",
+        "y": 105
+      },
+      {
+        "x": "2026-03-08",
+        "y": 142
+      },
+      {
+        "x": "2026-03-09",
+        "y": 129
+      },
+      {
+        "x": "2026-03-10",
+        "y": 116
+      },
+      {
+        "x": "2026-03-11",
+        "y": 103
+      }
+    ],
+    "expected": {
+      "kind": "time_series",
+      "chart_spec": {
+        "name": "calendar",
+        "mark": {
+          "type": "rect",
+          "tooltip": true
+        },
+        "encoding": {
+          "x": {
+            "field": "x",
+            "type": "ordinal",
+            "title": "Name",
+            "sort": null,
+            "axis": {
+              "labelOverlap": true
+            }
+          },
+          "color": {
+            "field": "y",
+            "type": "quantitative",
+            "title": "Amount"
+          }
+        }
+      },
+      "data": [
+        {
+          "x": "2026-01-01",
+          "y": 100
+        },
+        {
+          "x": "2026-01-02",
+          "y": 137
+        },
+        {
+          "x": "2026-01-03",
+          "y": 124
+        },
+        {
+          "x": "2026-01-04",
+          "y": 111
+        },
+        {
+          "x": "2026-01-05",
+          "y": 148
+        },
+        {
+          "x": "2026-01-06",
+          "y": 135
+        },
+        {
+          "x": "2026-01-07",
+          "y": 122
+        },
+        {
+          "x": "2026-01-08",
+          "y": 109
+        },
+        {
+          "x": "2026-01-09",
+          "y": 146
+        },
+        {
+          "x": "2026-01-10",
+          "y": 133
+        },
+        {
+          "x": "2026-01-11",
+          "y": 120
+        },
+        {
+          "x": "2026-01-12",
+          "y": 107
+        },
+        {
+          "x": "2026-01-13",
+          "y": 144
+        },
+        {
+          "x": "2026-01-14",
+          "y": 131
+        },
+        {
+          "x": "2026-01-15",
+          "y": 118
+        },
+        {
+          "x": "2026-01-16",
+          "y": 105
+        },
+        {
+          "x": "2026-01-17",
+          "y": 142
+        },
+        {
+          "x": "2026-01-18",
+          "y": 129
+        },
+        {
+          "x": "2026-01-19",
+          "y": 116
+        },
+        {
+          "x": "2026-01-20",
+          "y": 103
+        },
+        {
+          "x": "2026-01-21",
+          "y": 140
+        },
+        {
+          "x": "2026-01-22",
+          "y": 127
+        },
+        {
+          "x": "2026-01-23",
+          "y": 114
+        },
+        {
+          "x": "2026-01-24",
+          "y": 101
+        },
+        {
+          "x": "2026-01-25",
+          "y": 138
+        },
+        {
+          "x": "2026-01-26",
+          "y": 125
+        },
+        {
+          "x": "2026-01-27",
+          "y": 112
+        },
+        {
+          "x": "2026-01-28",
+          "y": 149
+        },
+        {
+          "x": "2026-01-29",
+          "y": 136
+        },
+        {
+          "x": "2026-01-30",
+          "y": 123
+        },
+        {
+          "x": "2026-01-31",
+          "y": 110
+        },
+        {
+          "x": "2026-02-01",
+          "y": 147
+        },
+        {
+          "x": "2026-02-02",
+          "y": 134
+        },
+        {
+          "x": "2026-02-03",
+          "y": 121
+        },
+        {
+          "x": "2026-02-04",
+          "y": 108
+        },
+        {
+          "x": "2026-02-05",
+          "y": 145
+        },
+        {
+          "x": "2026-02-06",
+          "y": 132
+        },
+        {
+          "x": "2026-02-07",
+          "y": 119
+        },
+        {
+          "x": "2026-02-08",
+          "y": 106
+        },
+        {
+          "x": "2026-02-09",
+          "y": 143
+        },
+        {
+          "x": "2026-02-10",
+          "y": 130
+        },
+        {
+          "x": "2026-02-11",
+          "y": 117
+        },
+        {
+          "x": "2026-02-12",
+          "y": 104
+        },
+        {
+          "x": "2026-02-13",
+          "y": 141
+        },
+        {
+          "x": "2026-02-14",
+          "y": 128
+        },
+        {
+          "x": "2026-02-15",
+          "y": 115
+        },
+        {
+          "x": "2026-02-16",
+          "y": 102
+        },
+        {
+          "x": "2026-02-17",
+          "y": 139
+        },
+        {
+          "x": "2026-02-18",
+          "y": 126
+        },
+        {
+          "x": "2026-02-19",
+          "y": 113
+        },
+        {
+          "x": "2026-02-20",
+          "y": 100
+        },
+        {
+          "x": "2026-02-21",
+          "y": 137
+        },
+        {
+          "x": "2026-02-22",
+          "y": 124
+        },
+        {
+          "x": "2026-02-23",
+          "y": 111
+        },
+        {
+          "x": "2026-02-24",
+          "y": 148
+        },
+        {
+          "x": "2026-02-25",
+          "y": 135
+        },
+        {
+          "x": "2026-02-26",
+          "y": 122
+        },
+        {
+          "x": "2026-02-27",
+          "y": 109
+        },
+        {
+          "x": "2026-02-28",
+          "y": 146
+        },
+        {
+          "x": "2026-03-01",
+          "y": 133
+        },
+        {
+          "x": "2026-03-02",
+          "y": 120
+        },
+        {
+          "x": "2026-03-03",
+          "y": 107
+        },
+        {
+          "x": "2026-03-04",
+          "y": 144
+        },
+        {
+          "x": "2026-03-05",
+          "y": 131
+        },
+        {
+          "x": "2026-03-06",
+          "y": 118
+        },
+        {
+          "x": "2026-03-07",
+          "y": 105
+        },
+        {
+          "x": "2026-03-08",
+          "y": 142
+        },
+        {
+          "x": "2026-03-09",
+          "y": 129
+        },
+        {
+          "x": "2026-03-10",
+          "y": 116
+        },
+        {
+          "x": "2026-03-11",
+          "y": 103
+        }
+      ],
+      "is_prediction": false
+    }
+  },
+  {
+    "name": "more: rose",
+    "chart": "rose",
+    "x_title": "Name",
+    "y_title": "Amount",
+    "rows": [
+      {
+        "x": "Jan",
+        "y": 5
+      },
+      {
+        "x": "Feb",
+        "y": 10
+      },
+      {
+        "x": "Mar",
+        "y": 15
+      },
+      {
+        "x": "Apr",
+        "y": 20
+      },
+      {
+        "x": "May",
+        "y": 8
+      },
+      {
+        "x": "Jun",
+        "y": 13
+      },
+      {
+        "x": "Jul",
+        "y": 18
+      },
+      {
+        "x": "Aug",
+        "y": 6
+      },
+      {
+        "x": "Sep",
+        "y": 11
+      },
+      {
+        "x": "Oct",
+        "y": 16
+      },
+      {
+        "x": "Nov",
+        "y": 21
+      },
+      {
+        "x": "Dec",
+        "y": 9
+      }
+    ],
+    "expected": {
+      "kind": "time_series",
+      "chart_spec": {
+        "name": "rose",
+        "mark": {
+          "type": "arc",
+          "tooltip": true
+        },
+        "encoding": {
+          "detail": {
+            "field": "x",
+            "type": "nominal",
+            "title": "Name"
+          },
+          "theta": {
+            "field": "y",
+            "type": "quantitative",
+            "title": "Amount"
+          }
+        }
+      },
+      "data": [
+        {
+          "x": "Jan",
+          "y": 5
+        },
+        {
+          "x": "Feb",
+          "y": 10
+        },
+        {
+          "x": "Mar",
+          "y": 15
+        },
+        {
+          "x": "Apr",
+          "y": 20
+        },
+        {
+          "x": "May",
+          "y": 8
+        },
+        {
+          "x": "Jun",
+          "y": 13
+        },
+        {
+          "x": "Jul",
+          "y": 18
+        },
+        {
+          "x": "Aug",
+          "y": 6
+        },
+        {
+          "x": "Sep",
+          "y": 11
+        },
+        {
+          "x": "Oct",
+          "y": 16
+        },
+        {
+          "x": "Nov",
+          "y": 21
+        },
+        {
+          "x": "Dec",
+          "y": 9
+        }
+      ],
+      "is_prediction": false
+    }
+  },
+  {
+    "name": "more: pyramid",
+    "chart": "pyramid",
+    "x_title": "Name",
+    "y_title": "Amount",
+    "rows": [
+      {
+        "x": "0-19",
+        "y": 20,
+        "series": "Men"
+      },
+      {
+        "x": "0-19",
+        "y": 19,
+        "series": "Women"
+      },
+      {
+        "x": "20-39",
+        "y": 18,
+        "series": "Men"
+      },
+      {
+        "x": "20-39",
+        "y": 18.5,
+        "series": "Women"
+      },
+      {
+        "x": "40-59",
+        "y": 12,
+        "series": "Men"
+      },
+      {
+        "x": "40-59",
+        "y": 13,
+        "series": "Women"
+      },
+      {
+        "x": "60+",
+        "y": 6,
+        "series": "Men"
+      },
+      {
+        "x": "60+",
+        "y": 8,
+        "series": "Women"
+      }
+    ],
+    "expected": {
+      "kind": "comparison",
+      "chart_spec": {
+        "name": "pyramid",
+        "mark": {
+          "type": "bar",
+          "tooltip": true
+        },
+        "encoding": {
+          "y": {
+            "field": "x",
+            "type": "nominal",
+            "title": "Name"
+          },
+          "x": {
+            "field": "y",
+            "type": "quantitative",
+            "title": "Amount"
+          },
+          "color": {
+            "field": "series",
+            "type": "nominal",
+            "title": null
+          }
+        }
+      },
+      "data": [
+        {
+          "x": "0-19",
+          "y": 20,
+          "series": "Men"
+        },
+        {
+          "x": "0-19",
+          "y": 19,
+          "series": "Women"
+        },
+        {
+          "x": "20-39",
+          "y": 18,
+          "series": "Men"
+        },
+        {
+          "x": "20-39",
+          "y": 18.5,
+          "series": "Women"
+        },
+        {
+          "x": "40-59",
+          "y": 12,
+          "series": "Men"
+        },
+        {
+          "x": "40-59",
+          "y": 13,
+          "series": "Women"
+        },
+        {
+          "x": "60+",
+          "y": 6,
+          "series": "Men"
+        },
+        {
+          "x": "60+",
+          "y": 8,
+          "series": "Women"
+        }
+      ],
+      "is_prediction": false
+    }
+  },
+  {
+    "name": "more: waterfall",
+    "chart": "waterfall",
+    "x_title": "Name",
+    "y_title": "Amount",
+    "rows": [
+      {
+        "x": "2015",
+        "y": 100
+      },
+      {
+        "x": "Births",
+        "y": 30
+      },
+      {
+        "x": "Deaths",
+        "y": -12
+      },
+      {
+        "x": "2025",
+        "y": 118
+      }
+    ],
+    "expected": {
+      "kind": "comparison",
+      "chart_spec": {
+        "name": "waterfall",
+        "mark": {
+          "type": "bar",
+          "tooltip": true
+        },
+        "encoding": {
+          "detail": {
+            "field": "x",
+            "type": "nominal",
+            "title": "Name"
+          },
+          "y": {
+            "field": "y",
+            "type": "quantitative",
+            "title": "Amount"
+          }
+        }
+      },
+      "data": [
+        {
+          "x": "2015",
+          "y": 100
+        },
+        {
+          "x": "Births",
+          "y": 30
+        },
+        {
+          "x": "Deaths",
+          "y": -12
+        },
+        {
+          "x": "2025",
+          "y": 118
+        }
+      ],
+      "is_prediction": false
+    }
+  },
+  {
+    "name": "more: icons",
+    "chart": "icons",
+    "x_title": "Name",
+    "y_title": "Amount",
+    "rows": [
+      {
+        "x": "Bus",
+        "y": 82
+      },
+      {
+        "x": "Rickshaw",
+        "y": 61
+      },
+      {
+        "x": "Car",
+        "y": 30
+      }
+    ],
+    "expected": {
+      "kind": "direct_numbers",
+      "chart_spec": {
+        "name": "icons",
+        "mark": {
+          "type": "point",
+          "tooltip": true
+        },
+        "encoding": {
+          "detail": {
+            "field": "x",
+            "type": "nominal",
+            "title": "Name"
+          },
+          "theta": {
+            "field": "y",
+            "type": "quantitative",
+            "title": "Amount"
+          }
+        }
+      },
+      "data": [
+        {
+          "x": "Bus",
+          "y": 82
+        },
+        {
+          "x": "Rickshaw",
+          "y": 61
+        },
+        {
+          "x": "Car",
+          "y": 30
+        }
+      ],
+      "is_prediction": false
+    }
+  },
+  {
+    "name": "more: bubblemap",
+    "chart": "bubblemap",
+    "x_title": "Name",
+    "y_title": "Amount",
+    "rows": [
+      {
+        "x": "Bangladesh",
+        "y": 1.2
+      },
+      {
+        "x": "Pakistan",
+        "y": 1.6
+      },
+      {
+        "x": "Iran",
+        "y": 3.4
+      }
+    ],
+    "expected": {
+      "kind": "comparison",
+      "chart_spec": {
+        "name": "bubblemap",
+        "mark": {
+          "type": "circle",
+          "tooltip": true
+        },
+        "encoding": {
+          "detail": {
+            "field": "x",
+            "type": "nominal",
+            "title": "Name"
+          },
+          "theta": {
+            "field": "y",
+            "type": "quantitative",
+            "title": "Amount"
+          }
+        }
+      },
+      "data": [
+        {
+          "x": "Bangladesh",
+          "y": 1.2
+        },
+        {
+          "x": "Pakistan",
+          "y": 1.6
+        },
+        {
+          "x": "Iran",
+          "y": 3.4
+        }
+      ],
+      "is_prediction": false
+    }
+  },
+  {
+    "name": "auto+: days fill a calendar",
+    "chart": "auto",
+    "x_title": "Name",
+    "y_title": "Trips",
+    "rows": [
+      {
+        "x": "2026-01-01",
+        "y": 100
+      },
+      {
+        "x": "2026-01-02",
+        "y": 137
+      },
+      {
+        "x": "2026-01-03",
+        "y": 124
+      },
+      {
+        "x": "2026-01-04",
+        "y": 111
+      },
+      {
+        "x": "2026-01-05",
+        "y": 148
+      },
+      {
+        "x": "2026-01-06",
+        "y": 135
+      },
+      {
+        "x": "2026-01-07",
+        "y": 122
+      },
+      {
+        "x": "2026-01-08",
+        "y": 109
+      },
+      {
+        "x": "2026-01-09",
+        "y": 146
+      },
+      {
+        "x": "2026-01-10",
+        "y": 133
+      },
+      {
+        "x": "2026-01-11",
+        "y": 120
+      },
+      {
+        "x": "2026-01-12",
+        "y": 107
+      },
+      {
+        "x": "2026-01-13",
+        "y": 144
+      },
+      {
+        "x": "2026-01-14",
+        "y": 131
+      },
+      {
+        "x": "2026-01-15",
+        "y": 118
+      },
+      {
+        "x": "2026-01-16",
+        "y": 105
+      },
+      {
+        "x": "2026-01-17",
+        "y": 142
+      },
+      {
+        "x": "2026-01-18",
+        "y": 129
+      },
+      {
+        "x": "2026-01-19",
+        "y": 116
+      },
+      {
+        "x": "2026-01-20",
+        "y": 103
+      },
+      {
+        "x": "2026-01-21",
+        "y": 140
+      },
+      {
+        "x": "2026-01-22",
+        "y": 127
+      },
+      {
+        "x": "2026-01-23",
+        "y": 114
+      },
+      {
+        "x": "2026-01-24",
+        "y": 101
+      },
+      {
+        "x": "2026-01-25",
+        "y": 138
+      },
+      {
+        "x": "2026-01-26",
+        "y": 125
+      },
+      {
+        "x": "2026-01-27",
+        "y": 112
+      },
+      {
+        "x": "2026-01-28",
+        "y": 149
+      },
+      {
+        "x": "2026-01-29",
+        "y": 136
+      },
+      {
+        "x": "2026-01-30",
+        "y": 123
+      },
+      {
+        "x": "2026-01-31",
+        "y": 110
+      },
+      {
+        "x": "2026-02-01",
+        "y": 147
+      },
+      {
+        "x": "2026-02-02",
+        "y": 134
+      },
+      {
+        "x": "2026-02-03",
+        "y": 121
+      },
+      {
+        "x": "2026-02-04",
+        "y": 108
+      },
+      {
+        "x": "2026-02-05",
+        "y": 145
+      },
+      {
+        "x": "2026-02-06",
+        "y": 132
+      },
+      {
+        "x": "2026-02-07",
+        "y": 119
+      },
+      {
+        "x": "2026-02-08",
+        "y": 106
+      },
+      {
+        "x": "2026-02-09",
+        "y": 143
+      },
+      {
+        "x": "2026-02-10",
+        "y": 130
+      },
+      {
+        "x": "2026-02-11",
+        "y": 117
+      },
+      {
+        "x": "2026-02-12",
+        "y": 104
+      },
+      {
+        "x": "2026-02-13",
+        "y": 141
+      },
+      {
+        "x": "2026-02-14",
+        "y": 128
+      },
+      {
+        "x": "2026-02-15",
+        "y": 115
+      },
+      {
+        "x": "2026-02-16",
+        "y": 102
+      },
+      {
+        "x": "2026-02-17",
+        "y": 139
+      },
+      {
+        "x": "2026-02-18",
+        "y": 126
+      },
+      {
+        "x": "2026-02-19",
+        "y": 113
+      },
+      {
+        "x": "2026-02-20",
+        "y": 100
+      },
+      {
+        "x": "2026-02-21",
+        "y": 137
+      },
+      {
+        "x": "2026-02-22",
+        "y": 124
+      },
+      {
+        "x": "2026-02-23",
+        "y": 111
+      },
+      {
+        "x": "2026-02-24",
+        "y": 148
+      },
+      {
+        "x": "2026-02-25",
+        "y": 135
+      },
+      {
+        "x": "2026-02-26",
+        "y": 122
+      },
+      {
+        "x": "2026-02-27",
+        "y": 109
+      },
+      {
+        "x": "2026-02-28",
+        "y": 146
+      },
+      {
+        "x": "2026-03-01",
+        "y": 133
+      },
+      {
+        "x": "2026-03-02",
+        "y": 120
+      },
+      {
+        "x": "2026-03-03",
+        "y": 107
+      },
+      {
+        "x": "2026-03-04",
+        "y": 144
+      },
+      {
+        "x": "2026-03-05",
+        "y": 131
+      },
+      {
+        "x": "2026-03-06",
+        "y": 118
+      },
+      {
+        "x": "2026-03-07",
+        "y": 105
+      },
+      {
+        "x": "2026-03-08",
+        "y": 142
+      },
+      {
+        "x": "2026-03-09",
+        "y": 129
+      },
+      {
+        "x": "2026-03-10",
+        "y": 116
+      },
+      {
+        "x": "2026-03-11",
+        "y": 103
+      }
+    ],
+    "expected": {
+      "kind": "time_series",
+      "chart_spec": {
+        "name": "calendar",
+        "mark": {
+          "type": "rect",
+          "tooltip": true
+        },
+        "encoding": {
+          "x": {
+            "field": "x",
+            "type": "ordinal",
+            "title": "Name",
+            "sort": null,
+            "axis": {
+              "labelOverlap": true
+            }
+          },
+          "color": {
+            "field": "y",
+            "type": "quantitative",
+            "title": "Trips"
+          }
+        }
+      },
+      "data": [
+        {
+          "x": "2026-01-01",
+          "y": 100
+        },
+        {
+          "x": "2026-01-02",
+          "y": 137
+        },
+        {
+          "x": "2026-01-03",
+          "y": 124
+        },
+        {
+          "x": "2026-01-04",
+          "y": 111
+        },
+        {
+          "x": "2026-01-05",
+          "y": 148
+        },
+        {
+          "x": "2026-01-06",
+          "y": 135
+        },
+        {
+          "x": "2026-01-07",
+          "y": 122
+        },
+        {
+          "x": "2026-01-08",
+          "y": 109
+        },
+        {
+          "x": "2026-01-09",
+          "y": 146
+        },
+        {
+          "x": "2026-01-10",
+          "y": 133
+        },
+        {
+          "x": "2026-01-11",
+          "y": 120
+        },
+        {
+          "x": "2026-01-12",
+          "y": 107
+        },
+        {
+          "x": "2026-01-13",
+          "y": 144
+        },
+        {
+          "x": "2026-01-14",
+          "y": 131
+        },
+        {
+          "x": "2026-01-15",
+          "y": 118
+        },
+        {
+          "x": "2026-01-16",
+          "y": 105
+        },
+        {
+          "x": "2026-01-17",
+          "y": 142
+        },
+        {
+          "x": "2026-01-18",
+          "y": 129
+        },
+        {
+          "x": "2026-01-19",
+          "y": 116
+        },
+        {
+          "x": "2026-01-20",
+          "y": 103
+        },
+        {
+          "x": "2026-01-21",
+          "y": 140
+        },
+        {
+          "x": "2026-01-22",
+          "y": 127
+        },
+        {
+          "x": "2026-01-23",
+          "y": 114
+        },
+        {
+          "x": "2026-01-24",
+          "y": 101
+        },
+        {
+          "x": "2026-01-25",
+          "y": 138
+        },
+        {
+          "x": "2026-01-26",
+          "y": 125
+        },
+        {
+          "x": "2026-01-27",
+          "y": 112
+        },
+        {
+          "x": "2026-01-28",
+          "y": 149
+        },
+        {
+          "x": "2026-01-29",
+          "y": 136
+        },
+        {
+          "x": "2026-01-30",
+          "y": 123
+        },
+        {
+          "x": "2026-01-31",
+          "y": 110
+        },
+        {
+          "x": "2026-02-01",
+          "y": 147
+        },
+        {
+          "x": "2026-02-02",
+          "y": 134
+        },
+        {
+          "x": "2026-02-03",
+          "y": 121
+        },
+        {
+          "x": "2026-02-04",
+          "y": 108
+        },
+        {
+          "x": "2026-02-05",
+          "y": 145
+        },
+        {
+          "x": "2026-02-06",
+          "y": 132
+        },
+        {
+          "x": "2026-02-07",
+          "y": 119
+        },
+        {
+          "x": "2026-02-08",
+          "y": 106
+        },
+        {
+          "x": "2026-02-09",
+          "y": 143
+        },
+        {
+          "x": "2026-02-10",
+          "y": 130
+        },
+        {
+          "x": "2026-02-11",
+          "y": 117
+        },
+        {
+          "x": "2026-02-12",
+          "y": 104
+        },
+        {
+          "x": "2026-02-13",
+          "y": 141
+        },
+        {
+          "x": "2026-02-14",
+          "y": 128
+        },
+        {
+          "x": "2026-02-15",
+          "y": 115
+        },
+        {
+          "x": "2026-02-16",
+          "y": 102
+        },
+        {
+          "x": "2026-02-17",
+          "y": 139
+        },
+        {
+          "x": "2026-02-18",
+          "y": 126
+        },
+        {
+          "x": "2026-02-19",
+          "y": 113
+        },
+        {
+          "x": "2026-02-20",
+          "y": 100
+        },
+        {
+          "x": "2026-02-21",
+          "y": 137
+        },
+        {
+          "x": "2026-02-22",
+          "y": 124
+        },
+        {
+          "x": "2026-02-23",
+          "y": 111
+        },
+        {
+          "x": "2026-02-24",
+          "y": 148
+        },
+        {
+          "x": "2026-02-25",
+          "y": 135
+        },
+        {
+          "x": "2026-02-26",
+          "y": 122
+        },
+        {
+          "x": "2026-02-27",
+          "y": 109
+        },
+        {
+          "x": "2026-02-28",
+          "y": 146
+        },
+        {
+          "x": "2026-03-01",
+          "y": 133
+        },
+        {
+          "x": "2026-03-02",
+          "y": 120
+        },
+        {
+          "x": "2026-03-03",
+          "y": 107
+        },
+        {
+          "x": "2026-03-04",
+          "y": 144
+        },
+        {
+          "x": "2026-03-05",
+          "y": 131
+        },
+        {
+          "x": "2026-03-06",
+          "y": 118
+        },
+        {
+          "x": "2026-03-07",
+          "y": 105
+        },
+        {
+          "x": "2026-03-08",
+          "y": 142
+        },
+        {
+          "x": "2026-03-09",
+          "y": 129
+        },
+        {
+          "x": "2026-03-10",
+          "y": 116
+        },
+        {
+          "x": "2026-03-11",
+          "y": 103
+        }
+      ],
+      "is_prediction": false
+    }
+  },
+  {
+    "name": "auto+: a strong season becomes a rose",
+    "chart": "auto",
+    "x_title": "Name",
+    "y_title": "Asteroids",
+    "rows": [
+      {
+        "x": "Jan",
+        "y": 5
+      },
+      {
+        "x": "Feb",
+        "y": 10
+      },
+      {
+        "x": "Mar",
+        "y": 15
+      },
+      {
+        "x": "Apr",
+        "y": 20
+      },
+      {
+        "x": "May",
+        "y": 8
+      },
+      {
+        "x": "Jun",
+        "y": 13
+      },
+      {
+        "x": "Jul",
+        "y": 18
+      },
+      {
+        "x": "Aug",
+        "y": 6
+      },
+      {
+        "x": "Sep",
+        "y": 11
+      },
+      {
+        "x": "Oct",
+        "y": 16
+      },
+      {
+        "x": "Nov",
+        "y": 21
+      },
+      {
+        "x": "Dec",
+        "y": 9
+      }
+    ],
+    "expected": {
+      "kind": "time_series",
+      "chart_spec": {
+        "name": "rose",
+        "mark": {
+          "type": "arc",
+          "tooltip": true
+        },
+        "encoding": {
+          "detail": {
+            "field": "x",
+            "type": "nominal",
+            "title": "Name"
+          },
+          "theta": {
+            "field": "y",
+            "type": "quantitative",
+            "title": "Asteroids"
+          }
+        }
+      },
+      "data": [
+        {
+          "x": "Jan",
+          "y": 5
+        },
+        {
+          "x": "Feb",
+          "y": 10
+        },
+        {
+          "x": "Mar",
+          "y": 15
+        },
+        {
+          "x": "Apr",
+          "y": 20
+        },
+        {
+          "x": "May",
+          "y": 8
+        },
+        {
+          "x": "Jun",
+          "y": 13
+        },
+        {
+          "x": "Jul",
+          "y": 18
+        },
+        {
+          "x": "Aug",
+          "y": 6
+        },
+        {
+          "x": "Sep",
+          "y": 11
+        },
+        {
+          "x": "Oct",
+          "y": 16
+        },
+        {
+          "x": "Nov",
+          "y": 21
+        },
+        {
+          "x": "Dec",
+          "y": 9
+        }
+      ],
+      "is_prediction": false
+    }
+  },
+  {
+    "name": "auto+: an even year stays bars",
+    "chart": "auto",
+    "x_title": "Name",
+    "y_title": "Donations",
+    "rows": [
+      {
+        "x": "Jan",
+        "y": 100
+      },
+      {
+        "x": "Feb",
+        "y": 101
+      },
+      {
+        "x": "Mar",
+        "y": 102
+      },
+      {
+        "x": "Apr",
+        "y": 103
+      },
+      {
+        "x": "May",
+        "y": 104
+      },
+      {
+        "x": "Jun",
+        "y": 105
+      },
+      {
+        "x": "Jul",
+        "y": 106
+      },
+      {
+        "x": "Aug",
+        "y": 107
+      },
+      {
+        "x": "Sep",
+        "y": 108
+      },
+      {
+        "x": "Oct",
+        "y": 109
+      },
+      {
+        "x": "Nov",
+        "y": 110
+      },
+      {
+        "x": "Dec",
+        "y": 111
+      }
+    ],
+    "expected": {
+      "kind": "comparison",
+      "chart_spec": {
+        "mark": {
+          "type": "bar",
+          "tooltip": true
+        },
+        "encoding": {
+          "y": {
+            "field": "x",
+            "type": "nominal",
+            "title": "Name",
+            "sort": null
+          },
+          "x": {
+            "field": "y",
+            "type": "quantitative",
+            "title": "Donations"
+          }
+        }
+      },
+      "data": [
+        {
+          "x": "Jan",
+          "y": 100
+        },
+        {
+          "x": "Feb",
+          "y": 101
+        },
+        {
+          "x": "Mar",
+          "y": 102
+        },
+        {
+          "x": "Apr",
+          "y": 103
+        },
+        {
+          "x": "May",
+          "y": 104
+        },
+        {
+          "x": "Jun",
+          "y": 105
+        },
+        {
+          "x": "Jul",
+          "y": 106
+        },
+        {
+          "x": "Aug",
+          "y": 107
+        },
+        {
+          "x": "Sep",
+          "y": 108
+        },
+        {
+          "x": "Oct",
+          "y": 109
+        },
+        {
+          "x": "Nov",
+          "y": 110
+        },
+        {
+          "x": "Dec",
+          "y": 111
+        }
+      ],
+      "is_prediction": false
+    }
+  },
+  {
+    "name": "auto+: some shares become squares",
+    "chart": "auto",
+    "x_title": "Name",
+    "y_title": "Power (%)",
+    "rows": [
+      {
+        "x": "Gas",
+        "y": 50
+      },
+      {
+        "x": "Coal",
+        "y": 20
+      },
+      {
+        "x": "Oil",
+        "y": 20
+      },
+      {
+        "x": "Sun",
+        "y": 10
+      }
+    ],
+    "expected": {
+      "kind": "direct_numbers",
+      "chart_spec": {
+        "name": "waffle",
+        "mark": {
+          "type": "square",
+          "tooltip": true
+        },
+        "encoding": {
+          "color": {
+            "field": "x",
+            "type": "nominal",
+            "title": "Name"
+          },
+          "theta": {
+            "field": "y",
+            "type": "quantitative",
+            "title": "Power (%)"
+          }
+        }
+      },
+      "data": [
+        {
+          "x": "Gas",
+          "y": 50
+        },
+        {
+          "x": "Coal",
+          "y": 20
+        },
+        {
+          "x": "Oil",
+          "y": 20
+        },
+        {
+          "x": "Sun",
+          "y": 10
+        }
+      ],
+      "is_prediction": false
+    }
+  },
+  {
+    "name": "auto+: many shares become a treemap",
+    "chart": "auto",
+    "x_title": "Name",
+    "y_title": "Budget (%)",
+    "rows": [
+      {
+        "x": "Part 0",
+        "y": 10
+      },
+      {
+        "x": "Part 1",
+        "y": 10
+      },
+      {
+        "x": "Part 2",
+        "y": 10
+      },
+      {
+        "x": "Part 3",
+        "y": 10
+      },
+      {
+        "x": "Part 4",
+        "y": 10
+      },
+      {
+        "x": "Part 5",
+        "y": 10
+      },
+      {
+        "x": "Part 6",
+        "y": 10
+      },
+      {
+        "x": "Part 7",
+        "y": 10
+      },
+      {
+        "x": "Part 8",
+        "y": 10
+      },
+      {
+        "x": "Part 9",
+        "y": 10
+      }
+    ],
+    "expected": {
+      "kind": "direct_numbers",
+      "chart_spec": {
+        "name": "treemap",
+        "mark": {
+          "type": "rect",
+          "tooltip": true
+        },
+        "encoding": {
+          "detail": {
+            "field": "x",
+            "type": "nominal",
+            "title": "Name"
+          },
+          "theta": {
+            "field": "y",
+            "type": "quantitative",
+            "title": "Budget (%)"
+          }
+        }
+      },
+      "data": [
+        {
+          "x": "Part 0",
+          "y": 10
+        },
+        {
+          "x": "Part 1",
+          "y": 10
+        },
+        {
+          "x": "Part 2",
+          "y": 10
+        },
+        {
+          "x": "Part 3",
+          "y": 10
+        },
+        {
+          "x": "Part 4",
+          "y": 10
+        },
+        {
+          "x": "Part 5",
+          "y": 10
+        },
+        {
+          "x": "Part 6",
+          "y": 10
+        },
+        {
+          "x": "Part 7",
+          "y": 10
+        },
+        {
+          "x": "Part 8",
+          "y": 10
+        },
+        {
+          "x": "Part 9",
+          "y": 10
+        }
+      ],
+      "is_prediction": false
+    }
+  },
+  {
+    "name": "auto+: ages become a pyramid",
+    "chart": "auto",
+    "x_title": "Name",
+    "y_title": "People (%)",
+    "rows": [
+      {
+        "x": "0-19",
+        "y": 20,
+        "series": "Men"
+      },
+      {
+        "x": "0-19",
+        "y": 19,
+        "series": "Women"
+      },
+      {
+        "x": "20-39",
+        "y": 18,
+        "series": "Men"
+      },
+      {
+        "x": "20-39",
+        "y": 18.5,
+        "series": "Women"
+      },
+      {
+        "x": "40-59",
+        "y": 12,
+        "series": "Men"
+      },
+      {
+        "x": "40-59",
+        "y": 13,
+        "series": "Women"
+      },
+      {
+        "x": "60+",
+        "y": 6,
+        "series": "Men"
+      },
+      {
+        "x": "60+",
+        "y": 8,
+        "series": "Women"
+      }
+    ],
+    "expected": {
+      "kind": "comparison",
+      "chart_spec": {
+        "name": "pyramid",
+        "mark": {
+          "type": "bar",
+          "tooltip": true
+        },
+        "encoding": {
+          "y": {
+            "field": "x",
+            "type": "nominal",
+            "title": "Name"
+          },
+          "x": {
+            "field": "y",
+            "type": "quantitative",
+            "title": "People (%)"
+          },
+          "color": {
+            "field": "series",
+            "type": "nominal",
+            "title": null
+          }
+        }
+      },
+      "data": [
+        {
+          "x": "0-19",
+          "y": 20,
+          "series": "Men"
+        },
+        {
+          "x": "0-19",
+          "y": 19,
+          "series": "Women"
+        },
+        {
+          "x": "20-39",
+          "y": 18,
+          "series": "Men"
+        },
+        {
+          "x": "20-39",
+          "y": 18.5,
+          "series": "Women"
+        },
+        {
+          "x": "40-59",
+          "y": 12,
+          "series": "Men"
+        },
+        {
+          "x": "40-59",
+          "y": 13,
+          "series": "Women"
+        },
+        {
+          "x": "60+",
+          "y": 6,
+          "series": "Men"
+        },
+        {
+          "x": "60+",
+          "y": 8,
+          "series": "Women"
+        }
+      ],
+      "is_prediction": false
+    }
+  },
+  {
+    "name": "auto+: months of several years become a spotlight",
+    "chart": "auto",
+    "x_title": "Name",
+    "y_title": "Visitors",
+    "rows": [
+      {
+        "x": "Jan",
+        "y": 2,
+        "series": "2024"
+      },
+      {
+        "x": "Feb",
+        "y": 3,
+        "series": "2024"
+      },
+      {
+        "x": "Mar",
+        "y": 4,
+        "series": "2024"
+      },
+      {
+        "x": "Apr",
+        "y": 5,
+        "series": "2024"
+      },
+      {
+        "x": "May",
+        "y": 6,
+        "series": "2024"
+      },
+      {
+        "x": "Jun",
+        "y": 7,
+        "series": "2024"
+      },
+      {
+        "x": "Jan",
+        "y": 4,
+        "series": "2025"
+      },
+      {
+        "x": "Feb",
+        "y": 7,
+        "series": "2025"
+      },
+      {
+        "x": "Mar",
+        "y": 10,
+        "series": "2025"
+      },
+      {
+        "x": "Apr",
+        "y": 10,
+        "series": "2025"
+      },
+      {
+        "x": "May",
+        "y": 13,
+        "series": "2025"
+      },
+      {
+        "x": "Jun",
+        "y": 16,
+        "series": "2025"
+      },
+      {
+        "x": "Jan",
+        "y": 6,
+        "series": "2026"
+      },
+      {
+        "x": "Feb",
+        "y": 11,
+        "series": "2026"
+      },
+      {
+        "x": "Mar",
+        "y": 13,
+        "series": "2026"
+      },
+      {
+        "x": "Apr",
+        "y": 15,
+        "series": "2026"
+      },
+      {
+        "x": "May",
+        "y": 20,
+        "series": "2026"
+      },
+      {
+        "x": "Jun",
+        "y": 22,
+        "series": "2026"
+      }
+    ],
+    "expected": {
+      "kind": "time_series",
+      "chart_spec": {
+        "name": "spotlight",
+        "mark": {
+          "type": "line",
+          "tooltip": true
+        },
+        "encoding": {
+          "x": {
+            "field": "x",
+            "type": "ordinal",
+            "title": "Name",
+            "sort": null,
+            "axis": {
+              "labelOverlap": true
+            }
+          },
+          "y": {
+            "field": "y",
+            "type": "quantitative",
+            "title": "Visitors",
+            "scale": {
+              "zero": false
+            }
+          },
+          "color": {
+            "field": "series",
+            "type": "nominal",
+            "title": null,
+            "sort": null
+          }
+        }
+      },
+      "data": [
+        {
+          "x": "Jan",
+          "y": 2,
+          "series": "2024"
+        },
+        {
+          "x": "Feb",
+          "y": 3,
+          "series": "2024"
+        },
+        {
+          "x": "Mar",
+          "y": 4,
+          "series": "2024"
+        },
+        {
+          "x": "Apr",
+          "y": 5,
+          "series": "2024"
+        },
+        {
+          "x": "May",
+          "y": 6,
+          "series": "2024"
+        },
+        {
+          "x": "Jun",
+          "y": 7,
+          "series": "2024"
+        },
+        {
+          "x": "Jan",
+          "y": 4,
+          "series": "2025"
+        },
+        {
+          "x": "Feb",
+          "y": 7,
+          "series": "2025"
+        },
+        {
+          "x": "Mar",
+          "y": 10,
+          "series": "2025"
+        },
+        {
+          "x": "Apr",
+          "y": 10,
+          "series": "2025"
+        },
+        {
+          "x": "May",
+          "y": 13,
+          "series": "2025"
+        },
+        {
+          "x": "Jun",
+          "y": 16,
+          "series": "2025"
+        },
+        {
+          "x": "Jan",
+          "y": 6,
+          "series": "2026"
+        },
+        {
+          "x": "Feb",
+          "y": 11,
+          "series": "2026"
+        },
+        {
+          "x": "Mar",
+          "y": 13,
+          "series": "2026"
+        },
+        {
+          "x": "Apr",
+          "y": 15,
+          "series": "2026"
+        },
+        {
+          "x": "May",
+          "y": 20,
+          "series": "2026"
+        },
+        {
+          "x": "Jun",
+          "y": 22,
+          "series": "2026"
+        }
+      ],
+      "is_prediction": false
+    }
+  },
+  {
+    "name": "auto+: two dates for many places become a slope",
+    "chart": "auto",
+    "x_title": "Name",
+    "y_title": "Rate",
+    "rows": [
+      {
+        "x": "A",
+        "y": 1,
+        "series": "2000"
+      },
+      {
+        "x": "A",
+        "y": 9,
+        "series": "2025"
+      },
+      {
+        "x": "B",
+        "y": 2,
+        "series": "2000"
+      },
+      {
+        "x": "B",
+        "y": 8,
+        "series": "2025"
+      },
+      {
+        "x": "C",
+        "y": 3,
+        "series": "2000"
+      },
+      {
+        "x": "C",
+        "y": 7,
+        "series": "2025"
+      },
+      {
+        "x": "D",
+        "y": 4,
+        "series": "2000"
+      },
+      {
+        "x": "D",
+        "y": 6,
+        "series": "2025"
+      },
+      {
+        "x": "E",
+        "y": 5,
+        "series": "2000"
+      },
+      {
+        "x": "E",
+        "y": 5,
+        "series": "2025"
+      }
+    ],
+    "expected": {
+      "kind": "comparison",
+      "chart_spec": {
+        "name": "slope",
+        "mark": {
+          "type": "line",
+          "tooltip": true
+        },
+        "encoding": {
+          "x": {
+            "field": "series",
+            "type": "ordinal",
+            "title": null,
+            "sort": null
+          },
+          "y": {
+            "field": "y",
+            "type": "quantitative",
+            "title": "Rate",
+            "scale": {
+              "zero": false
+            }
+          },
+          "detail": {
+            "field": "x",
+            "type": "nominal",
+            "title": "Name"
+          }
+        }
+      },
+      "data": [
+        {
+          "x": "A",
+          "y": 1,
+          "series": "2000"
+        },
+        {
+          "x": "A",
+          "y": 9,
+          "series": "2025"
+        },
+        {
+          "x": "B",
+          "y": 2,
+          "series": "2000"
+        },
+        {
+          "x": "B",
+          "y": 8,
+          "series": "2025"
+        },
+        {
+          "x": "C",
+          "y": 3,
+          "series": "2000"
+        },
+        {
+          "x": "C",
+          "y": 7,
+          "series": "2025"
+        },
+        {
+          "x": "D",
+          "y": 4,
+          "series": "2000"
+        },
+        {
+          "x": "D",
+          "y": 6,
+          "series": "2025"
+        },
+        {
+          "x": "E",
+          "y": 5,
+          "series": "2000"
+        },
+        {
+          "x": "E",
+          "y": 5,
+          "series": "2025"
+        }
+      ],
+      "is_prediction": false
+    }
+  },
+  {
+    "name": "auto+: two groups over time show their gap",
+    "chart": "auto",
+    "x_title": "Name",
+    "y_title": "Pay",
+    "rows": [
+      {
+        "x": "2019",
+        "y": 2,
+        "series": "Men"
+      },
+      {
+        "x": "2020",
+        "y": 3,
+        "series": "Men"
+      },
+      {
+        "x": "2021",
+        "y": 4,
+        "series": "Men"
+      },
+      {
+        "x": "2022",
+        "y": 5,
+        "series": "Men"
+      },
+      {
+        "x": "2023",
+        "y": 6,
+        "series": "Men"
+      },
+      {
+        "x": "2024",
+        "y": 7,
+        "series": "Men"
+      },
+      {
+        "x": "2025",
+        "y": 8,
+        "series": "Men"
+      },
+      {
+        "x": "2026",
+        "y": 9,
+        "series": "Men"
+      },
+      {
+        "x": "2019",
+        "y": 4,
+        "series": "Women"
+      },
+      {
+        "x": "2020",
+        "y": 7,
+        "series": "Women"
+      },
+      {
+        "x": "2021",
+        "y": 10,
+        "series": "Women"
+      },
+      {
+        "x": "2022",
+        "y": 10,
+        "series": "Women"
+      },
+      {
+        "x": "2023",
+        "y": 13,
+        "series": "Women"
+      },
+      {
+        "x": "2024",
+        "y": 16,
+        "series": "Women"
+      },
+      {
+        "x": "2025",
+        "y": 16,
+        "series": "Women"
+      },
+      {
+        "x": "2026",
+        "y": 19,
+        "series": "Women"
+      }
+    ],
+    "expected": {
+      "kind": "time_series",
+      "chart_spec": {
+        "name": "gap",
+        "mark": {
+          "type": "area",
+          "tooltip": true
+        },
+        "encoding": {
+          "x": {
+            "field": "x",
+            "type": "ordinal",
+            "title": "Name",
+            "sort": null,
+            "axis": {
+              "labelOverlap": true
+            }
+          },
+          "y": {
+            "field": "y",
+            "type": "quantitative",
+            "title": "Pay",
+            "scale": {
+              "zero": false
+            }
+          },
+          "color": {
+            "field": "series",
+            "type": "nominal",
+            "title": null
+          }
+        }
+      },
+      "data": [
+        {
+          "x": "2019",
+          "y": 2,
+          "series": "Men"
+        },
+        {
+          "x": "2020",
+          "y": 3,
+          "series": "Men"
+        },
+        {
+          "x": "2021",
+          "y": 4,
+          "series": "Men"
+        },
+        {
+          "x": "2022",
+          "y": 5,
+          "series": "Men"
+        },
+        {
+          "x": "2023",
+          "y": 6,
+          "series": "Men"
+        },
+        {
+          "x": "2024",
+          "y": 7,
+          "series": "Men"
+        },
+        {
+          "x": "2025",
+          "y": 8,
+          "series": "Men"
+        },
+        {
+          "x": "2026",
+          "y": 9,
+          "series": "Men"
+        },
+        {
+          "x": "2019",
+          "y": 4,
+          "series": "Women"
+        },
+        {
+          "x": "2020",
+          "y": 7,
+          "series": "Women"
+        },
+        {
+          "x": "2021",
+          "y": 10,
+          "series": "Women"
+        },
+        {
+          "x": "2022",
+          "y": 10,
+          "series": "Women"
+        },
+        {
+          "x": "2023",
+          "y": 13,
+          "series": "Women"
+        },
+        {
+          "x": "2024",
+          "y": 16,
+          "series": "Women"
+        },
+        {
+          "x": "2025",
+          "y": 16,
+          "series": "Women"
+        },
+        {
+          "x": "2026",
+          "y": 19,
+          "series": "Women"
         }
       ],
       "is_prediction": false

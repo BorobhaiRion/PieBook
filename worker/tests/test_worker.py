@@ -15,7 +15,7 @@ from datetime import date, datetime, timedelta, timezone
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "worker"))
 
-from piebook import analyze, compare, creative, feeds, games, history, notify, official, opendata, pipeline, popular, sport, stats, web, worldbank  # noqa: E402
+from piebook import analyze, compare, creative, feeds, games, globe, history, notify, official, opendata, pipeline, popular, sport, stats, web, worldbank  # noqa: E402
 from piebook import ai as ai_module  # noqa: E402
 from piebook.http import request  # noqa: E402
 from piebook.ai import Ai, AiUnavailable, _limit  # noqa: E402
@@ -542,7 +542,7 @@ class DailyMix(unittest.TestCase):
         sources = [official.Official("X", f"{kind}{n}", lambda t=f"{kind}{n}", k=kind: story(t, rich if k == "rich" else plain)) for n, kind in enumerate(official_figures)]
         small = build_figure("bar", [{"x": "A", "y": 1}, {"x": "B", "y": 2}], "Name", "People")
         items = [{"outlet": "NPR", "title": f"Item {w}{w}{w}{w}", "url": f"https://a.org/{w}", "published_at": datetime.now(timezone.utc).isoformat(), "text": "1.5 2.5 3.5 4.5 5.5"} for w in "abcdefgh"[:articles]]
-        with mock.patch.multiple(official, STORIES=sources, sport_today=lambda d: sport, hot_today=lambda d: []), mock.patch.multiple(feeds, fetch_feeds=lambda limit: (items, []), fetch_sections=lambda: ([], []), fetch_global_voices=list, fetch_guardian=list), \
+        with mock.patch.multiple(official, STORIES=sources, sport_today=lambda d: sport, hot_today=lambda d: [], world_today=lambda d: []), mock.patch.multiple(feeds, fetch_feeds=lambda limit: (items, []), fetch_sections=lambda: ([], []), fetch_global_voices=list, fetch_guardian=list), \
                 mock.patch.object(history, "write_some"), mock.patch.object(analyze, "analyze", lambda ai, i: story(i["title"], small)), mock.patch.object(analyze, "verify", return_value=(True, "ok")):
             stats = pipeline.run_stories(db, mock.Mock(configured=True, model="m"))
         return filed, stats
@@ -550,7 +550,7 @@ class DailyMix(unittest.TestCase):
     def test_two_places_are_kept_for_livelier_figures(self):
         filed, _ = self.run_day(["plain"] * 8 + ["rich"] * 3, 0)
         # One bar, and the rest of the places for livelier ones.
-        self.assertEqual([t[:4] for t in filed], ["plai", "rich", "rich"])
+        self.assertEqual([t[:4] for t in filed], ["plai", "rich"])
 
     def test_each_sport_list_gives_one_story_and_none_comes_twice(self):
         figure = build_figure("bar", [{"x": c, "y": i} for i, c in enumerate("ABCD")], "Name", "Goals")
@@ -750,6 +750,90 @@ class Popular(unittest.TestCase):
         self.assertIn("the South African rand lost 4.8%", story["summary"])
 
 
+class Globe(unittest.TestCase):
+    TODAY = date(2027, 1, 1)
+
+    def refugees(self):
+        return [("Syria", "Turkey", 2_250_000), ("Syria", "Germany", 650_000), ("Ukraine", "Germany", 1_200_000), ("Myanmar", "Bangladesh", 1_200_000), ("Afghanistan", "Pakistan", 800_000), ("Sudan", "Chad", 1_300_000), ("Sudan", "Egypt", 40_000), ("Unknown", "Peru", 9_000_000)], 2026
+
+    def test_refugees_from_where_to_where(self):
+        story = globe.refugee_flows(self.refugees(), self.TODAY)
+        self.assertEqual(story["title"], "2.25 million refugees from Syria live in Turkey, the largest such group in the world")
+        self.assertIn("in mid-2026", story["summary"])
+        self.assertNotIn("Unknown", {r["series"] for r in story["figure"]["data"]})
+        hosts = globe.refugee_hosts(([*self.refugees()[0][:-1]], 2026), self.TODAY)
+        self.assertTrue(hosts["title"].startswith("Turkey shelters 2.2 million") or hosts["title"].startswith("Turkey shelters 2.3 million"))
+        self.assertEqual(hosts["figure"]["chart_spec"]["name"], "bubblemap")
+
+    def test_unpaid_appeals(self):
+        rows = [{"year": "2026", "name": f"{n} Humanitarian Needs and Response Plan 2026", "requirements": str(asked), "funding": str(paid)} for n, asked, paid in (("Yemen", 2.5e9, 6e8), ("Sudan", 4e9, 2e9), ("Ukraine", 3e9, 2e9), ("Haiti", 9e8, 3e8), ("Somalia", 1.4e9, 5e8))]
+        rows += [{"year": "2026", "name": "Syria Regional Refugee Plan (3RP)", "requirements": "5000000000", "funding": "0"}, {"year": "#date", "name": "#x", "requirements": "", "funding": ""}]
+        story = globe.aid_story(rows, "2026-12-31", self.TODAY)
+        self.assertEqual(story["title"], "The UN's appeal for Yemen has received 24% of the money it needs for 2026")
+
+    def test_prices_in_many_countries(self):
+        names = {f"C{n:02d}": f"Land {n}" for n in range(70)} | {"BGD": "Bangladesh", "OLD": "Oldland"}
+        rows = [{"ref_area": c, "classif1": "COI_COICOP_CP01T12", "time": "2026M10", "obs_value": str(n - 2)} for n, c in enumerate(names)] + [{"ref_area": "C00", "classif1": "COI_COICOP_CP01", "time": "2026M11", "obs_value": "999"}]
+        rows = [{**r, "time": "2025M01"} if r["ref_area"] == "OLD" else r for r in rows]
+        story = globe.inflation_story(rows, names, self.TODAY)
+        self.assertEqual(story["title"], "Prices rise fastest in Bangladesh, by 68% in a year, and fall in 2 countries")
+        self.assertNotIn("Oldland", {r["x"] for r in story["figure"]["data"]})
+
+    def test_food_in_the_same_markets_without_wages(self):
+        row = lambda food, month, price, market, kind="cereals": {"pricetype": "Retail", "priceflag": "actual", "category": kind, "commodity": food, "unit": "KG", "date": f"{month}-15", "market_id": str(market), "price": str(price)}
+        rows = [row(food, month, price, m) for food, now in (("Onions", 25), ("Rice (local)", 9), ("Maize", 11), ("Beans", 12), ("Salt", 10)) for month, price in (("2025-11", 10), ("2026-11", now)) for m in range(6)]
+        rows += [row("Gold rice", month, p, m) for month, p in (("2025-11", 1), ("2026-11", 9)) for m in range(6)]  # eightfold in a year: something else was counted
+        rows += [row("Wage (casual)", month, p, m, "non-food") for month, p in (("2025-11", 1), ("2026-11", 99)) for m in range(6)]
+        story = globe.food_story(rows, "nigeria", self.TODAY)
+        self.assertEqual(story["title"], "The price of onions is 150% higher than a year ago in Nigeria")
+        self.assertIn("Of 5 foods compared in November 2026", story["summary"])
+        self.assertEqual([globe._plain(f) for f in ("Rice (local)", "Meat (chicken, broiler)", "Eggs")], ["Local rice", "Chicken meat", "Eggs"])
+
+    def test_ages(self):
+        values = [(f"SP.POP.{a}.{s}.5Y", "2025", 10.0 if n < 3 else 5.0) for n, a in enumerate(globe.AGES) for s in ("MA", "FE")]
+        story = globe.ages_story(values, "BGD", self.TODAY)
+        self.assertEqual((story["title"], story["figure"]["chart_spec"]["name"]), ("30% of people in Bangladesh are under 15", "pyramid"))
+
+    def test_the_world_adds_up(self):
+        people = {(c, y): (1e9 + (y - 2015) * 1e7 * (n + 1)) for n, c in enumerate(globe.REGIONS) for y in (2015, 2025)}
+        people |= {("WLD", y): sum(people[c, y] for c in globe.REGIONS) for y in (2015, 2025)}
+        story = globe.growth_story(people, self.TODAY)
+        self.assertTrue(story["title"].startswith("Sub-Saharan Africa added 700 million people"))
+        self.assertEqual(story["figure"]["data"][-1], {"x": "2025", "y": 9800})
+
+    def test_the_same_date_in_every_year(self):
+        found = [(f"{y}-12-29", 12 + (y - 1940) / 60) for y in range(1940, 2027)]
+        story = globe.day_story(found, False, self.TODAY, True)
+        self.assertEqual(story["title"], "The world averaged 13.43°C on 29 December, the warmest for that date since 1940")
+        self.assertIn("first estimate", story["summary"])
+        with self.assertRaises(ValueError):
+            globe.day_story(found, False, date(2027, 2, 1))
+
+    def test_a_month_of_launches_counts_when_the_next_has_begun(self):
+        dates = [f"{y} {m}  {d} 1200" for y in range(2020, 2027) for m in ("Oct", "Nov") for d in range(1, 4 + (y == 2026))] + ["2026 Dec 28 0944:25"]
+        story = globe.launch_story(dates, self.TODAY)
+        self.assertIn("in November 2026 are 33% above a year earlier, at 4", story["title"])
+
+    def test_days_in_hong_kong(self):
+        days = {(date(2026, 12, 30) - timedelta(days=n)).isoformat(): 300_000 + (400_000 if n == 100 else n) for n in range(400)}
+        story = globe.border_story(days, self.TODAY)
+        self.assertIn("700,000 trips out of Hong Kong in one day: 21 September 2026", story["title"])
+        self.assertEqual(len(story["figure"]["data"]), 364)
+
+    def test_languages_and_permits(self):
+        rows = [{"num_pushers": str(p * (3 if lang == "New" and y == 2026 else 1)), "language": lang, "language_type": "data" if lang == "HTML" else "programming", "year": str(y), "quarter": "2"} for y in (2022, 2024, 2025, 2026) for lang, p in (("HTML", 9e6), ("A", 5e6), ("B", 4e6), ("C", 3e6), ("D", 2.5e6), ("New", 2e6))]
+        rows = [{**r, "num_pushers": str(int(float(r["num_pushers"])))} for r in rows]
+        story = globe.language_story([{**r, "quarter": q} for r in rows for q in "1234" if (r["year"], q) <= ("2026", "2")], self.TODAY)
+        self.assertTrue(story["title"].startswith("New is the most used programming language"))
+        permits = [{"month": f"{2025 + n // 12}-{n % 12 + 1:02d}", "bidding_no": b, "vehicle_class": k, "premium": str(100_000 + n * 1000 + int(b))} for n in range(24) for b in "12" for k in ("Category A", "Category B")]
+        self.assertIn("costs 123,002 Singapore dollars", globe.permit_story(permits, self.TODAY)["title"])
+
+    def test_three_stories_from_around_the_world(self):
+        lists = official.world_today(self.TODAY)
+        self.assertEqual([len(x) for x in lists], [len(official.PEOPLE), len(official.WORK), len(official.PLANET)])
+        self.assertNotEqual(lists[0][0].make, official.world_today(date(2027, 1, 2))[0][0].make)
+
+
 class Modules(unittest.TestCase):
     def test_every_file_loads_on_its_own(self):
         """Files that import each other in a circle work or break depending on which one comes first."""
@@ -773,7 +857,8 @@ class NewSources(unittest.TestCase):
         passes = [f"{y}-{m}-05 10:00" for y in range(2021, 2027) for m in ("Oct", "Nov") for _ in range(4)] + ["2026-Nov-09 01:00", "2026-Dec-01 01:00"]
         story = opendata.asteroid_story(passes, date(2026, 12, 28))
         self.assertIn("in November 2026 are 25% above a year earlier, at 5", story["title"])
-        self.assertEqual(story["figure"]["chart_spec"]["name"], "spotlight")
+        self.assertEqual(story["figure"]["chart_spec"]["name"], "rose")
+        self.assertIn("The figure shows the last 12 months.", story["summary"])
 
     def test_planets_add_up(self):
         rows = [{"disc_year": 1995, "discoverymethod": "Radial Velocity", "n": 10}, {"disc_year": 2016, "discoverymethod": "Transit", "n": 1200}, {"disc_year": 2026, "discoverymethod": "Astrometry", "n": 5}]

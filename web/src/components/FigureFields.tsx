@@ -31,6 +31,16 @@ const CHARTS: Record<Choice, { label: string; hint: string }> = {
   spotlight: { label: "Spotlight", hint: "This year against the past" },
   swarm: { label: "Dot crowd", hint: "Where one stands among all" },
   gap: { label: "Gap", hint: "The distance between two" },
+  treemap: { label: "Treemap", hint: "Many parts of one whole" },
+  flow: { label: "Flow", hint: "From where to where" },
+  stream: { label: "Stream", hint: "Parts that swell and shrink" },
+  calendar: { label: "Calendar", hint: "One square for each day" },
+  rose: { label: "Rose", hint: "Months or hours in a circle" },
+  ridges: { label: "Ridges", hint: "Many curves in rows" },
+  pyramid: { label: "Age pyramid", hint: "Men and women by age" },
+  waterfall: { label: "Waterfall", hint: "What was added and taken away" },
+  icons: { label: "People", hint: "Counts you can picture" },
+  bubblemap: { label: "Bubble map", hint: "Totals on a map" },
 };
 
 /** What to type for each figure: the columns, and an example. */
@@ -41,6 +51,15 @@ function dataHelp(chart: Choice): { columns: string; example: string } {
     case "timeline": return { columns: "One per line: name, start, end. Dates can be 2024, 2024-05 or 2024-05-31. A fourth column makes groups.", example: "Planning, 2023-04, 2023-12\nBuilding, 2024, 2025\nOpening, 2026-03-01, 2026-03-14" };
     case "histogram": return { columns: "One per line: label, number. At least 10 lines.", example: "Dhaka, 34.1\nOslo, 12.4\nLima, 24.8" };
     case "forecast": return { columns: "One per line: year (2024) or month (2024-05), number. At least 6 lines, with no gaps.", example: "2019, 31\n2020, 35\n2021, 40\n2022, 44\n2023, 47\n2024, 52" };
+    case "treemap": return { columns: "One per line: name, amount. 4 to 30 lines, all above zero.", example: "India, 150\nChina, 145\nBangladesh, 39\nIndonesia, 34" };
+    case "flow": return { columns: "One per line: destination, amount, origin. Up to 6 origins and 10 destinations.", example: "Germany, 1.2, Ukraine\nPoland, 1.0, Ukraine\nTurkey, 2.8, Syria" };
+    case "stream": case "ridges": return { columns: "One per line: moment, number, group. 3 to 8 groups, each with a number at 5 or more moments.", example: "2021, 40, Asia\n2022, 52, Asia\n2021, 30, Europe\n2022, 33, Europe" };
+    case "calendar": return { columns: "One per line: day, number. At least 28 days, up to a year.", example: "2027-01-01, 351092\n2027-01-02, 402118\n2027-01-03, 388540" };
+    case "rose": return { columns: "One per line: month, hour or season, number. 5 to 24 lines, in order.", example: "Jan, 12\nFeb, 9\nMar, 14\nApr, 31\nMay, 52" };
+    case "pyramid": return { columns: "One per line: age, number, group. Exactly 2 groups, the youngest first.", example: "0-9, 8.1, Men\n0-9, 7.7, Women\n10-19, 9.0, Men\n10-19, 8.6, Women" };
+    case "waterfall": return { columns: "One per line: name, number. First the start, then each change with + or -, then the end they add up to.", example: "2015, 100\nBirths, 30\nDeaths, -12\n2025, 118" };
+    case "icons": return { columns: "One per line: name, number of people. 2 to 8 lines.", example: "Bus, 82\nRickshaw, 61\nCar, 30" };
+    case "bubblemap": return { columns: "One per line: country name in English, amount. At least 3 countries.", example: "Bangladesh, 1.2\nPakistan, 1.6\nIran, 3.4" };
     case "map": return { columns: "One per line: country name in English, number. At least 10 countries.", example: "Bangladesh, 74.9\nIndia, 72.2\nNepal, 70.6" };
     case "swarm": return { columns: "One per line: name, number. At least 15 lines.", example: "Bangladesh, 2.1\nIndia, 2.0\nNepal, 1.9" };
     case "waffle": return { columns: "One per line: name, share. 2 to 6 shares that add up to 100. Write % in what is measured.", example: "Gas, 52\nCoal, 31\nOther, 17" };

@@ -12,14 +12,16 @@ export type Dot = { label: string; x: number; y: number; series?: string };
 export type Span = { x: string; start: string; end: string; series?: string };
 export type Row = Point | Dot | Span;
 
-export const CHARTS = ["line", "area", "column", "bar", "stacked", "dumbbell", "pie", "scatter", "heatmap", "histogram", "timeline", "forecast", "log", "map", "slope", "rank", "waffle", "stripes", "spotlight", "swarm", "gap"] as const;
+export const CHARTS = ["line", "area", "column", "bar", "stacked", "dumbbell", "pie", "scatter", "heatmap", "histogram", "timeline", "forecast", "log", "map", "slope", "rank", "waffle", "stripes", "spotlight", "swarm", "gap",
+  "treemap", "icons", "flow", "pyramid", "waterfall", "bubblemap", "stream", "calendar", "rose", "ridges"] as const;
 export type ChartType = (typeof CHARTS)[number];
 
 /**
  * Drawn by the website itself (figure-special.ts). The stored figure only names them, because the database
  * refuses drawing instructions that calculate or load anything.
  */
-export const SPECIAL = ["map", "slope", "rank", "waffle", "stripes", "spotlight", "swarm", "gap"] as const;
+export const SPECIAL = ["map", "slope", "rank", "waffle", "stripes", "spotlight", "swarm", "gap",
+  "treemap", "icons", "flow", "pyramid", "waterfall", "bubblemap", "stream", "calendar", "rose", "ridges"] as const;
 export type Special = (typeof SPECIAL)[number];
 export const specialOf = (f: { chart_spec: Record<string, unknown> }): Special | null => SPECIAL.find((s) => s === f.chart_spec.name) ?? null;
 
@@ -36,9 +38,14 @@ const KIND: Record<ChartType, FigureKind> = {
   pie: "direct_numbers", forecast: "forecast",
   map: "comparison", slope: "comparison", swarm: "comparison", waffle: "direct_numbers",
   rank: "time_series", stripes: "time_series", spotlight: "time_series", gap: "time_series",
+  treemap: "direct_numbers", icons: "direct_numbers", flow: "comparison", pyramid: "comparison", waterfall: "comparison", bubblemap: "comparison",
+  stream: "time_series", calendar: "time_series", rose: "time_series", ridges: "time_series",
 };
 
 export const MAX_ROWS = 300;
+const MAX_DAYS = 370; // a calendar shows a whole year
+const MONTH_NAMES = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+const SEXES = ["men women", "female male", "females males", "boys girls"];
 export const MIN_FORECAST_POINTS = 6;
 const MAX_GROUPS = 8; // as many colours as readers can tell apart
 const MAX_YEARS = 30; // earlier years are all grey, so a spotlight can have more groups than colours
@@ -64,7 +71,8 @@ export function parseRows(text: string, chart: ChartType | "auto" = "line"): Row
     lines.push({ cells, at: `Line ${i + 1}` });
   }
   if (lines.length < 2) throw new Error("Enter at least 2 rows of data.");
-  if (lines.length > MAX_ROWS) throw new Error(`Use at most ${MAX_ROWS} rows.`);
+  const mostRows = chart === "calendar" || chart === "auto" ? MAX_DAYS : MAX_ROWS;
+  if (lines.length > mostRows) throw new Error(`Use at most ${mostRows} rows.`);
 
   const every = (test: (c: string[]) => boolean) => lines.every((l) => l.cells.length >= 3 && test(l.cells));
   const spans = chart === "timeline" || (chart === "auto" && every((c) => DATE.test(c[1]) && DATE.test(c[2]) && c[1] <= c[2]));
@@ -115,17 +123,23 @@ export function recommend(rows: Row[], unit: string): ChartType {
   const points = rows.filter(isPoint);
   const series = groups(points);
   const labels = [...new Set(points.map((r) => r.x))];
-  const time = labels.every(isTime);
+  const time = labels.every(isTime), positive = points.every((r) => r.y >= 0);
+  const months = labels.every((l) => MONTH_NAMES.includes(l.slice(0, 3).toLowerCase()));
+  const full = points.length === labels.length * Math.max(1, series.length);
 
   if (!series.length) {
+    if (time && points.length >= 60 && labels.every((l) => l.length === 10)) return "calendar";
     if (time) return labels.length <= 3 ? "column" : "line";
-    if (points.length <= 6 && isWhole(points, unit)) return "pie";
-    if (points.length > 25) return "histogram";
+    if (months && points.length === 12 && positive && Math.max(...points.map((r) => r.y)) >= 1.5 * Math.min(...points.map((r) => r.y))) return "rose";
+    if (isWhole(points, unit) && points.length <= 20) return points.length <= 3 ? "pie" : points.length <= 6 ? "waffle" : "treemap";
+    if (points.length > 25) return "swarm";
     return isHugeGap(points) ? "log" : "bar";
   }
+  if (full && !time && labels.length >= 4 && positive && SEXES.includes(series.map((s) => s.toLowerCase()).sort().join(" ")) && labels.every((l) => /^\d/.test(l))) return "pyramid";
+  if (months && labels.length >= 4 && series.length >= 3 && series.length <= MAX_YEARS && series.every((s) => /^\d{4}$/.test(s))) return "spotlight";
   if (series.length > MAX_GROUPS || (!time && series.length > 2 && labels.length * series.length > 24)) return "heatmap";
-  if (time) return "line";
-  if (series.length === 2 && labels.length >= 3 && series.every(isTime)) return "dumbbell";
+  if (time) return series.length === 2 && full && labels.length >= 6 ? "gap" : "line";
+  if (series.length === 2 && labels.length >= 3 && series.every(isTime)) return full && labels.length >= 5 && labels.length <= 12 ? "slope" : "dumbbell";
   if (series.length > 1 && labels.every((l) => isWhole(points.filter((r) => r.x === l), unit))) return "stacked";
   return "bar";
 }
@@ -144,6 +158,7 @@ function withTags(rows: Dot[]): Record<string, unknown>[] {
 
 export function buildFigure(type: ChartType | "auto", rows: Row[], xTitle: string, yTitle: string): BuiltFigure {
   const chart = type === "auto" ? recommend(rows, yTitle) : type;
+  if (rows.length > (chart === "calendar" ? MAX_DAYS : MAX_ROWS)) throw new Error(`Use at most ${MAX_ROWS} rows.`);
   const series = groups(rows);
   const most = chart === "spotlight" ? MAX_YEARS : MAX_GROUPS;
   if (series.length > most && chart !== "heatmap") throw new Error(`Use at most ${most} groups, or a heatmap.`);
@@ -235,6 +250,38 @@ export function buildFigure(type: ChartType | "auto", rows: Row[], xTitle: strin
     case "rank":
       need(series.length >= 3 && full && times >= 3, "Rank figures need 3 to 8 groups, each with a number at every moment.");
       return special("line", { x: overTime, y: amount, color });
+    case "treemap":
+      need(!series.length && points.length >= 4 && points.length <= 30 && points.every((r) => r.y > 0), "Treemaps need 4 to 30 amounts above zero and no groups.");
+      return special("rect", { detail: named, theta: amount });
+    case "icons":
+      need(!series.length && points.length <= 8 && points.every((r) => r.y >= 0) && points.some((r) => r.y), "People figures need 2 to 8 counts and no groups.");
+      return special("point", { detail: named, theta: amount });
+    case "bubblemap":
+      need(!series.length && points.length >= 3 && points.every((r) => r.y > 0), "Bubble maps need at least 3 countries with amounts above zero and no groups.");
+      return special("circle", { detail: named, theta: amount });
+    case "rose":
+      need(!series.length && points.length >= 5 && points.length <= 24 && points.every((r) => r.y >= 0), "Rose figures need 5 to 24 moments of a cycle, such as months, and no groups.");
+      return special("arc", { detail: named, theta: amount });
+    case "waterfall": {
+      const end = points[points.length - 1].y, sum = points.slice(0, -1).reduce((t, r) => t + r.y, 0);
+      need(!series.length && points.length >= 4 && points.length <= 12 && Math.abs(sum - end) <= 0.01 * Math.max(...points.map((r) => Math.abs(r.y))), "Waterfalls need a start, 2 to 10 changes and the end they add up to.");
+      return special("bar", { detail: named, y: amount });
+    }
+    case "calendar":
+      need(!series.length && points.length >= 28 && points.every((r) => r.x.length === 10 && isTime(r.x)), "Calendars need at least 28 days, like 2027-01-31, and no groups.");
+      return special("rect", { x: overTime, color: amount });
+    case "flow":
+      need(series.length >= 1 && series.length <= 6 && points.every((r) => r.series && r.y > 0) && times <= 10, "Flows need up to 6 origins as groups, up to 10 destinations, and amounts above zero.");
+      return special("trail", { detail: named, theta: amount, color });
+    case "pyramid":
+      need(series.length === 2 && full && times >= 4 && times <= 21 && points.every((r) => r.y >= 0), "Pyramids need exactly 2 groups, such as men and women, for 4 to 21 ages.");
+      return special("bar", { y: named, x: amount, color });
+    case "stream":
+      need(series.length >= 3 && full && times >= 5 && points.every((r) => r.y >= 0), "Streams need 3 to 8 groups, each with an amount at every one of 5 or more moments.");
+      return special("area", { x: overTime, y: amount, color });
+    case "ridges":
+      need(series.length >= 3 && full && times >= 5, "Ridges need 3 to 8 groups, each with a number at every one of 5 or more moments.");
+      return special("area", { x: overTime, y: level, color });
     case "gap":
       need(series.length === 2 && full && times >= 4, "Gap figures need exactly 2 groups, each with a number at every moment.");
       return special("area", { x: overTime, y: level, color });

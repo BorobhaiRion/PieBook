@@ -335,6 +335,9 @@ def asteroid_story(passes: list[str], today: date) -> dict:
     points = whole_months([(f"{y}-{m:02d}", count[f"{y}-{m:02d}"]) for y in range(today.year - 5, today.year + 1) for m in range(1, 13)], today)
     story = seasons_story(points, name="Known asteroids passing closer than the Moon", axis="Asteroids closer than the Moon", digits=0, source="NASA's Jet Propulsion Laboratory", today=today, years=6,
                           topic="Science & tech", url=f"https://cneos.jpl.nasa.gov/ca/?month={points[-1][0]}", excerpt="NASA/JPL Small-Body Database, close approaches within one lunar distance.")
+    # How they come and go over a year. Twelve petals show that better than six lines.
+    story["figure"] = build_figure("rose", sorted(({"x": names[int(m[5:]) - 1], "y": n} for m, n in points[-12:]), key=lambda r: names.index(r["x"])), "Month", "Asteroids closer than the Moon")
+    story["summary"] = re.sub(r"The figure sets this year's months beside those of the \d years before\.", "The figure shows the last 12 months.", story["summary"])
     story["summary"] += f" The Moon is about {MOON:,} kilometres away. Better telescopes find more of them, so higher counts don't mean more danger."
     return story
 
