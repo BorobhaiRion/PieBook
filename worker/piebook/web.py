@@ -124,6 +124,24 @@ def html_to_text(html: str) -> str:
     return "\n".join(line for line in lines if line.strip("| ") and not line.startswith(("↑", "^")))
 
 
+def cells(row: str) -> list[str]:
+    """The cells of a table row, without footnote marks."""
+    return [re.sub(r"\[(?:\d{1,3}|[a-z]{1,2}|note \d+|citation needed)\]", "", c).strip() for c in row.strip().removeprefix("|").split(" |")]
+
+
+def tables(lines: list[str]) -> list[list[str]]:
+    """Runs of table rows, each with the line above it, which usually says what the table is."""
+    out, start = [], None
+    for i, line in enumerate(lines + [""]):
+        if line.startswith("|"):
+            start = i if start is None else start
+        elif start is not None:
+            if i - start >= 3:
+                out.append(lines[max(0, start - 1):i])
+            start = None
+    return out
+
+
 def is_public(url: str) -> bool:
     """https, the normal port, no user name, and every address behind the name is on the open internet."""
     parts = urlsplit(url)

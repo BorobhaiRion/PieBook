@@ -1,6 +1,7 @@
 import io
 import json
 import pathlib
+import subprocess
 import sys
 import threading
 import unittest
@@ -14,7 +15,7 @@ from datetime import date, datetime, timedelta, timezone
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "worker"))
 
-from piebook import analyze, compare, creative, feeds, history, notify, official, opendata, pipeline, sport, stats, web, worldbank  # noqa: E402
+from piebook import analyze, compare, creative, feeds, games, history, notify, official, opendata, pipeline, popular, sport, stats, web, worldbank  # noqa: E402
 from piebook import ai as ai_module  # noqa: E402
 from piebook.http import request  # noqa: E402
 from piebook.ai import Ai, AiUnavailable, _limit  # noqa: E402
@@ -529,7 +530,7 @@ class Trending(unittest.TestCase):
 
 class DailyMix(unittest.TestCase):
     """A whole run with made-up sources: how many plain and small figures get through."""
-    def run_day(self, official_figures, articles, excerpt="e"):
+    def run_day(self, official_figures, articles, excerpt="e", sport=()):
         filed = []
         db = mock.Mock()
         db.insert.return_value = [{"id": 1}]
@@ -541,15 +542,25 @@ class DailyMix(unittest.TestCase):
         sources = [official.Official("X", f"{kind}{n}", lambda t=f"{kind}{n}", k=kind: story(t, rich if k == "rich" else plain)) for n, kind in enumerate(official_figures)]
         small = build_figure("bar", [{"x": "A", "y": 1}, {"x": "B", "y": 2}], "Name", "People")
         items = [{"outlet": "NPR", "title": f"Item {w}{w}{w}{w}", "url": f"https://a.org/{w}", "published_at": datetime.now(timezone.utc).isoformat(), "text": "1.5 2.5 3.5 4.5 5.5"} for w in "abcdefgh"[:articles]]
-        with mock.patch.multiple(official, STORIES=sources, in_turn=lambda s, d: s), mock.patch.multiple(feeds, fetch_feeds=lambda limit: (items, []), fetch_sections=lambda: ([], []), fetch_global_voices=list, fetch_guardian=list), \
+        with mock.patch.multiple(official, STORIES=sources, sport_today=lambda d: sport, hot_today=lambda d: []), mock.patch.multiple(feeds, fetch_feeds=lambda limit: (items, []), fetch_sections=lambda: ([], []), fetch_global_voices=list, fetch_guardian=list), \
                 mock.patch.object(history, "write_some"), mock.patch.object(analyze, "analyze", lambda ai, i: story(i["title"], small)), mock.patch.object(analyze, "verify", return_value=(True, "ok")):
             stats = pipeline.run_stories(db, mock.Mock(configured=True, model="m"))
         return filed, stats
 
     def test_two_places_are_kept_for_livelier_figures(self):
         filed, _ = self.run_day(["plain"] * 8 + ["rich"] * 3, 0)
-        # Two bars at most, and the rest of the places for livelier ones, again two of a kind.
-        self.assertEqual([t[:4] for t in filed], ["plai", "plai", "rich", "rich"])
+        # One bar, and the rest of the places for livelier ones.
+        self.assertEqual([t[:4] for t in filed], ["plai", "rich", "rich"])
+
+    def test_each_sport_list_gives_one_story_and_none_comes_twice(self):
+        figure = build_figure("bar", [{"x": c, "y": i} for i, c in enumerate("ABCD")], "Name", "Goals")
+        story = lambda title: {"topic": "Sport", "url": "https://a.org", "title": title, "summary": "s", "excerpt": "e", "figure": figure}
+
+        def broken():
+            raise ValueError("no season now")
+        a, b, c, bad = (official.Official("X", "Sport", m) for m in (lambda: story("a"), lambda: story("b"), lambda: story("c"), broken))
+        filed, stats = self.run_day(["rich"], 0, sport=[[bad, a, b], [bad, a, c], [a]])
+        self.assertEqual((filed, stats["sport"], len(stats["errors"])), (["a", "c", "rich0"], 2, 1))
 
     def test_the_year_a_story_ends_in(self):
         story = lambda excerpt, rows: {"excerpt": excerpt, "url": "https://a.org/SL.UEM.1524", "figure": {"data": rows}}
@@ -629,6 +640,132 @@ class Past(unittest.TestCase):
             self.assertIn("https://npr.org/a", story["excerpt"])
             with self.assertRaises(ValueError):  # one figure a day from each dataset
                 history.make(ai, {**self.pick("years"), "item": item, "topic": "Economy"}, self.TODAY, taken)
+
+
+class Games(unittest.TestCase):
+    TODAY = date(2027, 1, 1)
+
+    def logs(self, scores, day="2026-12-30", start="2026-11-01"):
+        """Twenty games for each player: the early ones with the first number, the last one with the second."""
+        rows = []
+        for p, (usual, last) in enumerate(scores):
+            for g in range(20):
+                when = day if g == 19 else (date.fromisoformat(start) + timedelta(days=3 * g)).isoformat()
+                rows.append({"player": f"Player {chr(65 + p)}", "team": f"Team {p}", "short": f"T{p}", "game": f"{g}-{p // 2}", "date": when, "won": p % 2 == 0 or g < p, "match": f"T{p} vs. T{p ^ 1}",
+                             "points": last if g == 19 else usual, "rebounds": 5, "assists": p})
+        return rows
+
+    def test_the_best_of_the_night(self):
+        rows = self.logs([(20, 25), (22, 41), (18, 30), (10, 12), (9, 8), (7, 6)])
+        story = games.nba_night(rows, self.TODAY)
+        self.assertEqual(story["title"], "Player B scores 41 points as the Team 1 lose to the Team 0")
+        self.assertIn("highest score by anyone this season", story["summary"])
+        level = games.nba_night(self.logs([(20, 25), (22, 41), (18, 41), (10, 12), (9, 8), (7, 6)]), self.TODAY)
+        self.assertIn("Player C scored as many on 30 December 2026", level["summary"])
+        with self.assertRaises(ValueError):  # last week's games are not last night's
+            games.nba_night(rows, date(2027, 1, 9))
+
+    def test_the_biggest_leap_and_who_fell(self):
+        now = self.logs([(20 + n, 20 + n) for n in range(10)])
+        before = self.logs([(20 + n - (9 if n == 3 else -4 if n == 5 else 1), 20 + n - (9 if n == 3 else -4 if n == 5 else 1)) for n in range(10)])
+        story = games.nba_leap(now, before, self.TODAY)
+        self.assertEqual(story["title"], "Player D jumps from 14.0 to 23.0 points a game, the NBA's biggest leap")
+        self.assertIn("Player F went the other way, from 29.0 to 25.0", story["summary"])
+        self.assertEqual({r["series"] for r in story["figure"]["data"]}, {"2025–26", "2026–27"})
+
+    def test_a_few_good_games_make_no_leader(self):
+        rows = self.logs([(20, 20)] * 4)
+        rows += [{**rows[0], "player": "Guest", "points": 60}]
+        self.assertNotIn("Guest", games._averages(rows))
+
+    def test_teams_change_places_week_by_week(self):
+        story = games.nba_race(self.logs([(20, 20)] * 8), self.TODAY)
+        self.assertEqual(story["figure"]["chart_spec"]["name"], "rank")
+        self.assertIn("with 20 wins and 0 defeats", story["title"])
+
+    def test_formula_1_title(self):
+        drivers = [f"d{n}" for n in range(7)]
+        table = [{"raceId": str(r), "year": "2026", "round": str(r), "positionDisplayOrder": str(n + 1), "driverId": d, "points": str(r * (30 - 3 * n)), "championshipWon": str(r == 10 and n == 0).lower()} for r in range(1, 11) for n, d in enumerate(drivers)]
+        files = {"races": [{"id": str(r), "year": "2026", "date": f"2026-{r + 1:02d}-06"} for r in range(1, 11)] , "races-driver-standings": table, "drivers": [{"id": d, "name": d.upper()} for d in drivers]}
+        story = games.f1_race(files, date(2026, 11, 20))
+        self.assertEqual(story["title"], "D0 wins the 2026 Formula 1 title with 300 points, 30 ahead of D1")
+        with self.assertRaises(ValueError):
+            games.f1_race(files, date(2027, 3, 1))
+
+    def page(self, rows, when="7 December 2026"):
+        old = ["The race", "| Race as of 9 November 2026 | | |", "| No. | Player | Points", *(f"| {n} | Old {chr(64 + n)} | {100 - n}" for n in range(1, 10))]
+        return "\n".join([*old, "", "Ranking", f"| Ranking as of {when} | | |", "| No. | Player | Points", *(f"| {n} | {who} | {p}" for n, (who, p) in enumerate(rows, 1)), "end"])
+
+    def test_the_newest_table_counts_and_must_add_up(self):
+        rows = [(f"Ann {chr(64 + n)} (SRB)", f"{9000 - n * 100:,}") for n in range(1, 11)]
+        read = lambda page, today=self.TODAY: games.read_columns(page, r"No\. \| Player \| Points", 1, 2, today, 45)
+        found, day = read(self.page(rows))
+        self.assertEqual((found[0], day), (("Ann A", 8900.0), "2026-12-07"))
+        story = games.ranked_story(found, day, "WTA", "https://en.wikipedia.org/wiki/WTA_rankings")
+        self.assertEqual(story["title"], "Ann A tops the women's tennis ranking with 8,900 points, 100 ahead of Ann B")
+        for bad in (self.page([*rows[:5], ("Joker", "99,999"), *rows[5:]]), self.page(rows, "7 March 2026").replace("9 November", "9 January")):
+            with self.assertRaises(ValueError):
+                read(bad)
+
+
+class Popular(unittest.TestCase):
+    def test_only_subjects_in_the_news(self):
+        items = [{"outlet": o, "title": t} for o, t in (("BBC", "US strikes Cuba"), ("NPR", "What Cuba wants"), ("BBC", "Tell us from where"), ("NPR", "Murder of X shocks Y"))]
+        articles = [{"article": a} for a in ("Main_Page", "Special:Search", ".xxx", "Cuba", "From_(TV_series)", "Murder_of_X")]
+        self.assertEqual(popular.in_the_news(articles, items), ["Cuba"])
+
+    def test_more_readers_beat_a_larger_factor(self):
+        days = [(date(2026, 12, 1) + timedelta(days=n)).isoformat() for n in range(30)]
+        reads = {name: [(d, now if d == days[-1] else usual) for d in days] for name, usual, now in (("Cuba", 4000, 84000), ("Small", 1, 2000), ("India", 9000, 9100))}
+        story = popular.reading_story(reads, days[-1])
+        self.assertEqual(story["title"], "Cuba is read about 21 times as often as usual: 84,000 times in a day")
+        with self.assertRaises(ValueError):
+            popular.reading_story({n: [(d, 50) for d in days] for n in "ABC"}, days[-1])
+
+    def test_countries_in_headlines(self):
+        named = [c for c in popular.CALLED if c not in ("Cuba", "Sudan")]
+        titles = ["Trump warns Cuba"] * 20 + [f"News from {c}" for c in named[:60]] + ["South Sudan talks", "New Mexico votes", "Tell us more"] + ["Nothing here"] * 30
+        items = [{"outlet": f"O{n % 7}", "title": t} for n, t in enumerate(titles)] + [{"outlet": "BBC", "title": "Cuba", "topic": "Sport"}] * 50
+        story = popular.countries_story(items, date(2027, 1, 1), "https://site")
+        shares = {r["x"]: r["y"] for r in story["figure"]["data"]}
+        self.assertEqual(shares["Cuba"], round(20 / len(titles) * 100, 1))
+        self.assertNotIn("Sudan", shares)
+        self.assertTrue(story["title"].startswith("The United States is in"))
+        # Every name must be one the world map knows, or its country would stay grey.
+        known = {n for land in json.loads((ROOT / "web/src/lib/world.json").read_text("utf-8")) for n in land["names"]}
+        self.assertEqual([c for c in popular.CALLED if c not in known], [])
+
+    def test_companies_a_year_apart(self):
+        names = [f"Firm {c}" for c in "ABCDEFGHIJ"]
+        table = lambda day, quarters, grow: [f"This list is up to date as of {day}.", "| Rank " + "| Quarter | " * quarters, *(f"| {n + 1} | " + " | ".join(f"| {name} {5000 - 300 * n + (grow if n == 4 else 0):,}" for _ in range(quarters)) for n, name in enumerate(names))]
+        page = "\n".join([*table("1 October 2026", 3, 900), "", *table("31 December 2025", 4, 0), "end"])
+        story = popular.company_story(page, "https://w", date(2027, 1, 1))
+        self.assertIn("Firm A is the world's most valuable company, at 5.0 trillion dollars", story["title"])
+        self.assertIn("Firm E grew fastest in a year among those shown, by 24%", story["summary"])
+
+    def test_fewer_units_for_a_dollar_is_a_gain(self):
+        rates = [{"date": d, "quote": q, "rate": 100 * (0.9 if later and q == "INR" else 1.05 if later and q == "ZAR" else 1)} for later, d in ((False, "2026-12-01"), (True, "2026-12-31")) for q in popular.MONEY]
+        story = popular.currency_story(rates, date(2027, 1, 1))
+        self.assertTrue(story["title"].startswith("The Indian rupee gained 11.1% against the dollar"))
+        self.assertIn("the South African rand lost 4.8%", story["summary"])
+
+
+class Modules(unittest.TestCase):
+    def test_every_file_loads_on_its_own(self):
+        """Files that import each other in a circle work or break depending on which one comes first."""
+        names = [f.stem for f in (ROOT / "worker/piebook").glob("*.py") if not f.stem.startswith("__")]
+        code = "import importlib, sys\nfor name in sys.argv[1:]:\n    for m in [m for m in sys.modules if m.startswith('piebook')]: del sys.modules[m]\n    importlib.import_module('piebook.' + name)"
+        done = subprocess.run([sys.executable, "-c", code, *names], cwd=ROOT / "worker", capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stderr[-600:])
+
+
+class GitHubFiles(unittest.TestCase):
+    def test_our_token_never_goes_to_another_site(self):
+        from urllib.request import Request
+        from piebook.http import _Redirect
+        ask = Request("https://api.github.com/x", headers={"Authorization": "Bearer t", "Accept": "a"})
+        self.assertIsNone(_Redirect().redirect_request(ask, None, 302, "", {}, "https://files.example/x").get_header("Authorization"))
+        self.assertEqual(_Redirect().redirect_request(ask, None, 302, "", {}, "https://api.github.com/y").get_header("Authorization"), "Bearer t")
 
 
 class NewSources(unittest.TestCase):
@@ -888,7 +1025,7 @@ class Official(unittest.TestCase):
         self.assertEqual(official._top(rows), "Spain and Romania have")
 
     def test_every_section_has_official_figures(self):
-        self.assertEqual({s.topic for s in official.STORIES}, set(analyze.TOPICS) - {"Creative"})
+        self.assertEqual({s.topic for s in official.every_story()}, set(analyze.TOPICS) - {"Creative"})
 
     def test_impossible_numbers_are_refused(self):
         points = [(str(2010 + i), 2.0 + i / 10) for i in range(15)]
@@ -1132,11 +1269,17 @@ class Sport(unittest.TestCase):
         self.assertIn("on 1 November 2026, they lost to Pakistan 1–0 in a friendly", story["summary"])
         self.assertEqual([(r["x"], r["y"]) for r in story["figure"]["data"]], [("2024", 1), ("2025", 0), ("2026", 2)])
 
-    def test_cricket_and_football_take_turns(self):
-        first = lambda day: next(s.provider for s in official.in_turn(official.STORIES, day) if s.topic == "Sport")
-        self.assertEqual({first(date(2026, 12, 24)), first(date(2026, 12, 25))}, {"Cricsheet", "Wikipedia"})
-        self.assertEqual(len(official.in_turn(official.STORIES, date(2026, 12, 24))), len(official.STORIES))
-        self.assertEqual(len(official.in_turn(official.STORIES, date(2026, 12, 25))), len(official.STORIES))
+    def test_every_day_has_football_and_two_other_sports(self):
+        groups = {name: {s.make for s in sources} for name, sources in official.SPORTS.items()}
+        seconds = set()
+        for n in range(6):
+            first, second, third = official.sport_today(date(2027, 1, 1) + timedelta(days=n))
+            self.assertEqual({s.make for s in first}, groups["football"])
+            self.assertEqual({s.make for s in second}, groups["basketball"] | groups["tennis"])
+            self.assertEqual({s.make for s in third}, groups["cricket"] | groups["more"])
+            seconds.add(next(name for name in groups if second[0].make in groups[name]))
+        self.assertEqual(seconds, {"basketball", "tennis"})
+        self.assertNotEqual(*(official.sport_today(date(2027, 1, d))[0][0].make for d in (1, 2)))
 
 
 class ClubFootball(unittest.TestCase):

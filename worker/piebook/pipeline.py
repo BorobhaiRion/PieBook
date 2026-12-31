@@ -17,7 +17,8 @@ ARTICLE_AGE = timedelta(hours=36)
 HEADLINE_INTERVAL = timedelta(hours=6)
 # The schedule fires every hour and can drift; without slack, runs would slip an hour each time.
 SLACK = timedelta(minutes=30)
-OFFICIAL_PER_RUN = 5
+# Besides these, every day has places for sport and for what people talk about (sport_today and hot_today in official.py).
+OFFICIAL_PER_RUN = 3
 VARIED_PER_RUN = 2  # of the official ones, at least this many go beyond bars and lines
 SAME_LOOK = 2  # official figures of one kind
 OLD_PER_RUN = 1  # official figures that end before last year
@@ -202,7 +203,7 @@ def by_need(items: list, topic_of, have: Counter) -> list:
 def run_stories(db, ai) -> dict:
     def work(stats):
         have = recent_topics(db)
-        stats.update(submitted=0, duplicates=0, not_figurable=0, past=0, analyzed=0, thin=0)
+        stats.update(submitted=0, duplicates=0, not_figurable=0, past=0, analyzed=0, thin=0, sport=0, hot=0, tried=0)
 
         def file(story, verifier, passed, reasons):
             story_id = _submit(db, story)
@@ -214,31 +215,59 @@ def run_stories(db, ai) -> dict:
             return True
 
         # Official data comes straight from the publisher's API, so it needs no AI check. A moderator still approves it.
+        def make(source):
+            """The source's story, or None when it can't be read now."""
+            stats["tried"] += 1
+            try:
+                return source.make()
+            except Exception as e:
+                stats["errors"].append(f"{source.provider}: {e}")
+
+        def file_official(source, story) -> bool:
+            try:
+                return file(story, "official-data", True, f"Read directly from {source.provider}'s data service.")
+            except HttpError as e:
+                stats["errors"].append(f"{source.provider}: {e}")
+                return False
+
+        # One story from each of today's lists: three from sport, two about what people talk about.
+        for kind, lists in (("sport", official.sport_today(date.today())), ("hot", official.hot_today(date.today()))):
+            asked = set()
+            for sources in lists:
+                for source in sources:
+                    if source.make in asked:
+                        continue  # filed already, or not readable a moment ago
+                    asked.add(source.make)
+                    story = make(source)
+                    if story and file_official(source, story):
+                        stats[kind] += 1
+                        have[source.topic] += 1
+                        break
+
         filed = varied = old = 0
         done, looks = Counter(), Counter()
-        for source in by_need(official.in_turn(official.STORIES, date.today()), lambda s: s.topic, have):
+        for source in by_need(official.STORIES, lambda s: s.topic, have):
             if filed == OFFICIAL_PER_RUN:
                 break
             if done[source.topic]:
                 continue  # one official figure a day is enough for a section
-            try:
-                story = source.make()
-                rich, look = is_varied(story["figure"]), chart_of(story["figure"]["kind"], story["figure"]["chart_spec"])
-                late = newest_year(story) < date.today().year - 1
-                if late and old == OLD_PER_RUN or looks[look] == SAME_LOOK or not rich and OFFICIAL_PER_RUN - filed <= VARIED_PER_RUN - varied:
-                    continue  # another look, please, and the last places are kept for livelier ones
-                if file(story, "official-data", True, f"Read directly from {source.provider}'s data service."):
-                    filed += 1
-                    varied += rich
-                    old += late
-                    looks[look] += 1
-                    done[source.topic] += 1
-            except Exception as e:
-                stats["errors"].append(f"{source.provider}: {e}")
+            story = make(source)
+            if not story:
+                continue
+            rich, look = is_varied(story["figure"]), chart_of(story["figure"]["kind"], story["figure"]["chart_spec"])
+            late = newest_year(story) < date.today().year - 1
+            if late and old == OLD_PER_RUN or looks[look] == SAME_LOOK or not rich and OFFICIAL_PER_RUN - filed <= VARIED_PER_RUN - varied:
+                continue  # another look, please, and the last places are kept for livelier ones
+            if file_official(source, story):
+                filed += 1
+                varied += rich
+                old += late
+                looks[look] += 1
+                done[source.topic] += 1
         have += done
 
         # Nothing worked: fail the run, so the next one tries again instead of waiting a day.
-        if len(stats["errors"]) == len(official.STORIES):
+        if len(stats["errors"]) == stats["tried"]:
             raise RuntimeError("No official data service could be read")
 
         if not ai.configured:

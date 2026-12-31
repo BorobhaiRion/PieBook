@@ -9,7 +9,7 @@ from collections import Counter
 from datetime import date, timedelta
 from typing import Callable, NamedTuple
 
-from . import opendata, sport, worldbank
+from . import games, opendata, popular, sport, worldbank
 from .figure import build_figure
 from .http import request, request_json
 from .stats import MONTHS, check_fresh, heat_story, parts_story, race_story, ranking_story, same_month_story, seasons_story, spoken, the, trend_story
@@ -414,22 +414,6 @@ STORIES = [
     Official("Our World in Data", "Society", owid_atlas("cocoa-bean-production", "growing cocoa", "Cocoa beans (million tonnes)", " million tonnes", 2, "Society", 1e6)),
     Official("Eurostat", "Society", eu_seasons(("tour_occ_nim", "unit=NR&c_resid=TOTAL&nace_r2=I551-I553"), "Nights spent in EU tourist accommodation", "Nights (million)", "Society", 1e6, 0, " million")),
     Official("Our World in Data", "Society", owid_trend("global-meat-production", "World meat production", "Meat (million tonnes)", " million tonnes", 0, "Society", 1e6)),
-    Official("Cricsheet", "Sport", sport.cricket_match("male")),
-    # Players and rivalries first, tables and averages later.
-    Official("Wikipedia", "Sport", sport.europe_scorers),
-    Official("International football results", "Sport", sport.bangladesh_year),
-    *(Official("Wikipedia", "Sport", make(league)) for league in ("en.1", "es.1") for make in (sport.top_scorers, sport.title_race)),
-    *(Official("Wikipedia and openfootball", "Sport", sport.best_start(league)) for league in sport.LEAGUES),
-    *(Official("Wikipedia", "Sport", make(league)) for league in ("it.1", "de.1", "fr.1") for make in (sport.top_scorers, sport.title_race)),
-    Official("International football results", "Sport", sport.most_wins),
-    Official("Cricsheet", "Sport", sport.cricket_match("female")),
-    Official("International football results", "Sport", sport.world_cup_goals),
-    Official("Cricsheet", "Sport", sport.top_batters),
-    Official("International football results", "Sport", sport.home_advantage),
-    Official("International football results", "Sport", sport.goals_per_match),
-    *(Official("Wikipedia", "Sport", sport.attack_and_defence(league)) for league in sport.LEAGUES),
-    Official("Eurostat", "Sport", eu_sport_jobs),
-    Official("Eurostat", "Sport", eu_sport_ranking),
     # Yearly numbers, which come out a year or two late, so they stand behind the monthly ones.
     *(Official("World Bank", about[4], lambda code=code: worldbank.fetch_home(code)) for code, about in worldbank.AT_HOME.items()),
     *(Official("World Bank", about[4], lambda code=code: worldbank.fetch_atlas(code)) for code, about in worldbank.ATLAS.items()),
@@ -437,10 +421,61 @@ STORIES = [
     *(Official("World Bank", about[4], lambda code=code: worldbank.fetch_story(code)) for code, about in worldbank.INDICATORS.items()),
 ]
 
+DATAVERSE = "SportsDataverse"
+# Each day brings one story from three of these groups. Within a group, tables, races and crowds of dots take turns.
+SPORTS = {
+    "football": [
+        Official("Wikipedia", "Sport", games.europe_attacks),
+        Official("Wikipedia", "Sport", sport.europe_scorers),
+        Official("Wikipedia", "Sport", sport.attack_and_defence("en.1")),
+        Official("Wikipedia", "Sport", games.champions_scorers),
+        Official("Wikipedia and openfootball", "Sport", sport.best_start("es.1")),
+        Official("Wikipedia", "Sport", sport.title_race("en.1")),
+        Official("International football results", "Sport", sport.bangladesh_year),
+        Official("Wikipedia", "Sport", sport.attack_and_defence("es.1")),
+        Official("Wikipedia", "Sport", sport.top_scorers("en.1")),
+        Official("Wikipedia and openfootball", "Sport", sport.best_start("en.1")),
+        Official("Wikipedia", "Sport", sport.title_race("es.1")),
+        Official("International football results", "Sport", sport.home_advantage),
+        Official("Wikipedia", "Sport", sport.top_scorers("es.1")),
+        *(Official("Wikipedia", "Sport", make(league)) for league in ("it.1", "de.1", "fr.1") for make in (sport.attack_and_defence, sport.top_scorers, sport.title_race)),
+        *(Official("Wikipedia and openfootball", "Sport", sport.best_start(league)) for league in ("it.1", "de.1", "fr.1")),
+        Official("International football results", "Sport", sport.most_wins),
+        Official("International football results", "Sport", sport.world_cup_goals),
+        Official("International football results", "Sport", sport.goals_per_match),
+    ],
+    "basketball": [Official(DATAVERSE, "Sport", make) for make in (games.nba_night, games.nba_leap, games.nba_stars, games.nba_race)],
+    "tennis": [Official("Wikipedia", "Sport", make) for make in (games.tennis_money, games.tennis_points("ATP"), games.tennis_points("WTA"))],
+    "cricket": [Official("Cricsheet", "Sport", make) for make in (sport.cricket_match("male"), sport.top_batters, sport.cricket_match("female"))],
+    "more": [Official("F1DB", "Sport", games.f1_race), Official(DATAVERSE, "Sport", games.nhl_goals), Official("nflverse", "Sport", games.nfl_passers)],
+}
 
-def in_turn(stories: list[Official], today: date) -> list[Official]:
-    """Cricket and other sport go first on alternate days, so a busy cricket season doesn't keep football out."""
-    if today.toordinal() % 2:
-        return stories
-    late = [s for s in stories if s.topic == "Sport" and s.provider == "Cricsheet"]
-    return [s for s in stories if s not in late] + late
+# What people talk about. The first list has new numbers every day, the second every month or quarter.
+EVERY_DAY = [Official("Wikimedia", "World", popular.most_read), Official("PieBook's headline count", "World", popular.headline_map), Official("Frankfurter", "Economy", popular.currencies)]
+EVERY_MONTH = [Official("Wikipedia", "Society", popular.spotify_artists), Official("Wikipedia", "Economy", popular.companies), Official("Wikipedia", "Society", popular.instagram_followers),
+               Official("Wikipedia", "Society", popular.youtube_channels)]
+
+
+def _from(items: list, start: int) -> list:
+    """The same list, beginning further on each day."""
+    n = start % len(items)
+    return items[n:] + items[:n]
+
+
+def sport_today(today: date) -> list[list[Official]]:
+    """Three lists to take one story from each: football, then basketball or tennis, then cricket or another sport.
+    What a list can't give comes from the other sports."""
+    day = today.toordinal()
+    second, third = ("basketball", "tennis") if day % 3 else ("tennis", "basketball"), ("cricket", "more") if day % 2 else ("more", "cricket")
+    return [_from(SPORTS["football"], day), *([s for name in names for s in _from(SPORTS[name], day // 2)] for names in (second, third))]
+
+
+def hot_today(today: date) -> list[list[Official]]:
+    """Two lists: one of today's numbers, and one from the monthly tables while they are new."""
+    day = today.toordinal()
+    daily = _from(EVERY_DAY, day)
+    return [daily, [*_from(EVERY_MONTH, day), *daily]]
+
+
+def every_story() -> list[Official]:
+    return [*STORIES, *(s for group in SPORTS.values() for s in group), *EVERY_DAY, *EVERY_MONTH]

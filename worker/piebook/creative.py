@@ -19,7 +19,7 @@ from .ai import AiUnavailable
 from .http import HttpError, request_json
 from .analyze import CHOICES, _figure, _row
 from .figure import missing_numbers, reported_numbers, unsupported_claims
-from .web import fetch_text, wikipedia
+from .web import cells as cells_of, fetch_text, tables as tables_in, wikipedia
 
 PLAN = """You plan the research for a news figure that answers a question.
 Decide the one measure to compare, with its unit, and the items to compare. Say exactly what the measure means for each item. For "which animals kill the most people, counting humans", the measure for humans is people killed by other people (homicide), not all deaths.
@@ -98,10 +98,6 @@ def _numbers(text: str) -> set[float]:
     return found
 
 
-def _cells(row: str) -> list[str]:
-    return [re.sub(r"\[(?:\d{1,3}|[a-z]{1,2}|note \d+|citation needed)\]", "", c).strip() for c in row.strip().removeprefix("|").split(" |")]
-
-
 def _amount(cell: str) -> float | None:
     """The first number in a cell, with "713.2 billion" written out."""
     found = re.search(r"(?<![\w.])[-−]?\d[\d,\u00a0\u202f]*(?:\.\d+)?", cell)
@@ -127,7 +123,7 @@ def pointed_at(answer: dict, tables: list[list[str]]) -> dict | None:
             row = next((r for r in table[1:] if quote and quote in plain(r)), None)
             if row is None:
                 continue
-            cells = _cells(row)
+            cells = cells_of(row)
             names = next((i for i, c in enumerate(cells) if re.search(r"[^\W\d_]{2,}", c)), None)
             for i, c in enumerate(cells):
                 if names is not None and i != names and _amount(c) == f["value"]:
@@ -138,7 +134,7 @@ def pointed_at(answer: dict, tables: list[list[str]]) -> dict | None:
         return None
     (n, names, _), most = votes.most_common(1)[0]
     # With one column per source, the AI may take numbers from several. Keep to one: the column with the fewest gaps.
-    filled = lambda column: sum(len(c) > column and _amount(c[column]) is not None for c in map(_cells, tables[n - 1][1:]))
+    filled = lambda column: sum(len(c) > column and _amount(c[column]) is not None for c in map(cells_of, tables[n - 1][1:]))
     values = max((v for (t, names_at, v), count in votes.items() if (t, names_at) == (n, names) and count >= max(2, most * 0.6)), key=lambda v: (filled(v), votes[n, names, v]))
     return {"table": n, "names": names + 1, "values": values + 1, "unit": units[n][0], "year": units[n][1]}
 
@@ -154,12 +150,12 @@ def table_facts(answer: dict, tables: list[list[str]], url: str, rank: str) -> l
         if min(names, values) < 0 or names == values or int(pick["table"]) < 1:
             continue
         # What the table and this column are called: "Humans killed per year, according to different sources: CNET".
-        heads = [_cells(row) for row in table[1:4]]
+        heads = [cells_of(row) for row in table[1:4]]
         heads = heads[:next((i for i, h in enumerate(heads) if values < len(h) and _amount(h[values]) is not None), len(heads))]
         column = " ".join(dict.fromkeys(h[values] for h in heads if values < len(h) and h[values]))
         about, rows, seen = f"{table[0].strip('| ')}: {column}"[:300], [], set()
         for row in table[1:]:
-            cells = _cells(row)
+            cells = cells_of(row)
             if max(names, values) >= len(cells):
                 continue
             label, value = cells[names][:80], _amount(cells[values])
@@ -223,23 +219,10 @@ def proven_facts(answer: dict, url: str, page: str, items=()) -> list[dict]:
     return out
 
 
-def _tables(lines: list[str]) -> list[list[str]]:
-    """Runs of table rows, each with the line above it, which usually says what the table is."""
-    out, start = [], None
-    for i, line in enumerate(lines + [""]):
-        if line.startswith("|"):
-            start = i if start is None else start
-        elif start is not None:
-            if i - start >= 3:
-                out.append(lines[max(0, start - 1):i])
-            start = None
-    return out
-
-
 def best_tables(page: str, words: set[str]) -> list[list[str]]:
     """The tables about the subject, best first. A long one isn't better just because it mentions more."""
     relevance = lambda t: sum(w in " ".join(t[:8]).casefold() for w in words)
-    usable = [t for t in _tables(page.split("\n")) if re.search(r"\d", " ".join(t[1:])) and relevance(t) >= 1]
+    usable = [t for t in tables_in(page.split("\n")) if re.search(r"\d", " ".join(t[1:])) and relevance(t) >= 1]
     return sorted(usable, key=lambda t: (-relevance(t), -min(len(t), 12)))[:TABLES]
 
 

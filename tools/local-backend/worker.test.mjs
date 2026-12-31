@@ -40,6 +40,7 @@ def made(n, code):
         story["figure"] = build_figure("stripes", [{"x": str(first + i), "y": 15 + 3 * i} for i in range(15)], "Year", "Amount")
     return story
 official.STORIES = [official.Official("World Bank", worldbank.INDICATORS[code][4], lambda n=n, code=code: made(n, code)) for n, code in enumerate(worldbank.INDICATORS)]
+official.sport_today = official.hot_today = lambda today: []
 db = Db()
 print(json.dumps([pipeline.run_headlines(db), pipeline.run_stories(db, Ai(db)), pipeline.run_revisions(db, Ai(db)), pipeline.run_creative(db, Ai(db))]))
 `;
@@ -92,8 +93,8 @@ after(async () => { ai.close(); await be.close(); });
 test("without an AI model, only official statistics are submitted, and all wait for a moderator", async () => {
   const [headlines, stories] = await runWorker();
   assert.equal(headlines.new, 5);
-  assert.equal(stories.submitted, 4);
-  assert.equal((await be.db.query("select count(distinct topic)::int n from stories")).rows[0].n, 4, "four different sections");
+  assert.equal(stories.submitted, 3);
+  assert.equal((await be.db.query("select count(distinct topic)::int n from stories")).rows[0].n, 3, "three different sections");
   assert.deepEqual((await be.db.query("select distinct status, checked_by from stories")).rows, [{ status: "pending_review", checked_by: "official-data" }]);
   assert.match(stories.news, /skipped/);
 });
@@ -102,8 +103,8 @@ test("with a model: news is submitted with its check result, invented numbers ar
   const env = { AI_BASE_URL: `http://127.0.0.1:${ai.address().port}/v1`, AI_MODEL: "open-model", AI_API_KEY: "k" };
   const [headlines, stories] = await runWorker(env);
   assert.equal(headlines.new, 0);
-  // Two of each look, so 4 further official stories plus two articles, one of which failed its check
-  assert.deepEqual([stories.submitted, stories.analyzed], [6, 2], "articles from last week are not read again");
+  // 3 further official stories plus two articles, one of which failed its check
+  assert.deepEqual([stories.submitted, stories.analyzed], [5, 2], "articles from last week are not read again");
   const { rows: checks } = await be.db.query("select passed, count(*)::int n from verifications where verifier = 'open-model' group by 1 order by 1");
   assert.deepEqual(checks, [{ passed: false, n: 1 }, { passed: true, n: 1 }]);
   assert.equal(stories.errors.filter((e) => /Numbers not in the article/.test(e)).length, 1);

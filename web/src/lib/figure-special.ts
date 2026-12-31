@@ -34,7 +34,9 @@ function speller(values: number[], unit: string) {
   return (v: number) => v.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals }) + sign;
 }
 
+/** "2026-10" as "Oct 2026" and "2026-10-05" as "5 Oct". */
 const short = (label: string) => {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(label)) return `${Number(label.slice(8))} ${writtenLabel(label.slice(0, 7)).slice(0, 3)}`;
   const full = writtenLabel(label);
   return full === label ? label : `${full.slice(0, 3)} ${full.slice(-4)}`;
 };
@@ -177,7 +179,8 @@ function rank(rows: Row[], { width, height, title }: Size, say: (v: number) => s
       ...[false, true].map((strong) => layer(order[last].map((n, i) => ({ n, x: right + r + 6, y: y(i), text: fits(n, room - r - 8 - (withAmounts ? amounts : 0), 13) })).filter((d) => (d.n === named) === strong),
         text({ fontSize: 13, fontWeight: strong ? 600 : 500, color: named && !strong ? MUTED : INK }), { x: px("x"), y: px("y"), text: words() })),
       ...(withAmounts ? [layer(order[last].map((n, i) => ({ x: width, y: y(i), text: say(value.get(`${times[last]}|${n}`)!) })), text({ align: "right", color: MUTED }), { x: px("x"), y: px("y"), text: words() })] : []),
-      layer(marked.map((i) => ({ x: x(i), y: height - 10, text: labels[i] })), text({ align: "center", color: MUTED }), { x: px("x"), y: px("y"), text: words() }),
+      // The first one stands a little to the right, where half of it would be cut off.
+      layer(marked.map((i) => ({ x: Math.max(textWidth(labels[i], 12) / 2 + 1, x(i)), y: height - 10, text: labels[i] })), text({ align: "center", color: MUTED }), { x: px("x"), y: px("y"), text: words() }),
     ],
   };
 }

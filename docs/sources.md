@@ -4,7 +4,7 @@ What PieBook reads automatically, and why. Licences were read on 22 December 202
 
 ## Official numbers
 
-No key and no AI needed. Each day files up to five new stories, each for a different section, starting with the sections that had the fewest stories in the last week. At least two use a livelier figure than bars or a single line. All wait for a moderator.
+No key and no AI needed. Each day files three sport stories, two hot statistics (see below) and up to three more stories, each for a different section, starting with the sections that had the fewest stories in the last week. At least two use a livelier figure than bars or a single line. All wait for a moderator.
 
 | Provider | Stories | Licence |
 |---|---|---|
@@ -33,6 +33,24 @@ No key and no AI needed. Each day files up to five new stories, each for a diffe
 Added on 28 December 2026: the last two, maps and dot crowds of all countries from the World Bank, and coffee, cocoa and fish from Our World in Data. Electric cars, solar power, happiness and smoking were tried there and left out, because their original providers' licences aren't open.
 
 The nine before NASA were added on 23 December 2026, after a live test of each. Two need another look before PieBook earns money: UNHCR's terms were read only as search extracts, and the World Food Programme's own website is stricter than the licence on its dataset.
+
+### Sport and hot statistics
+
+Added on 1 January 2027, after a live test of each. `sport_today()` and `hot_today()` in `official.py` decide whose turn it is.
+
+| Provider | Stories | Licence |
+|---|---|---|
+| [SportsDataverse](https://github.com/sportsdataverse/sportsdataverse-data) | NBA: best of the night, stars, biggest leap on last season, title race. NHL: the goal race | CC BY 4.0 |
+| [nflverse](https://github.com/nflverse/nflverse-data) | NFL passers | CC BY 4.0 |
+| [F1DB](https://github.com/f1db/f1db) | The Formula 1 title race | CC BY 4.0 |
+| Wikipedia tables | Tennis rankings and prize money, Champions League scorers, Spotify, Instagram, YouTube, the most valuable companies | CC BY-SA 4.0, with credit. A table that is out of order or out of date is refused |
+| [Wikimedia page views](https://doc.wikimedia.org/generated-data-platform/aqs/analytics-api/documentation/access-policy.html) | What the world suddenly reads about | Public domain (CC0) |
+| Frankfurter | Which currencies moved most in a month | Blended rates may be used commercially |
+| PieBook's own count | Which countries are in the headlines | Ours |
+
+- **SportsDataverse and nflverse collect from the leagues' own sites.** They label the files CC BY 4.0, but read the leagues' terms before PieBook earns money.
+- **Files on GitHub** are read through its interface for programs, because its `robots.txt` keeps programs away from the download links. The daily run uses its own `GITHUB_TOKEN`. Without one, GitHub allows 60 questions an hour.
+- **Wikipedia's most-read list** includes pornographic titles and robots' clicks. Only subjects that two or more outlets have in a headline are used, and only readers' own visits are counted.
 
 The worker protects against three problems by itself:
 
@@ -73,11 +91,12 @@ Used only once an AI model is set up. PieBook makes its own figure and summary a
 | UN News, Channel NewsAsia, US EIA news | `robots.txt` keeps programs away from their feeds |
 | SciDev.Net, UNHCR news | Refused the request |
 | Voice of America | Only short blurbs without numbers |
-| GDELT | Free and open, but gives links rather than article text, and allows one request every 5 seconds |
+| GDELT | Free and open, but turns programs away after a few questions, and gives links rather than article text |
 | NOAA's CO₂ file and NASA's temperature table | `robots.txt` keeps programs out of those folders. Our World in Data already covers both |
 | US Bureau of Labor Statistics | Public domain, but `robots.txt` on its API address blocks all programs |
 | FAO food price index | The terms say CC BY 4.0, but also bar promoting a business. Ask FAO first |
-| Wikipedia's most-viewed pages | Free (CC0), but the lists include pornographic titles and likely fake traffic |
+| Jeff Sackmann's tennis files, TennisDB | Non-commercial use only |
+| TML-Database (tennis), ESPN's and the NBA's own addresses | No terms that allow it |
 | Bangladesh Bank, BBS, DGHS dengue figures, flood centre | No reuse licence found. Ask for written permission first |
 | Ember, OpenAlex, US EIA, OpenAQ | Need a free key. Possible later |
 | IOM Missing Migrants | Refused the request |

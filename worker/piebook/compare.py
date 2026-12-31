@@ -426,7 +426,7 @@ def place_names(spots: list[tuple[str, float, float]], always: set[str]) -> dict
     return out
 
 
-def draw_dots(rows: list[dict], x_title: str, y_title: str, groups: list[str], always: list[str]) -> dict:
+def draw_dots(rows: list[dict], x_title: str, y_title: str, groups: list[str], always: list[str], what="Country") -> dict:
     """rows: the most important first. They are drawn last, so nothing covers them."""
     figure = build_figure("scatter", rows, x_title, y_title)
     spec, spots = figure["chart_spec"], {}
@@ -441,7 +441,7 @@ def draw_dots(rows: list[dict], x_title: str, y_title: str, groups: list[str], a
         spots[axis] = [(v - low) / wide for v in values]
     dots = spec["layer"][0]
     dots["mark"]["tooltip"] = True
-    dots.setdefault("encoding", {})["tooltip"] = [{"field": "label", "type": "nominal", "title": "Country"}, *({"field": a, "type": "quantitative", "title": t} for a, t in (("x", x_title), ("y", y_title)))]
+    dots.setdefault("encoding", {})["tooltip"] = [{"field": "label", "type": "nominal", "title": what}, *({"field": a, "type": "quantitative", "title": t} for a, t in (("x", x_title), ("y", y_title)))]
     if groups:
         # The countries in question stand out. The rest are the background they are seen against. Best and worst are blue and orange, which colour-blind readers can tell apart.
         dots["encoding"]["color"]["scale"] = {"domain": [*groups, OTHERS], "range": [*(["#1d6fd0", "#c2410c"] if len(groups) == 2 else ["#c2410c"]), "#a9b8c9"]}

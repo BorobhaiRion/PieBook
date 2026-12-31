@@ -61,6 +61,13 @@ test("labels step aside, squares add up to 100 and map colours have round limits
   assert.deepEqual(limits(Array.from({ length: 100 }, (_, i) => i + 0.123)), [20, 40, 60, 80]);
 });
 
+test("weeks are written as days, not as numbers", async () => {
+  const rows = ["A", "B", "C"].flatMap((series, i) => ["2026-11-03", "2026-11-10", "2026-11-17"].map((x, j) => ({ x, y: i * j + i + 1, series })));
+  const spec = JSON.stringify(withLook({}, { ...buildFigure("rank", rows, "Week to", "Won (%)") }, { width: 360, height: 200 }));
+  assert.match(spec, /"text":"3 Nov"/);
+  assert.doesNotMatch(spec, /"text":"2026-11/);
+});
+
 test("countries are found by the names our sources use", () => {
   const names = new Set(world.flatMap((l) => l.names.map((n) => n.toLowerCase())));
   for (const n of ["Bangladesh", "United States", "DR Congo", "Democratic Republic of Congo", "South Korea", "Korea, Rep.", "Vietnam", "Türkiye", "Turkey", "Cote d'Ivoire", "Singapore", "Hong Kong"]) assert.ok(names.has(n.toLowerCase()), n);

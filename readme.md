@@ -25,7 +25,8 @@
 - **Headlines from the data:** a story about Bangladesh leads with what its own numbers show, such as a record or a neighbour it passed. Monthly numbers go first, and at most one official story a day may end before last year.
 - **A mix of figures:** at least two official stories a day use one of the livelier kinds, and at most three news figures show only two or three numbers, for subjects that several outlets cover.
 - **New numbers against their history:** this November beside every November since 1940, or this year's months beside the last three years.
-- **Fresh sport from open data:** cricket matches over by over, football's top scorers and title races in five leagues, Bangladesh's own football year, and league leaders compared with every season since 2015–16. Cricket and football go first on alternate days.
+- **Three sport stories a day, from this week's numbers:** always football, then basketball or tennis, then cricket, Formula 1, ice hockey or American football. Last night's best NBA scorers, who improved most on last season, title races week by week, tennis rankings and prize money, the Champions League, every club in Europe's five big leagues, cricket over by over, and Bangladesh's own football year.
+- **Two hot statistics a day:** what the world suddenly reads about, which countries are in the headlines (on a map), currencies, Spotify and YouTube, Instagram and the most valuable companies.
 - **Every section gets its turn:** the emptiest ones go first each day.
 - **Official numbers** from Eurostat, the European Central Bank, the US Geological Survey, Our World in Data, the World Bank, UNHCR, the US Treasury and others ([full list](docs/sources.md)). They need no key and no AI.
 - **Fresh by design:** a story stays in the news for a week after approval. The three most upvoted can stay for up to 9 days.
@@ -84,7 +85,7 @@ cd worker
 python -m piebook --force
 ```
 
-Each run sends up to five official figures to **Moderate**, where you approve them. It takes about a minute. `--dry-run` prints what it would find without saving.
+Each run sends up to eight official figures to **Moderate**, where you approve them. It takes about a minute. `--dry-run` prints what it would find without saving.
 
 **Mobile app:** in `mobile`, copy `.env.example` to `.env.local`, run `npm install`, then `npx expo start`. A real phone can't reach `localhost`, so point it at the deployed site.
 
@@ -174,6 +175,7 @@ GitHub Actions runs all of these, plus the mobile type check, on every push to `
 - [x] **M28** Moderators' questions stay inside the free AI allowance; anything over it waits for an admin's permission
 - [x] **M29** Columns in plain text, an AI check on every reporter's figure, and an invitation to write
 - [x] **M30** Livelier daily stories: creative first, trending subjects, past-year comparisons, 31 more news feeds, new data sources and eight new kinds of figure
+- [x] **M31** Fresh sport and hot statistics every day: NBA, NHL, NFL, Formula 1, tennis, Champions League, news map, readers, music, followers, companies and currencies
 - [ ] Next: weekly email (needs a domain), columns in the app
 - [ ] Before earning money: Vercel Pro, and new terms for the Guardian and the news feeds
 - [ ] Ideas: several AI reporters, comments, dark mode, more languages

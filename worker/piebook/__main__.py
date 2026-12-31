@@ -20,7 +20,7 @@ if args.dry_run:
     print(*errors, sep="\n")
     for item in feeds.fetch_global_voices()[:3]:
         print(f"{'Global Voices':<20} {len(item['text']):>6} characters   {item['title']}")
-    for source in official.STORIES:
+    for source in official.every_story():
         try:
             print(f"{source.topic:<20} {source.provider:<24} {source.make()['title']}")
         except Exception as e:
