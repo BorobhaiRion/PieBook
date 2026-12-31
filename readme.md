@@ -178,6 +178,7 @@ GitHub Actions runs all of these, plus the mobile type check, on every push to `
 - [x] **M30** Livelier daily stories: creative first, trending subjects, past-year comparisons, 31 more news feeds, new data sources and eight new kinds of figure
 - [x] **M31** Fresh sport and hot statistics every day: NBA, NHL, NFL, Formula 1, tennis, Champions League, news map, readers, music, followers, companies and currencies
 - [x] **M32** The whole world: ten more kinds of figure, 34 more news feeds from Asia, Africa, Latin America and on software, nature and rights, and daily stories on refugees, aid, jobs, prices, food, ages, warming, software and space
+- [x] **M33** Upkeep: charts split into parts can no longer pass for a total, last year's numbers come first, a private weekly backup (`python tools/backup.py`), a stricter browser policy, and a shorter front page on phones that shows its figure at once
 - [ ] Next: weekly email (needs a domain), columns in the app
 - [ ] Before earning money: Vercel Pro, and new terms for the Guardian and the news feeds
 - [ ] Ideas: several AI reporters, comments, dark mode, more languages

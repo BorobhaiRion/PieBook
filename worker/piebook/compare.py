@@ -14,7 +14,7 @@ from datetime import date
 from functools import lru_cache
 from urllib.parse import urlencode
 
-from . import official
+from . import newest as newest_data, official
 from .figure import MAX_ROWS, build_figure, unsupported_claims
 from .http import HttpError, request, request_json
 from .stats import check_plausible
@@ -31,7 +31,7 @@ SORT = """You sort questions for a news site that answers them with figures. Say
 Reply with only a JSON object: {"kind": "against", "measures": ["air pollution PM2.5", "life expectancy"], "places": [], "top": {"by": 2, "order": "highest", "count": 3}, "since": null}"""
 
 CHOOSE = """You choose datasets for a news figure that compares countries. For each measure in the question you get a numbered list of open datasets.
-Pick the one that measures what is asked, for whole countries and everybody in them, not only one sex, age group or industry. Prefer newer years and more countries. Prefer a share or an amount per person over a total, because large countries lead every total, unless the question asks for totals. Production is not consumption, and a number of deaths is not a level of pollution.
+Pick the one that measures what is asked, for whole countries and everybody in them, not only one sex, age group or industry. Last year's numbers beat older ones: when two datasets measure the same thing, take the one that reaches furthest, then the one with more countries. Prefer a share or an amount per person over a total, because large countries lead every total, unless the question asks for totals. Production is not consumption, and a number of deaths is not a level of pollution.
 If the exact measure is not there but a good stand-in is, use it and say so in "note" in one short sentence without numbers. Yearly PM2.5 air pollution is a good stand-in for an air quality index. If nothing fits a measure, use 0.
 "names" are what readers will see on the figure: 1 to 4 plain words for each measure, such as "Life expectancy" or "Air pollution (PM2.5)". Leave the unit out: "Doctors", not "Doctors per 1,000".
 Reply with only a JSON object, with one entry per measure in the same order: {"picks": [2, 1], "names": ["...", "..."], "note": ""}"""
@@ -60,9 +60,9 @@ ALIASES = {"usa": "united states", "us": "united states", "united states of amer
 
 class Table:
     """One measure: every country's numbers by year."""
-    def __init__(self, slug: str, title: str, unit: str, credit: str, rows: list[tuple[str, str, int, float]], url: str = ""):
+    def __init__(self, slug: str, title: str, unit: str, credit: str, rows: list[tuple[str, str, int, float]], url: str = "", note: str = ""):
         self.slug, self.title, self.unit, self.credit, self.url = slug, title, unit, credit, url or f"{official.OWID}/{slug}"
-        self.name = title
+        self.name, self.note = title, note
         self.places = {code: place for place, code, _, _ in rows}
         self.values: dict[str, dict[int, float]] = {}
         for _, code, year, value in rows:
@@ -113,7 +113,8 @@ def _charts(topic: str) -> list[dict]:
 
     def look(slug: str) -> dict | None:
         try:
-            column = next(iter(request_json(f"{official.OWID}/{slug}.metadata.json")["columns"].values()))
+            columns = request_json(f"{official.OWID}/{slug}.metadata.json")["columns"]
+            column = list(columns.values())[official.main_column(list(columns))]
             newest = int(str(column["timespan"]).rsplit("-", 1)[-1])
             if not _open(column):
                 return None
@@ -152,12 +153,12 @@ def _bank(topic: str) -> list[dict]:
         shared = sum(w in name for w in words)
         if words and shared >= max(1, len(words) / 2):
             out.append((-shared, bool(re.search(r"\b(fe)?male\b|\bages?\b|national estimate|lcu|quintile", name)), len(name), i))
-    return [{"slug": f"wb:{i['id']}", "title": i["name"], "about": "World Bank.", "unit": "", "newest": "a recent year", "places": 200} for *_, i in sorted(out, key=lambda o: o[:3])[:LOOK_AT]]
+    return [{"slug": f"wb:{i['id']}", "title": i["name"], "about": "World Bank.", "unit": "", "newest": "a year or two ago", "places": 200} for *_, i in sorted(out, key=lambda o: o[:3])[:LOOK_AT]]
 
 
 def offers(topic: str) -> list[dict]:
-    """Open datasets about something, from both places. One of them may be out of order."""
-    out = []
+    """Open datasets about something, those with last year's numbers first. One of the places may be out of order."""
+    out = newest_data.offers(topic)
     for source in (_charts, _bank):
         try:
             out += source(topic)
@@ -190,18 +191,22 @@ def _load_bank(code: str) -> Table:
 
 @lru_cache(maxsize=16)
 def load(slug: str) -> Table:
-    """A dataset's first column. Refused when whoever made it doesn't allow reuse."""
+    """A dataset's total. Refused when it only has parts, or when whoever made it doesn't allow reuse."""
+    if slug.startswith("now:"):
+        return Table(slug, **newest_data.load(slug, _countries()))
     if slug.startswith("wb:"):
         return _load_bank(slug[3:])
-    column = next(iter(request_json(f"{official.OWID}/{slug}.metadata.json")["columns"].values()))
+    columns = request_json(f"{official.OWID}/{slug}.metadata.json")["columns"]
+    column = list(columns.values())[official.main_column(list(columns))]
     if not _open(column):
         raise ValueError("its licence is not open")
     header, *rows = csv.reader(io.StringIO(request(f"{official.OWID}/{slug}.csv?csvType=full", max_bytes=20_000_000, timeout=40).decode("utf-8")))
+    at = 3 + official.main_column(header[3:])
     # Real countries have three-letter codes. Of the totals, only the world is kept. An unfinished year isn't comparable.
-    clean = [(r[0], r[1], int(r[2]), float(r[3])) for r in rows if len(r) > 3 and r[3] and (len(r[1]) == 3 or r[1] == "OWID_WRL") and r[2].isdigit() and int(r[2]) < date.today().year]
+    clean = [(r[0], r[1], int(r[2]), float(r[at])) for r in rows if len(r) > at and r[at] and (len(r[1]) == 3 or r[1] == "OWID_WRL") and r[2].isdigit() and int(r[2]) < date.today().year]
     if not clean:
         raise ValueError("it has no numbers for countries")
-    return Table(slug, str(column.get("titleShort") or header[3]), str(column.get("unit") or ""), str(column["citationShort"]).split(" – ")[0] + ", processed by Our World in Data", clean)
+    return Table(slug, str(column.get("titleShort") or header[at]), str(column.get("unit") or ""), str(column["citationShort"]).split(" – ")[0] + ", processed by Our World in Data", clean)
 
 
 def small_countries() -> set[str]:
@@ -222,7 +227,7 @@ def tables_for(ai, prompt: str, measures: list[str], spare=False) -> tuple[list[
     for _ in range(3):  # what is wrong with a dataset only shows once it is opened
         lists = [[o for o in found if o["slug"] not in refused] for found in lists]
         shown = [{"measure": m, "datasets": [f"{i}. {o['title']}{f' ({o['unit']})' if o['unit'] else ''}, up to {o['newest']}, {o['places']} places. {o['about']}" for i, o in enumerate(found, 1)]} for m, found in zip(measures, lists)]
-        answer = ai.ask_json("creative-choose", CHOOSE, json.dumps({"question": prompt, "measures": shown}, ensure_ascii=False), max_tokens=1500, effort="low")
+        answer = ai.ask_json("creative-choose", CHOOSE, json.dumps({"question": prompt, "last_year": date.today().year - 1, "measures": shown}, ensure_ascii=False), max_tokens=1500, effort="low")
         picks, names = answer.get("picks") or [], answer.get("names") or []
         # A question about three things can still be answered with two of them.
         fits = [i for i, found in enumerate(lists) if i < len(picks) and isinstance(picks[i], int) and 1 <= picks[i] <= len(found)]
@@ -250,7 +255,7 @@ def tables_for(ai, prompt: str, measures: list[str], spare=False) -> tuple[list[
         if len(tables) == len(measures):
             if len({t.slug for t in tables}) < len(tables):
                 raise ValueError("The question compares a measure with itself. Name two different ones.")
-            return tables, str(answer.get("note") or "").strip()[:240]
+            return tables, " ".join(filter(None, [str(answer.get("note") or "").strip()[:240], *(t.note for t in tables)]))
     raise ValueError("The data for this question isn't free to use. Try another measure.")
 
 

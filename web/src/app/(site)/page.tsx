@@ -115,12 +115,12 @@ async function Front() {
       {sections.length > 0 && (
         <section aria-labelledby="by-section">
           <h2 id="by-section" className="sr-only">This week by section</h2>
-          <div className="grid gap-x-8 gap-y-12 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-x-8 gap-y-12 max-sm:[&>div:nth-child(n+6)]:hidden md:grid-cols-2 lg:grid-cols-3">
             {sections.map(({ topic, items: [first, ...others] }) => (
               <div key={topic} className="flex min-w-0 flex-col">
                 <SectionHeading title={topic} href={`/topic/${topicByName(topic).slug}`} small />
                 <div className="grid"><StoryCard story={first} votes={votes} plain /></div>
-                {others.length > 0 && <div className="mt-3 [&>article:first-child]:border-t-0">{others.map((s) => <StoryLine key={s.id} story={s} />)}</div>}
+                {others.length > 0 && <div className="mt-3 [&>article:first-child]:border-t-0 max-sm:[&>article:nth-child(n+2)]:hidden">{others.map((s) => <StoryLine key={s.id} story={s} />)}</div>}
               </div>
             ))}
           </div>
@@ -130,7 +130,7 @@ async function Front() {
       {live.length > 0 && earlier.length > 0 && (
         <section>
           <SectionHeading title="Earlier figures" href="/archive" />
-          <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-8 max-sm:[&>article:nth-child(n+3)]:hidden md:grid-cols-2 lg:grid-cols-3">
             {earlier.map((s) => <StoryCard key={s.id} story={s} votes={votes} />)}
           </div>
         </section>

@@ -202,6 +202,8 @@ Words must agree with numbers too. `wrong_way()` in `analyze.py` refuses "fell t
 - **Latest:** the next three. **Most upvoted this week:** up to five, chosen before the cards and shown when there are three. The lead is left out but keeps its place in the ranking. **More news:** the next five.
 - **By section:** every topic with a story left shows its newest figure and up to three headlines, in the menu's order. One figure each keeps the page light.
 
+On phones the lead's figure comes before its words, and only the first five sections show, with one headline each. The menu leads to the rest. The credit at the end of a summary ("Data: …") is shown apart, on the story's own page (`summary.ts`).
+
 No story repeats in these lists. The number strip above them (`NumberStrip.tsx`) points to stories further down. The game (`quiz.ts`) is built on the server from live and recently ended figures, the same for everyone on a day (UTC). A reader's score and streak stay in their own browser.
 
 ## Forecasts
@@ -248,6 +250,7 @@ Topics are listed in three places that must match: `0004_news_site.sql` (which e
 - **Figures** can't load outside data, run expressions or add links.
 - **AI prompts** treat articles as untrusted text, and the number check does not depend on the AI.
 - **Costs:** a monthly AI token cap, and 30 submissions a day per reporter.
+- **Browser policy** (`next.config.ts`): pages load scripts, styles and pictures only from PieBook, and talk only to PieBook and its database. The chart library runs without `eval`.
 - **Framing:** other sites can show `/embed` figures but no other page.
 
 ## Speed

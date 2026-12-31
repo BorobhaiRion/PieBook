@@ -16,6 +16,7 @@ import { SITE_URL } from "@/lib/site";
 import { INSTAGRAM_URL } from "@/lib/social";
 import { getStory, listStories, recentArchive } from "@/lib/stories";
 import { topicByName } from "@/lib/topics";
+import { partsOf, shortly } from "@/lib/summary";
 import type { Story } from "@/lib/types";
 import { loadVotes } from "@/lib/votes";
 import ReviewForm from "../../(desk)/moderate/ReviewForm";
@@ -33,9 +34,9 @@ export async function generateMetadata({ params }: PageProps<"/story/[id]">): Pr
   const card = story.figure ? [{ url: `/card/${story.id}/wide.png?v=${pictureVersion(story)}`, width: 1200, height: 630, alt: `Figure: ${story.title}` }] : undefined;
   return {
     title: story.title,
-    description: story.summary,
+    description: shortly(story.summary),
     alternates: { canonical: `/story/${story.id}` },
-    openGraph: { type: "article", title: story.title, description: story.summary, publishedTime: story.published_at, section: story.topic, images: card },
+    openGraph: { type: "article", title: story.title, description: shortly(story.summary), publishedTime: story.published_at, section: story.topic, images: card },
     twitter: { card: "summary_large_image", images: card },
     robots: story.is_sample ? { index: false } : undefined,
   };
@@ -70,6 +71,7 @@ async function StoryBody({ params }: { params: Promise<{ id: string }> }) {
   const [next, ...related] = [...others.filter((s) => s.topic === story.topic), ...others.filter((s) => s.topic !== story.topic).sort((a, b) => richness(b) - richness(a))].slice(0, 4);
   const number = keyNumber(story), context = numberContext(story);
   const sameTopic = related.every((s) => s.topic === story.topic);
+  const { text, credit } = partsOf(story.summary);
   const votes = await loadVotes([story, next ?? null, ...related]);
 
   return (
@@ -109,7 +111,8 @@ async function StoryBody({ params }: { params: Promise<{ id: string }> }) {
           </p>
         )}
         <div className="mt-7"><FigureBlock story={story} frame="full" /></div>
-        <p className="prose-news mt-8 max-w-[65ch]">{story.summary}</p>
+        <p className="prose-news mt-8 max-w-[65ch]">{text}</p>
+        {credit && <p className="mt-4 max-w-[75ch] text-sm leading-relaxed text-muted">{credit}</p>}
         {story.prompt && (
           <p className="mt-6 max-w-[65ch] border-l-4 border-brand bg-wash px-4 py-3">
             <span className="block text-sm font-semibold">Our newsroom asked</span>

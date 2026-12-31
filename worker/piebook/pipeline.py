@@ -22,7 +22,7 @@ SLACK = timedelta(minutes=30)
 OFFICIAL_PER_RUN = 2
 VARIED_PER_RUN = 1  # of the official ones, at least this many go beyond bars and lines
 SAME_LOOK = 2  # official figures of one kind
-OLD_PER_RUN = 1  # official figures that end before last year
+OLD_PER_RUN = 1  # stories whose numbers end before last year, and only where nothing newer was found
 THIN_PER_RUN = 3  # news figures with only two or three numbers, and only when several outlets cover the subject
 PAST_PER_RUN = 2  # trending news beside its own past years
 # When the AI service is down, a creative prompt keeps its two tries. Research uses many tokens, so it is not
@@ -204,7 +204,7 @@ def by_need(items: list, topic_of, have: Counter) -> list:
 def run_stories(db, ai) -> dict:
     def work(stats):
         have = recent_topics(db)
-        stats.update(submitted=0, duplicates=0, not_figurable=0, past=0, analyzed=0, thin=0, sport=0, hot=0, world=0, tried=0)
+        stats.update(submitted=0, duplicates=0, not_figurable=0, past=0, analyzed=0, thin=0, sport=0, hot=0, world=0, old=0, tried=0)
 
         def file(story, verifier, passed, reasons):
             story_id = _submit(db, story)
@@ -231,21 +231,28 @@ def run_stories(db, ai) -> dict:
                 stats["errors"].append(f"{source.provider}: {e}")
                 return False
 
+        spare = []  # stories with older numbers
         # One story from each of today's lists: three from sport, two about what people talk about, three from around the world.
         for kind, lists in (("sport", official.sport_today(date.today())), ("hot", official.hot_today(date.today())), ("world", official.world_today(date.today()))):
             asked = set()
             for sources in lists:
+                late = None
                 for source in sources:
                     if source.make in asked:
                         continue  # filed already, or not readable a moment ago
                     asked.add(source.make)
                     story = make(source)
-                    if story and file_official(source, story):
+                    if story and newest_year(story) < date.today().year - 1:
+                        late = late or (source, story)  # something newer, please
+                    elif story and file_official(source, story):
                         stats[kind] += 1
                         have[source.topic] += 1
                         break
+                else:
+                    if late:
+                        spare.append(late)
 
-        filed = varied = old = 0
+        filed = varied = 0
         done, looks = Counter(), Counter()
         for source in by_need(official.STORIES, lambda s: s.topic, have):
             if filed == OFFICIAL_PER_RUN:
@@ -256,16 +263,22 @@ def run_stories(db, ai) -> dict:
             if not story:
                 continue
             rich, look = is_varied(story["figure"]), chart_of(story["figure"]["kind"], story["figure"]["chart_spec"])
-            late = newest_year(story) < date.today().year - 1
-            if late and old == OLD_PER_RUN or looks[look] == SAME_LOOK or not rich and OFFICIAL_PER_RUN - filed <= VARIED_PER_RUN - varied:
+            if newest_year(story) < date.today().year - 1:
+                spare.append((source, story))
+                continue
+            if looks[look] == SAME_LOOK or not rich and OFFICIAL_PER_RUN - filed <= VARIED_PER_RUN - varied:
                 continue  # another look, please, and the last places are kept for livelier ones
             if file_official(source, story):
                 filed += 1
                 varied += rich
-                old += late
                 looks[look] += 1
                 done[source.topic] += 1
         have += done
+        if filed < OFFICIAL_PER_RUN:
+            for source, story in spare:
+                if stats["old"] == OLD_PER_RUN:
+                    break
+                stats["old"] += file_official(source, story)
 
         # Nothing worked: fail the run, so the next one tries again instead of waiting a day.
         if len(stats["errors"]) == stats["tried"]:
@@ -290,7 +303,7 @@ def run_stories(db, ai) -> dict:
         # First, because these are about what everybody is talking about.
         named = lambda i: topic(i) if topic(i) in analyze.TOPICS else "World"
         try:
-            history.write_some(ai, fresh, named, lambda story, passed, reasons: file(story, ai.model, passed, reasons), stats, PAST_PER_RUN)
+            history.write_some(ai, fresh, named, lambda story, passed, reasons: file(story, ai.model, passed, reasons), stats, PAST_PER_RUN, OLD_PER_RUN)
         except AiUnavailable as e:
             stats["errors"].append(str(e))
             return

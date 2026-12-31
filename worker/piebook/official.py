@@ -5,6 +5,7 @@ Checked in December 2026 and left out: WHO (no commercial use, no changes) and t
 """
 import csv
 import io
+import re
 from collections import Counter
 from datetime import date, timedelta
 from typing import Callable, NamedTuple
@@ -222,10 +223,25 @@ def _owid_table(chart: str) -> tuple[list[str], list[list[str]], str]:
     return header, rows, f"Data: {credits[0]}, processed by Our World in Data."
 
 
+def main_column(names: list[str]) -> int:
+    """Which of a chart's columns holds the whole number.
+
+    A chart can split its measure into parts: deaths by kind of conflict, or people by age. The first part once passed for
+    the total, and a death rate of 258 was published as 1.54. So without one clear total, the chart is refused."""
+    if len(names) == 1:
+        return 0
+    whole = [i for i, n in enumerate(names) if not re.search(r"\b(lower|upper)\b|\b(low|high|minimum|maximum) estimate", n, re.I)]
+    if len(whole) > 1:
+        whole = [i for i in whole if re.fullmatch(r"\W*(total|all( ages| causes| types)?|both sexes|(best|central) estimate)\W*", re.split(r": | - ", names[i])[-1], re.I)]
+    if len(whole) != 1:
+        raise ValueError(f"it splits its measure into parts: {', '.join(names)[:120]}")
+    return whole[0]
+
+
 def _owid(chart: str, column="") -> tuple[list[dict], str]:
-    """One column of a chart: the one named, or the first."""
+    """One column of a chart: the one named, or the one with the total."""
     header, rows, credit = _owid_table(chart)
-    at = header.index(column) if column else 3
+    at = header.index(column) if column else 3 + main_column(header[3:])
     # An unfinished year is not comparable with whole ones.
     data = [{"place": r[0], "code": r[1], "year": r[2], "value": float(r[at])} for r in rows
             if r[at] and r[2].isdigit() and int(r[2]) < date.today().year]

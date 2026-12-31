@@ -15,7 +15,7 @@ from datetime import date, datetime, timedelta, timezone
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "worker"))
 
-from piebook import analyze, compare, creative, feeds, games, globe, history, notify, official, opendata, pipeline, popular, sport, stats, web, worldbank  # noqa: E402
+from piebook import analyze, compare, creative, feeds, games, globe, history, newest, notify, official, opendata, pipeline, popular, sport, stats, web, worldbank  # noqa: E402
 from piebook import ai as ai_module  # noqa: E402
 from piebook.http import request  # noqa: E402
 from piebook.ai import Ai, AiUnavailable, _limit  # noqa: E402
@@ -571,6 +571,14 @@ class DailyMix(unittest.TestCase):
         filed, _ = self.run_day(["plain", "rich", "rich"], 0, excerpt="Data for 2019.")
         self.assertEqual(len(filed), 1)
 
+    def test_older_numbers_only_when_nothing_newer_is_there(self):
+        last = date.today().year - 1
+        figure = build_figure("slope", [{"x": c, "y": i, "series": s} for i, c in enumerate("ABC") for s in ("Before", "After")], "Name", "People")
+        story = lambda title, year: {"topic": "World", "url": "https://a.org", "title": title, "summary": "s", "excerpt": f"Data for {year}.", "figure": figure}
+        old, new = official.Official("X", "World", lambda: story("old", last - 1)), official.Official("X", "World", lambda: story("new", last))
+        filed, stats = self.run_day(["rich", "rich"], 0, sport=[[old, new]])
+        self.assertEqual((filed[0], "old" in filed, stats["old"]), ("new", False, 0))
+
     def test_small_figures_are_limited(self):
         with mock.patch.object(feeds, "mark_trending", lambda items: [{**i, "heat": 1 + 4 * (n > 0)} for n, i in enumerate(items)]):
             filed, stats = self.run_day(["rich"], 7)
@@ -619,15 +627,22 @@ class Past(unittest.TestCase):
         chosen = [{"item": i, "measure": f"m{n}", "second": f"s{n}", "place": "Peru", "others": [], "view": "years"} for n, i in enumerate(items)]
         asked, filed = [], []
 
-        def make(ai, pick, taken):
+        def make(ai, pick, taken, old_ok):
             asked.append(pick["measure"])
             if pick["measure"] == "m0":
                 raise ValueError("not known for Peru")
-            return {"title": pick["measure"], "checked": (True, "fine")}
-        stats = {"past": 0, "errors": []}
+            return {"title": pick["measure"], "checked": (True, "fine"), "old": pick["measure"] == "s0"}
+        stats = {"past": 0, "old": 0, "errors": []}
         with mock.patch.object(history, "picks", return_value=chosen), mock.patch.object(history, "make", make):
             history.write_some(None, items, lambda i: "World", lambda story, passed, reasons: filed.append(story["title"]) or True, stats, 2)
         self.assertEqual((asked, filed, stats["past"], len(stats["errors"])), (["m0", "s0", "m1"], ["s0", "m1"], 2, 1))
+        self.assertEqual(stats["old"], 1)
+
+    def test_last_year_is_wanted_once_an_older_story_is_up(self):
+        with mock.patch.object(compare, "small_countries", return_value=set()):
+            history.past(self.table(), self.pick("years"), date(2027, 1, 2))
+            with self.assertRaisesRegex(ValueError, "ends in 2025"):
+                history.past(self.table(), self.pick("years"), date(2027, 1, 2), old_ok=False)
 
     def test_a_story_names_its_news_and_its_dataset(self):
         item = {"outlet": "NPR", "title": "Avaland votes on wages", "url": "https://npr.org/a", "published_at": "2026-12-28T00:00:00Z"}
@@ -1033,6 +1048,23 @@ class Compare(unittest.TestCase):
             analyze.revise(ai, old)
 
 
+class Newest(unittest.TestCase):
+    """Datasets by country that already have last year's numbers."""
+    def test_offered_first_and_only_for_the_same_thing(self):
+        self.assertEqual([o["slug"] for o in newest.offers("inflation rate")], ["now:inflation"])
+        self.assertEqual([o["slug"] for o in newest.offers("refugees by origin")], ["now:refugees-from", "now:refugees-in"])
+        self.assertEqual(newest.offers("youth unemployment") + newest.offers("food inflation") + newest.offers("life expectancy"), [])
+
+    def test_a_year_of_inflation_needs_enough_months(self):
+        row = lambda month, value, code="BGD": {"classif1": "COI_COICOP_CP01T12", "ref_area": code, "time": month, "obs_value": value}
+        rows = [row(f"2026M{m:02d}", str(m)) for m in range(1, 11)] + [row("2025M01", "9"), row("2027M01", "5"), row("2026M01", "5", "X01")]
+        self.assertEqual(newest.inflation_rows(rows, {"BGD": "Bangladesh"}, date(2027, 1, 1)), [("Bangladesh", "BGD", 2026, 5.5)])
+
+    def test_refugees_without_a_count_are_left_out(self):
+        rows = [{"coo": "SYR", "year": 2026, "refugees": 5}, {"coo": "ABW", "year": 2026, "refugees": "0"}, {"coo": "SYR", "year": 2027, "refugees": 6}]
+        self.assertEqual(newest.refugee_rows(rows, "coo", {"SYR": "Syria", "ABW": "Aruba"}, date(2027, 1, 1)), [("Syria", "SYR", 2026, 5.0)])
+
+
 class Bangladesh(unittest.TestCase):
     def test_beside_its_neighbours(self):
         years = [str(y) for y in range(2015, 2025)]
@@ -1077,6 +1109,16 @@ class Official(unittest.TestCase):
             else:
                 with self.assertRaises(ValueError, msg=label):
                     stats.check_fresh(label, today)
+
+    def test_a_part_never_passes_for_the_whole(self):
+        kind = "Death rate in ongoing conflicts (best estimate) - Conflict type: "
+        for parts in (["One-sided violence", "Non-state", "Intrastate", "Interstate"], [kind + k for k in ("one-sided violence", "non-state conflict", "intrastate", "interstate")], ["Men", "Women"]):
+            with self.assertRaisesRegex(ValueError, "parts"):
+                official.main_column(parts)
+        self.assertEqual(official.main_column(["Anything"]), 0)
+        self.assertEqual(official.main_column(["High estimate", "Best estimate", "Low estimate"]), 1)
+        self.assertEqual(official.main_column(["Average", "Lower bound", "Upper bound"]), 0)
+        self.assertEqual(official.main_column(["Men", "Women", "Both sexes"]), 2)
 
     def test_only_open_licences(self):
         for name in ("CC BY 4.0", "CC BY 3.0 IGO", "Creative Commons BY 4.0", "Open Government License v3", "Open Government Licence v3.0", "Public domain"):

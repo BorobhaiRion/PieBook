@@ -72,10 +72,11 @@ Added on 1 January 2027, in `globe.py`. `world_today()` in `official.py` decides
 - **Files on GitHub** are read through its interface for programs, because its `robots.txt` keeps programs away from the download links. The daily run uses its own `GITHUB_TOKEN`. Without one, GitHub allows 60 questions an hour.
 - **Wikipedia's most-read list** includes pornographic titles and robots' clicks. Only subjects that two or more outlets have in a headline are used, and only readers' own visits are counted.
 
-The worker protects against three problems by itself:
+The worker protects against these problems by itself:
 
 - **Closed data:** Our World in Data lists the licence of every original provider. If any isn't clearly open, the story is refused.
 - **Retired data:** agencies stop updating datasets without removing them. Monthly numbers older than 4 months and yearly ones older than 3 years are refused.
+- **Parts that pass for a total:** a chart can split its measure, such as deaths by kind of conflict. Without one clear total the chart is refused (`official.main_column()`). In December 2026 a first column was read as the total, and a death rate of 258 was published as 1.54.
 - **Impossible numbers:** a value over 1,000 times the usual size stops the story. One World Bank series really does jump from 2% to 139,748,925%.
 - **Unfinished years:** the current year is left out of Our World in Data's yearly figures.
 
@@ -97,6 +98,8 @@ Used only once an AI model is set up. PieBook makes its own figure and summary a
 ### Trending news and its past
 
 `feeds.mark_trending()` counts how many outlets have a headline about the same thing. The most covered subjects go first. For two of them a day, `history.py` asks the AI which open dataset would put the news in perspective, and code draws the past years. All numbers in such a figure come from one dataset, never from the article, and the story names both.
+
+Datasets by country that already have last year's numbers are offered first (`newest.py`): inflation and unemployment from the International Labour Organization, and refugees by origin and by host country from UNHCR, all CC BY 4.0. Stories whose numbers end before last year share **one place a day**, and official ones get it only when nothing newer was found (`OLD_PER_RUN`).
 
 ## Considered and left out
 

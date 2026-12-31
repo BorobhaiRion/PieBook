@@ -17,7 +17,7 @@ Limits read on 22 December 2026.
 ### Weak spots of the free plan
 
 - **Data out.** The front page reads about 110 KB from the database per visit before compression, so 5 GB is roughly 45,000 front-page visits a month. Caching pages for a few minutes removes most of this.
-- **No backups.** Supabase includes them only from Pro. Make your own copy every week.
+- **No backups.** Supabase includes them only from Pro. Make your own copy every week with `python tools/backup.py` (see [Backups](#backups)).
 - **Pausing.** Free projects pause after a week without activity. The hourly worker keeps PieBook active, so keep it switched on.
 - **Emails.** Supabase's own sender allows 2 an hour, so connect Resend before inviting anyone.
 
@@ -81,6 +81,20 @@ Get-Content supabase/migrations/0019_text_columns.sql -Raw -Encoding UTF8 | Set-
 ```
 
 `0011` to `0019` can each be run before or after the push that brings them. Until one has run, its parts stay empty and everything else works. Run them in order.
+
+## Backups
+
+```powershell
+python tools/backup.py
+```
+
+It reads every table and saves one zip file in `PieBook backups` in your user folder, outside this public project, and keeps the newest twelve. It needs `web/.env.live`. The zip has people's email addresses in it, so don't share it. To run it by itself every Sunday at 20:00, from the project folder:
+
+```powershell
+schtasks /Create /TN "PieBook backup" /SC WEEKLY /D SUN /ST 20:00 /TR "pythonw \`"$PWD\tools\backup.py\`""
+```
+
+**Putting one back** into an empty project: run the migrations, add the accounts, then load each table's file with `jsonb_populate_recordset` while `session_replication_role` is `replica`, and set every `id` sequence past its highest number. Passwords are not in the backup, so people reset theirs. Tested on 1 January 2027 against the practice database.
 
 ## Finding readers
 

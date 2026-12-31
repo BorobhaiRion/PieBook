@@ -7,6 +7,7 @@ import VoteButtons from "./VoteButtons";
 import { newsTime } from "@/lib/dates";
 import { pictureVersion } from "@/lib/figure-image";
 import { topicByName } from "@/lib/topics";
+import { partsOf } from "@/lib/summary";
 import type { Story } from "@/lib/types";
 
 /** Whether this reader can vote, and how they already voted. */
@@ -59,15 +60,15 @@ const Byline = ({ story }: { story: Story }) => (
   </p>
 );
 
-/** The main story: headline and summary over a large figure. `later`: it stands further down, so its figure can wait. */
+/** The main story: headline and summary over a large figure. On a phone the figure comes first, and the words are kept short. `later`: it stands further down, so its figure can wait. */
 export function LeadStory({ story, votes, later }: { story: Story; votes: Votes; later?: boolean }) {
   return (
-    <article className="group relative">
+    <article className="group relative flex flex-col">
       <Kicker story={story} />
       <h2 className="mt-1.5 leading-[1.1]"><Headline whole story={story} className="text-3xl sm:text-4xl xl:text-[2.75rem] xl:leading-[1.08]" /></h2>
-      <p className="mt-3 max-w-[65ch] text-base leading-relaxed text-neutral-700 sm:text-lg">{story.summary}</p>
-      <div className="mt-6"><FigureBlock story={story} frame="lead" first={!later} /></div>
-      <div className="mt-4 flex items-center justify-between gap-4"><Byline story={story} /><Actions story={story} votes={votes} /></div>
+      <p className="order-1 mt-4 line-clamp-4 max-w-[65ch] text-base leading-relaxed text-neutral-700 sm:order-none sm:mt-3 sm:line-clamp-5 sm:text-lg">{partsOf(story.summary).text}</p>
+      <div className="mt-5 sm:mt-6"><FigureBlock story={story} frame="lead" first={!later} /></div>
+      <div className="order-2 mt-4 flex items-center justify-between gap-4 sm:order-none"><Byline story={story} /><Actions story={story} votes={votes} /></div>
     </article>
   );
 }
@@ -81,7 +82,8 @@ export function StoryCard({ story, votes, plain }: { story: Story; votes: Votes;
         <h3 className="mt-1 leading-snug"><Headline whole story={story} className="text-xl" /></h3>
       </div>
       <div className="min-w-0"><FigureBlock story={story} frame="card" /></div>
-      <p className="line-clamp-3 self-start text-sm leading-relaxed text-neutral-700">{story.summary}</p>
+      {/* Phones show fewer words in the sections, where the figure and headline already tell it. */}
+      <p className={`line-clamp-3 self-start text-sm ${plain ? "max-sm:hidden" : ""} leading-relaxed text-neutral-700`}>{partsOf(story.summary).text}</p>
       <div className="flex self-end items-center justify-between gap-4"><Byline story={story} /><Actions story={story} votes={votes} /></div>
     </article>
   );

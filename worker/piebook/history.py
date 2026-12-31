@@ -18,6 +18,7 @@ from .stats import check_plausible, spoken_date
 PICK = """You are an editor at a news site that explains the news with figures. You get today's most covered headlines, each with its number.
 Pick up to 5 where numbers by country and year would show readers something they don't expect: a record, a sharp turn, a rival overtaken, a place far from all others. An open dataset from the World Bank or Our World in Data must be likely to have the numbers.
 Good: a strike on Cuba -> "Cuba's income per person beside its neighbours" or "Cubans who left the country". A vote about prices in Japan -> "inflation in Japan". A mine accident in Bolivia -> "Bolivia's income from minerals". A bill on AI chips -> "high-technology exports".
+Last year's numbers are already out for "inflation", "unemployment rate", "refugees by origin" and "refugees by host country". Most other statistics are older, so prefer these four whenever one of them fits the news.
 The link to the news must be plain to any reader. Leave out headlines about one person's private life, single crimes, celebrities, sports results and weather forecasts. Never pick two headlines about the same event, and prefer different subjects.
 "measure" is 2 to 5 search words, the way official statistics call it: "inflation", "military spending", "refugees by origin", "death rate from air pollution". Prefer shares and amounts per person. Use a different measure for every pick.
 "second" is another measure for the same headline, in case the first has no numbers for that place. Statistics about closed or poor countries are thin, so choose a common one, such as "life expectancy" or "population".
@@ -33,7 +34,7 @@ Reply with only a JSON object: {"picks": [{"headline": 3, "measure": "...", "sec
 VIEWS = ("years", "change", "race", "world")
 OFFERED = 16  # headlines
 TRIES = 5  # datasets a day. A finished story costs about 4,000 tokens, one without numbers about 1,000.
-NEWEST = 4  # years a dataset may lie behind
+NEWEST = 2  # years a dataset may lie behind. Those that miss last year share one place a day (pipeline.OLD_PER_RUN).
 SPAN = 25  # years a comparison looks back
 FEWEST_YEARS = 10
 
@@ -94,14 +95,14 @@ def _records(years: dict[int, float], last: int) -> list[str]:
     return out
 
 
-def past(table, pick: dict, today: date) -> dict:
+def past(table, pick: dict, today: date, old_ok=True) -> dict:
     """The figure and its findings. Falls back to another view when the data doesn't allow the one asked for."""
     code = table.find(pick["place"])
     if not code or code not in table.values:
         raise ValueError(f"“{table.name}” is not known for {pick['place']}")
     mine, say = table.values[code], table.say
     last = max(mine)
-    if last < today.year - NEWEST:
+    if last < today.year - (NEWEST if old_ok else 1):
         raise ValueError(f"“{table.name}” ends in {last} for {pick['place']}")
     name = lambda c: table.places[c]
     # A year long ago, but not older than what most of the figure covers.
@@ -166,13 +167,16 @@ def past(table, pick: dict, today: date) -> dict:
 
     ways = {"years": years_of, "change": change, "race": race, "world": world}
     for view in dict.fromkeys([pick["view"], "years", "change", "world"]):
-        result = ways[view]()
+        try:
+            result = ways[view]()
+        except ValueError:
+            continue  # such as one country far beyond all others
         if result:
             return result
     raise ValueError(f"“{table.name}” has too few numbers for {pick['place']}")
 
 
-def make(ai, pick: dict, today: date | None = None, taken: set | None = None) -> dict:
+def make(ai, pick: dict, today: date | None = None, taken: set | None = None, old_ok=True) -> dict:
     """One finished story, with the AI's second look in "checked". `taken`: datasets already used today."""
     today, item = today or date.today(), pick["item"]
     news = f"{item['title']} ({item['outlet']}, {spoken_date(item['published_at'])})"
@@ -180,7 +184,7 @@ def make(ai, pick: dict, today: date | None = None, taken: set | None = None) ->
     (table,), note = compare.tables_for(ai, question, [pick["measure"]])
     if taken is not None and table.slug in taken:
         raise ValueError(f"“{table.name}” already has a figure today")
-    result = past(table, pick, today)
+    result = past(table, pick, today, old_ok)
     asked = (f"In the news: {news}. Write about the numbers that put it in perspective. The title is about the numbers, not the event. "
              "The summary's first sentence says in a few words what is in the news and that this figure looks at its background. Don't claim that the numbers led to the event.")
     story = compare.story_of(ai, asked, result, note)
@@ -190,12 +194,12 @@ def make(ai, pick: dict, today: date | None = None, taken: set | None = None) ->
     if taken is not None:
         taken.add(table.slug)
     first, last = result["span"]
-    link = f"{table.url}?tab=chart&time={first}..{last}&country={'~'.join(['', *result['codes']])}" if "ourworldindata.org" in table.url else f"{table.url}?locations={'-'.join(result['codes'])}&start={first}&end={last}"
+    link = f"{table.url}?places={'-'.join(result['codes'])}&years={first}-{last}" if table.slug.startswith("now:") else f"{table.url}?tab=chart&time={first}..{last}&country={'~'.join(['', *result['codes']])}" if "ourworldindata.org" in table.url else f"{table.url}?locations={'-'.join(result['codes'])}&start={first}&end={last}"
     return {"topic": pick["topic"], "url": link[:500], "title": story["title"], "summary": story["summary"], "figure": story["figure"],
-            "excerpt": story["excerpt"], "checked": (passed, reasons)}
+            "excerpt": story["excerpt"], "checked": (passed, reasons), "old": last < today.year - 1}
 
 
-def write_some(ai, items: list[dict], topic_of, file, stats: dict, wanted: int) -> None:
+def write_some(ai, items: list[dict], topic_of, file, stats: dict, wanted: int, most_old=1) -> None:
     """Files up to `wanted` stories. file(story, passed, reasons) says whether it was new."""
     asked = subjects(items, topic_of)
     if len(asked) < 3:
@@ -207,8 +211,11 @@ def write_some(ai, items: list[dict], topic_of, file, stats: dict, wanted: int) 
                 return
             tries += 1
             try:
-                story = make(ai, {**pick, "measure": measure, "topic": topic_of(pick["item"])}, taken=taken)
-                stats["past"] += bool(file(story, *story.pop("checked")))
+                story = make(ai, {**pick, "measure": measure, "topic": topic_of(pick["item"])}, taken=taken, old_ok=stats["old"] < most_old)
+                late = story.pop("old")
+                if file(story, *story.pop("checked")):
+                    stats["past"] += 1
+                    stats["old"] += late
                 break
             except AiUnavailable:
                 raise

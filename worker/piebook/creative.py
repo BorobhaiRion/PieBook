@@ -376,12 +376,13 @@ def chart_facts(topic: str, wanted: list[str], rank: str = "none", today: date |
     for chart in found:
         try:
             header, rows, credit = official._owid_table(chart["slug"])
+            at = 3 + official.main_column(header[3:])
         except (HttpError, OSError, ValueError, KeyError, TypeError):
-            continue  # closed licence, or a kind of chart without a plain table
-        rows = [r for r in rows if len(r) > 3 and r[3] and r[2].isdigit() and int(r[2]) < (today or date.today()).year]
+            continue  # closed licence, no single total, or a kind of chart without a plain table
+        rows = [r for r in rows if len(r) > at and r[at] and r[2].isdigit() and int(r[2]) < (today or date.today()).year]
         # Real countries have three-letter codes; totals and regions don't.
         year = max((r[2] for r in rows if len(r[1]) == 3), default="")
-        newest = {r[0]: float(r[3]) for r in rows if r[2] == year and len(r[1]) == 3}
+        newest = {r[0]: float(r[at]) for r in rows if r[2] == year and len(r[1]) == 3}
         if len(newest) < 10:
             continue
         places = [p for p in newest if p.casefold() in {w.casefold() for w in wanted}]
@@ -391,7 +392,7 @@ def chart_facts(topic: str, wanted: list[str], rank: str = "none", today: date |
         out = []
         for place in places:
             value = round(newest[place]) if abs(newest[place]) >= 100 else round(newest[place], 2)
-            out.append({"label": place, "value": value, "unit": header[3][:60], "year": year, "url": f"https://ourworldindata.org/grapher/{chart['slug']}",
+            out.append({"label": place, "value": value, "unit": header[at][:60], "year": year, "url": f"https://ourworldindata.org/grapher/{chart['slug']}",
                         "quote": f"{place}, {year}: {value} ({chart['title']})"[:500], "table": f"{chart['title']}. {credit}"[:300]})
         return out
     return []

@@ -45,7 +45,8 @@ export default function Chart({ figure, height: maxHeight = 240, exact, label, o
             ...withLook(readableSpec(figure), figure, { width: el.clientWidth, title: label, height, world }),
             data: { values: figure.data },
           } as never,
-          { actions: false, renderer: "svg", config: chartTheme(getComputedStyle(el).fontFamily, legendColumns(figure.data, el.clientWidth)) as never },
+          // ast: figures are worked out without eval, which the site's security policy forbids.
+          { actions: false, ast: true, renderer: "svg", config: chartTheme(getComputedStyle(el).fontFamily, legendColumns(figure.data, el.clientWidth)) as never },
         );
         if (cancelled) return result.view.finalize();
         view = result.view;
