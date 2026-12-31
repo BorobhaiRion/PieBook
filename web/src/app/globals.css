@@ -126,6 +126,22 @@ dialog[open] { animation: rise 0.2s ease-out; }
 @starting-style { .join-popup:popover-open { opacity: 0; scale: 0.85; } }
 @media (max-width: 63.99rem) { .join-popup { top: 4.25rem; } }
 
+/* The New Year greeting: a chart that draws "2027". */
+.new-year { width: min(36rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); margin: auto; padding: 0; overflow: hidden auto; border: 0; border-top: 6px solid var(--color-brand); border-radius: 4px; background: #ffffff; color: var(--color-ink); box-shadow: 0 20px 60px rgb(0 0 0 / 0.3); }
+.new-year::backdrop { background: rgb(18 18 18 / 0.6); }
+.new-year[open] { animation: rise 0.4s ease-out both; }
+.new-year[open]::backdrop { animation: fade-in 0.4s both; }
+.new-year-letter { display: inline-block; animation: letter 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.new-year-line { stroke-dasharray: 1; animation: draw 0.7s ease-in-out both; }
+.new-year-dot { transform-box: fill-box; transform-origin: center; animation: pop-in 0.25s ease-out both; }
+.new-year-burst { animation: burst 0.9s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
+.new-year-words { animation: rise 0.6s 3.2s ease-out both; }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes letter { from { opacity: 0; transform: translateY(60%) scaleY(0.1); } }
+/* A line of no length still shows its round end, so it is hidden until it starts. */
+@keyframes draw { from { stroke-dashoffset: 1; opacity: 0; } 1% { opacity: 1; } to { stroke-dashoffset: 0; } }
+@keyframes burst { from { opacity: 0; transform: scale(0) rotate(-140deg); } }
+
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after, ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: 0s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0s !important; }
   /* These follow the reader's own scrolling, and don't move by themselves. */

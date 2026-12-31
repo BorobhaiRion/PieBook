@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { LeadStory, SectionHeading, StoryCard, StoryLine } from "@/components/StoryCard";
 import GuessNumber from "@/components/GuessNumber";
+import NewYear from "@/components/NewYear";
 import NumberStrip from "@/components/NumberStrip";
 import Quiz from "@/components/Quiz";
 import WeatherToday, { WeatherLine } from "@/components/WeatherToday";
@@ -13,6 +14,7 @@ import { listColumns } from "@/lib/columns";
 import { arrangeFront, fillUp, numbersFrom } from "@/lib/front";
 import { currentGuess } from "@/lib/guesses";
 import { keyNumber } from "@/lib/key-number";
+import { isNewYear } from "@/lib/new-year";
 import { makeQuiz } from "@/lib/quiz";
 import { listStories, recentArchive } from "@/lib/stories";
 import { topicByName } from "@/lib/topics";
@@ -51,6 +53,7 @@ async function Front() {
 
   return (
     <div className="flex flex-col gap-12">
+      {isNewYear() && <NewYear />}
       {stories[0]?.is_sample && (
         <p className="bg-sky-50 px-4 py-3 text-sm text-sky-900">
           These are sample stories with made-up numbers. Connect Supabase to see real ones.

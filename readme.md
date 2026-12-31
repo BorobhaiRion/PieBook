@@ -38,6 +38,7 @@
 - **Today's post** at `/moderate/post`: the best figure or question of the day with a picture and captions to copy for Facebook and Instagram, in English and as a Bangla draft by the AI, with the link as a separate first comment. PieBook never posts by itself. The Instagram account is set in one place, `web/src/lib/social.ts`.
 - **Write for us** at `/write-for-us`: what reporters and column writers do, and how to apply. A small invitation opens once for new visitors to the front page, then stays behind the pen at the top.
 - **AI check for reporters:** every figure a person submits is read by the AI, which leaves a note for the moderator. A person always decides.
+- **New Year greeting:** a graph that draws "2027" opens over the front page from 1 to 3 January 2027, Bangladesh time, until a reader closes it. It goes by itself. For another holiday, change the dates in `web/src/lib/new-year.ts` and the picture in `NewYear.tsx`.
 - **Visitor counts** at `/admin/readers`: readers a month, how many came back, daily totals and where visits come from. No cookies, nothing about any person. Moderators' and admins' own devices are left out.
 - **Light pages:** figures are drawn once on the server and kept by the hosting network. The chart library loads only when a reader points at or taps a story's figure.
 - **Motion:** figures uncover as you scroll and grow from their card into the story. All of it stops for readers who ask their device for less motion.
