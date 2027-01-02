@@ -72,6 +72,26 @@ Added on 1 January 2027, in `globe.py`. `world_today()` in `official.py` decides
 - **Files on GitHub** are read through its interface for programs, because its `robots.txt` keeps programs away from the download links. The daily run uses its own `GITHUB_TOKEN`. Without one, GitHub allows 60 questions an hour.
 - **Wikipedia's most-read list** includes pornographic titles and robots' clicks. Only subjects that two or more outlets have in a headline are used, and only readers' own visits are counted.
 
+### Digs
+
+Added on 3 January 2027, in `digs.py`. Once a week, from Thursday midnight UTC, five of these wait for a moderator in their own section. `this_week()` decides whose turn it is. A story returns only when there are new numbers.
+
+| Provider | Stories | Licence |
+|---|---|---|
+| [NYC Open Data](https://www.nyc.gov/opendata/get-started/FAQs) | New York's loudest hour, rats by month, ice cream trucks, forbidden pets | "There are no restrictions on the use of Open Data" |
+| [London Fire Brigade](https://data.london.gov.uk/dataset/animal-rescue-incidents-attended-by-lfb) | Animals rescued | Open Government Licence v3, with credit |
+| [The Economist](https://github.com/TheEconomist/big-mac-data) | The Big Mac index, twice a year | CC BY 4.0 |
+| [City of Seattle](https://data.seattle.gov/City-Administration/Seattle-Pet-Licenses/jguv-t9rb) | Names of dogs and cats | Marked as public domain |
+| [The Nobel Prize](https://www.nobelprize.org/about/terms-of-use-for-api-nobelprize-org-and-data-nobelprize-org/) | How old winners are | CC0 |
+| [openFDA](https://open.fda.gov/license/) | Why food is called back in the US | CC0 |
+| Wikimedia page views | Hangovers by weekday, cats against dogs in 13 languages | CC0 |
+| [NASA/JPL](https://cneos.jpl.nasa.gov/fireballs/) | Space rocks that blew up in the sky | US government data |
+| US Geological Survey | One week's earthquakes, tiny ones included. Left out in a week with one of magnitude 6.5 or more | Public domain |
+
+- **Names change inside a dataset.** New York renamed its ice cream truck complaints during 2026. Counting one name would have invented a peak in August.
+- **One burst can decide a year.** The Hindi page about dogs normally gets under 2,000 visits a month, and got 48,000 in December 2026. So pages are compared by their middle month.
+- **Wikimedia** allows a program without contact details about ten questions a minute, so these two stories take a few minutes. That is fine once a week.
+
 The worker protects against these problems by itself:
 
 - **Closed data:** Our World in Data lists the licence of every original provider. If any isn't clearly open, the story is refused.
@@ -92,6 +112,7 @@ Used only once an AI model is set up. PieBook makes its own figure and summary a
 | CBS News, The Hindu, The Daily Star, Prothom Alo English, The Business Standard | A sentence to a whole article | Each has its own terms. The last three are from Bangladesh |
 | Dawn, The Express Tribune, Malay Mail, Rappler, The Korea Herald, The Korea Times, Yonhap, Japan Today, South China Morning Post, The Straits Times, VnExpress, Antara, Bangkok Post, The Times of India, EconomyNext, The Times of Central Asia, The Diplomat | A sentence to a whole article | Each has its own terms, and its robots.txt allows reading the feed |
 | Premium Times, AllAfrica, Agência Brasil, MercoPress, Buenos Aires Times, TechCrunch, Rest of World, Mongabay, Inside Climate News, Human Rights Watch | A sentence to a whole article | The same |
+| Live Science, Space.com, Popular Science, Ars Technica, Big Think, Atlas Obscura, The Markup, 360info | A paragraph to a whole article | The same. Added on 3 January 2027 for curious subjects |
 | [Our World in Data's Data Insights](https://ourworldindata.org/data-insights) | Full | CC BY 4.0 |
 | BBC, The Guardian, New York Times, Al Jazeera, Deutsche Welle, NPR, France 24 | Headline and a sentence, by RSS | Each has its own. They also feed "What top outlets are covering" |
 
@@ -130,6 +151,13 @@ Datasets by country that already have last year's numbers are offered first (`ne
 | IOM Missing Migrants | Refused the request |
 | Open-Meteo, ACLED, SIPRI, Freedom House, RSF, CoinGecko, TMDB | No commercial use on the free terms |
 | Stock prices, live cricket scores, box office | No free source that allows republishing |
+| Statista's daily charts | CC BY-ND: no changes, so no figure of our own from them |
+| Visual Capitalist, FlowingData, The Pudding, YouGov, Guinness World Records | No licence that lets us rebuild their numbers. Good for ideas: find the original data |
+| iNaturalist, Open Food Facts, Project Gutenberg, New Scientist | `robots.txt` keeps programs away |
+| Austin's animal shelter | Stopped in May 2025 |
+| UPI Odd News | Refused the request |
+| Sky News Strange, Smithsonian, ScienceAlert, Nautilus, Phys.org, Pew Research | Their feeds have too little text to make a figure |
+| [NewsNow](https://github.com/newsnext/newsnow) (read on 3 January 2027) | Its code is MIT, but it collects headlines from about 45 mostly Chinese sites, not statistics, and its licence doesn't cover them. Weibo, Zhihu, Bilibili, Hupu and Sputnik keep programs away in `robots.txt`; Product Hunt bars commercial use. Hacker News has a free, open interface and is the only one worth another look |
 | NewsAPI.org | Its free plan is for development only |
 
 Reporters may still cite any of these. The limits above are about reading them automatically.

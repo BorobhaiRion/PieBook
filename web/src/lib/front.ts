@@ -26,8 +26,10 @@ export function fillUp(live: Story[], ended: Story[], now = Date.now()): Story[]
   return (live.length || recent.length ? recent : others).slice(0, live.length ? 6 : ENOUGH);
 }
 
-/** What "Today in numbers" may use: the last day's stories, or the whole week's when today has too few. */
-export function numbersFrom(stories: Story[], leadId: number | undefined, tells: (s: Story) => boolean, now = Date.now()) {
+/** What "Today in numbers" may use: the last day's stories, or the whole week's when today has too few. At most one of the Digs, which arrive together. */
+export function numbersFrom(all: Story[], leadId: number | undefined, tells: (s: Story) => boolean, now = Date.now()) {
+  const dig = all.find((s) => s.topic === "Digs" && s.id !== leadId && tells(s));
+  const stories = all.filter((s) => s.topic !== "Digs" || s === dig);
   const today = stories.filter((s) => now - Date.parse(s.published_at) < DAY);
   const enough = today.filter((s) => s.id !== leadId && tells(s)).length >= 3;
   return enough ? { stories: today, title: "Today in numbers" } : { stories, title: "The week in numbers" };
@@ -36,11 +38,13 @@ export function numbersFrom(stories: Story[], leadId: number | undefined, tells:
 /**
  * Lays out the front page. The newest creative story leads. Without one, a story with 3 votes or more does; otherwise the
  * richest figure of the newest day.
+ * Digs arrive together once a week, so they keep to their own section, which comes after Creative. Otherwise they would fill the news.
  * Two cards from other sections sit under it, next to the side column. No story appears twice.
  * `hidden`: the story whose number readers are guessing, because its headline gives it away.
  */
 export function arrangeFront(stories: Story[], hidden?: number) {
-  const everything = byDate(stories), sorted = everything.filter((s) => s.id !== hidden);
+  const everything = byDate(stories), shown = everything.filter((s) => s.id !== hidden), news = shown.filter((s) => s.topic !== "Digs");
+  const sorted = news.length ? news : shown, digs = news.length ? shown.filter((s) => s.topic === "Digs") : [];
   if (!sorted.length) return { lead: null, beside: [], second: [], latest: [], popular: [], sections: [] };
   const newest = Date.parse(sorted[0].published_at), since = (days: number) => sorted.filter((s) => newest - Date.parse(s.published_at) <= days * DAY);
   // reduce keeps the earlier (newer) story on a tie.
@@ -68,7 +72,9 @@ export function arrangeFront(stories: Story[], hidden?: number) {
   const second = take(rest.slice(0, 3));
   const latest = take(rest.slice(0, 5));
 
-  // Every section with something left: its newest figure, then up to three more headlines. Creative first, then the menu's order.
-  const sections = [...TOPICS].sort((a, b) => Number(b.name === "Creative") - Number(a.name === "Creative")).map((t) => ({ topic: t.name as string, items: rest.filter((s) => s.topic === t.name).slice(0, 4) })).filter((s) => s.items.length);
+  rest = [...rest, ...digs.filter((s) => !popular.some((p) => p.story === s))];
+  // Every section with something left: its newest figure, then up to three more headlines. Creative and Digs first, then the menu's order.
+  const early = (t: { name: string }) => Number(t.name === "Creative" || t.name === "Digs");
+  const sections = [...TOPICS].sort((a, b) => early(b) - early(a)).map((t) => ({ topic: t.name as string, items: rest.filter((s) => s.topic === t.name).slice(0, 4) })).filter((s) => s.items.length);
   return { lead, beside, second, latest, popular, sections };
 }

@@ -1,9 +1,9 @@
-"""One worker run: fix sent-back stories, then headlines (every 6 hours) and new stories (once a day)."""
+"""One worker run: fix sent-back stories, then headlines (every 6 hours), new stories (once a day) and Digs (once a week)."""
 import re
 from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 
-from . import analyze, creative, feeds, history, official
+from . import analyze, creative, digs, feeds, history, official
 from .ai import AiUnavailable
 from .figure import SPECIAL, chart_of
 from .http import HttpError
@@ -25,6 +25,8 @@ SAME_LOOK = 2  # official figures of one kind
 OLD_PER_RUN = 1  # stories whose numbers end before last year, and only where nothing newer was found
 THIN_PER_RUN = 3  # news figures with only two or three numbers, and only when several outlets cover the subject
 PAST_PER_RUN = 2  # trending news beside its own past years
+# Digs come together once a week, from Thursday midnight UTC, which leaves a moderator Thursday to approve them for the weekend.
+DIGS_DAY = 3  # Monday is 0
 # When the AI service is down, a creative prompt keeps its two tries. Research uses many tokens, so it is not
 # repeated every hour, and after two days it gives up so that the next prompt gets its turn.
 OUTAGE_WAIT = timedelta(hours=6)
@@ -93,8 +95,8 @@ def run_revisions(db, ai) -> dict | None:
         for old in sent_back:
             try:
                 story, item = analyze.revise(ai, old)
-                if old["topic"] == "Creative":
-                    story["topic"] = "Creative"  # keeps its section, whatever the model says
+                if old["topic"] in ("Creative", "Digs"):
+                    story["topic"] = old["topic"]  # keeps its section, whatever the model says
                 passed, reasons = analyze.verify(ai, item, story)
                 db.rpc("resubmit_ai_story", p_story=old["id"], **_fields(story))
                 db.rpc("record_verification", p_story=old["id"], p_verifier=ai.model, p_passed=passed, p_reasons=reasons)
@@ -108,6 +110,39 @@ def run_revisions(db, ai) -> dict | None:
                                 p_give_up=isinstance(e, analyze.CannotFix))
                 stats["handed_back"] += status == "pending_review"
     return _record(db, "revisions", work)
+
+
+def digs_due(db, now: datetime) -> bool:
+    """Once a week, on the first run after DIGS_DAY begins."""
+    start = now.replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=(now.weekday() - DIGS_DAY) % 7)
+    last = _last_good_run(db, "digs")
+    if last and last >= start:
+        return False
+    # 0020_digs.sql brings the section and this address. Until it has run, the database would refuse every one of them.
+    return bool(db.select("sources", select="id", host="eq.cityofnewyork.us", limit=1))
+
+
+def run_digs(db) -> dict:
+    """Files this week's odd and surprising numbers. Open data only, so it needs no AI."""
+    def work(stats):
+        stats.update(submitted=0, duplicates=0)
+        refused = 0
+        for source in official.digs_this_week(date.today()):
+            if stats["submitted"] == digs.PER_WEEK:
+                break
+            try:
+                story_id = _submit(db, source.make())
+                if story_id is None:  # no new numbers since last time
+                    stats["duplicates"] += 1
+                    continue
+                stats["submitted"] += 1
+                db.rpc("record_verification", p_story=story_id, p_verifier="official-data", p_passed=True, p_reasons=f"Read directly from {source.provider}'s data service.")
+            except Exception as e:
+                refused += 1
+                stats["errors"].append(f"{source.provider}: {e}")
+        if refused and not stats["submitted"]:
+            raise RuntimeError("No Digs could be read")
+    return _record(db, "digs", work)
 
 
 def _is_outage(e: Exception) -> bool:

@@ -1,4 +1,4 @@
-/** The site's sections. The database (0004_news_site.sql) and the worker (analyze.py) use the same names. */
+/** The site's sections. The database (0020_digs.sql) and the worker (analyze.py, digs.py) use the same names. */
 export const TOPICS = [
   { name: "World", slug: "world", short: "World" },
   { name: "Politics", slug: "politics", short: "Politics" },
@@ -10,10 +10,11 @@ export const TOPICS = [
   { name: "Society", slug: "society", short: "Society" },
   { name: "Sport", slug: "sport", short: "Sport" },
   { name: "Creative", slug: "creative", short: "Creative" },
+  { name: "Digs", slug: "digs", short: "Digs" },
 ] as const;
 
-/** Sections a reporter can file under. Creative stories only come from moderators' prompts. */
-export const FILING_TOPICS = TOPICS.filter((t) => t.name !== "Creative");
+/** Sections a reporter can file under. Creative stories only come from moderators' prompts, and Digs from the worker once a week. */
+export const FILING_TOPICS = TOPICS.filter((t) => t.name !== "Creative" && t.name !== "Digs");
 
 export type Topic = (typeof TOPICS)[number]["name"];
 

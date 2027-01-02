@@ -19,6 +19,9 @@ const SECTIONS: [string, string[]][] = [
   ["What Creative stories are", [
     "Our moderators sometimes ask the AI a question, such as which animals kill the most people. It looks in Wikipedia, open data and the web, and the story shows the question and the page behind every number. Each number must come with the sentence it was read in, and we check that the sentence really is on that page.",
   ]],
+  ["What Digs are", [
+    "Once a week, software looks through open data for odd, funny and surprising numbers, such as how many cats London's firefighters helped or when New York is loudest. It reads them directly from the publisher, without AI. A moderator approves each one, like every other story.",
+  ]],
   ["Where the weather comes from", [
     "The forecasts come from MET Norway, the Norwegian Meteorological Institute. Software reads them about once an hour and works out each day's highest and lowest temperature, so no moderator checks them. Everyone sees the same twenty cities. We never look up where you are. If you have an account, you can choose a city to see on the front page. Other readers can't see that choice, and you can remove it at any time.",
   ]],

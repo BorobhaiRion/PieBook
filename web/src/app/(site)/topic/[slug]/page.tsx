@@ -7,8 +7,11 @@ import { listArchive, listStories } from "@/lib/stories";
 import { topicBySlug } from "@/lib/topics";
 import { loadVotes } from "@/lib/votes";
 
+const DIGS = "Odd, funny and surprising numbers that nobody asked for, dug up from open data once a week.";
+
 export async function generateMetadata({ params }: PageProps<"/topic/[slug]">): Promise<Metadata> {
   const topic = topicBySlug((await params).slug);
+  if (topic?.name === "Digs") return { title: "Digs: odd and surprising numbers", description: DIGS };
   return topic ? { title: `${topic.name} news in figures` } : {};
 }
 
@@ -27,7 +30,7 @@ async function Topic({ params, searchParams }: PageProps<"/topic/[slug]">) {
   const votes = await loadVotes([]);
   return (
     <>
-      <PageTitle title={topic.name} />
+      <PageTitle title={topic.name} intro={topic.name === "Digs" ? DIGS : undefined} />
       <StoryList stories={stories} page={page} href={(p) => `/topic/${topic.slug}?page=${p}`} empty={`No ${topic.name} stories right now.`} />
       {earlier.length > 0 && (
         <section className="mt-14">

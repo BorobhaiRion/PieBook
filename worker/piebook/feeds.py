@@ -95,6 +95,15 @@ SECTION_FEEDS = [
     ("Agência Brasil", "", "https://agenciabrasil.ebc.com.br/en/rss/ultimasnoticias/feed.xml"),
     ("MercoPress", "", "https://en.mercopress.com/rss/"),
     ("Buenos Aires Times", "", "https://www.batimes.com.ar/feed"),
+    # Curious, scientific and surprising
+    ("Live Science", "Science & tech", "https://www.livescience.com/feeds/all"),
+    ("Space.com", "Science & tech", "https://www.space.com/feeds/all"),
+    ("Popular Science", "Science & tech", "https://www.popsci.com/feed/"),
+    ("Ars Technica", "Science & tech", "https://feeds.arstechnica.com/arstechnica/index"),
+    ("Big Think", "", "https://bigthink.com/feed/"),
+    ("Atlas Obscura", "Society", "https://www.atlasobscura.com/feeds/latest"),
+    ("The Markup", "Science & tech", "https://themarkup.org/feeds/rss.xml"),
+    ("360info", "", "https://360info.org/feed/"),
     # CC BY 4.0. One short piece a day about a striking number.
     ("Our World in Data", "", "https://ourworldindata.org/atom-data-insights.xml"),
 ]

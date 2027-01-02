@@ -28,6 +28,7 @@
 - **Three sport stories a day, from this week's numbers:** always football, then basketball or tennis, then cricket, Formula 1, ice hockey or American football. Last night's best NBA scorers, who improved most on last season, title races week by week, tennis rankings and prize money, the Champions League, every club in Europe's five big leagues, cricket over by over, and Bangladesh's own football year.
 - **Three stories a day from around the world:** people on the move, aid, ages and daily life; jobs, prices and software; and the planet with its food. From Malaysia's petrol and Singapore's car permits to food prices in Nigeria, refugees in Chad and inflation in 140 countries.
 - **Two hot statistics a day:** what the world suddenly reads about, which countries are in the headlines (on a map), currencies, Spotify and YouTube, Instagram and the most valuable companies.
+- **Digs, once a week:** five odd, funny or surprising figures in a section of their own, such as how many cats London's firefighters helped, when New York is loudest, and which languages prefer dogs.
 - **Every section gets its turn:** the emptiest ones go first each day.
 - **Official numbers** from Eurostat, the European Central Bank, the US Geological Survey, Our World in Data, the World Bank, UNHCR, the US Treasury and others ([full list](docs/sources.md)). They need no key and no AI.
 - **Fresh by design:** a story stays in the news for a week after approval. The three most upvoted can stay for up to 9 days.
@@ -179,6 +180,7 @@ GitHub Actions runs all of these, plus the mobile type check, on every push to `
 - [x] **M31** Fresh sport and hot statistics every day: NBA, NHL, NFL, Formula 1, tennis, Champions League, news map, readers, music, followers, companies and currencies
 - [x] **M32** The whole world: ten more kinds of figure, 34 more news feeds from Asia, Africa, Latin America and on software, nature and rights, and daily stories on refugees, aid, jobs, prices, food, ages, warming, software and space
 - [x] **M33** Upkeep: charts split into parts can no longer pass for a total, last year's numbers come first, a private weekly backup (`python tools/backup.py`), a stricter browser policy, and a shorter front page on phones that shows its figure at once
+- [x] **M34** Digs: a weekly section of odd and surprising numbers from nine open sources, and eight more news feeds about science and curiosities
 - [ ] Next: weekly email (needs a domain), columns in the app
 - [ ] Before earning money: Vercel Pro, and new terms for the Guardian and the news feeds
 - [ ] Ideas: several AI reporters, comments, dark mode, more languages

@@ -29,6 +29,13 @@ test("the lead is the best-voted recent story, and no story appears twice", () =
   assert.equal(arrangeFront([]).lead, null);
 });
 
+test("Digs arrive together, so they keep to their own section and never push out the news", () => {
+  const f = arrangeFront([...[1, 2, 3, 4, 5].map((id) => story(id, 0, id === 1 ? 5 : 0, "Digs")), ...Array.from({ length: 16 }, (_, i) => story(10 + i, 5 + i, 0, i % 2 ? "Health" : "World"))]);
+  assert.ok([f.lead!, ...f.beside, ...f.second, ...f.latest].every((s) => s.topic !== "Digs"));
+  assert.deepEqual([f.sections[0].topic, f.sections[0].items.length], ["Digs", 4]);
+  assert.equal(arrangeFront([story(1, 0, 0, "Digs")]).lead?.id, 1, "better than an empty page");
+});
+
 const chartStory = (id: number, title: string, chart: "bar" | "line" | "column", rows: string, more: Partial<Story> = {}, unit = "Amount") =>
   ({ ...story(id, 0), title, summary: "", figure: { id, ...buildFigure(chart, parseRows(rows, chart), "Name", unit) }, ...more }) as Story;
 const MANY = "A, 9\nB, 8\nC, 7\nD, 5\nE, 3\nF, 1";
@@ -61,6 +68,13 @@ test("thin days are filled with the newest stories that have ended", () => {
   assert.deepEqual([numbers([1, 2, 3, 4, 90]).title, numbers([1, 2, 3, 4, 90]).stories.length], ["Today in numbers", 4]);
   assert.deepEqual([numbers([1, 2, 3, 90]).title, numbers([1, 2, 3, 90]).stories.length], ["The week in numbers", 4], "the lead doesn't count, so today has two");
   assert.deepEqual(ids([], [story(3, 24 * 40)]), [3], "old ones are better than an empty page");
+});
+
+test("only one of the Digs is among the day's numbers", () => {
+  const now = Date.UTC(2026, 0, 10), list = [story(1, 1), ...[2, 3, 4].map((id) => story(id, 2, 0, "Digs")), story(5, 3), story(6, 4)];
+  assert.deepEqual(numbersFrom(list, 1, () => true, now).stories.map((s) => s.id), [1, 2, 5, 6]);
+  const loud = keyNumber(chartStory(1, "704 complaints about loud music in four weeks: New York's loudest hour starts on Sunday at 12 am", "bar", "12 am, 704\n5 am, 12\n9 pm, 300"));
+  assert.equal(loud?.text, "704", "not the hour");
 });
 
 test("a headline's number is shown large only when the figure has it", () => {

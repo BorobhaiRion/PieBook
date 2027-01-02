@@ -193,6 +193,12 @@ Words must agree with numbers too. `wrong_way()` in `analyze.py` refuses "fell t
 
 `web/src/lib/weather.ts` reads twenty cities from MET Norway and keeps one summary for an hour in the host's shared cache (`use cache: remote`). A plain `use cache` would live in one server's memory, and each new server would ask again. When MET Norway is down, the block hides and the next try comes ten minutes later. `forecast.ts` does the sums: the next 24 hours, so that every city is compared over the same hours, and up to seven days by each city's own clock. To change the cities, edit `CITIES` there. Everyone sees the same general weather. People with an account can choose a city when they sign up, on their account page or on `/weather`. It is kept in Supabase's own sign-in record (`user_metadata.city`), which other readers can't see, so it needed no new table. People can write there themselves, so it is checked against `CITIES` each time. Nobody's location is looked up.
 
+## Digs
+
+Odd, funny and surprising numbers, once a week. `run_digs()` in `pipeline.py` files five of the stories in `digs.py` on the first run from Thursday midnight UTC, under the topic `Digs`. They come from open data only, so they need no AI, and wait for a moderator like everything else. Reporters can't choose the section. A story's address holds the period of its numbers, so the database refuses the same numbers twice and the next one in line takes the place. Until `0020_digs.sql` has run, the worker files none.
+
+On the front page they keep to their own section, after Creative. `arrangeFront()` leaves them out of the lead, the cards and Latest, because five arrive together and would fill the news.
+
 ## The front page
 
 `arrangeFront()` in `web/src/lib/front.ts`:
@@ -235,7 +241,7 @@ A straight line fitted to the past, with a 95% prediction band. It needs 6 or mo
 
 A story's status is `pending_review`, `changes_requested`, `published` or `rejected`.
 
-Topics are listed in three places that must match: `0004_news_site.sql` (which enforces them), `web/src/lib/topics.ts` and `worker/piebook/analyze.py`.
+Topics are listed in three places that must match: `0020_digs.sql` (which enforces them), `web/src/lib/topics.ts` and `worker/piebook/analyze.py`.
 
 ## Security
 

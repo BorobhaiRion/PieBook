@@ -10,7 +10,7 @@ from collections import Counter
 from datetime import date, timedelta
 from typing import Callable, NamedTuple
 
-from . import games, globe, opendata, popular, sport, worldbank
+from . import digs, games, globe, opendata, popular, sport, worldbank
 from .figure import build_figure
 from .http import request, request_json
 from .stats import MONTHS, check_fresh, heat_story, parts_story, race_story, ranking_story, same_month_story, seasons_story, spoken, the, trend_story
@@ -512,5 +512,9 @@ def world_today(today: date) -> list[list[Official]]:
     return [_from(group, day) for group in (PEOPLE, WORK, PLANET)]
 
 
+def digs_this_week(today: date) -> list[Official]:
+    return [Official(provider, "Digs", make) for provider, make in digs.this_week(today)]
+
+
 def every_story() -> list[Official]:
-    return [*STORIES, *PEOPLE, *WORK, *PLANET, *(s for group in SPORTS.values() for s in group), *EVERY_DAY, *EVERY_MONTH]
+    return [*digs_this_week(date.today()), *STORIES, *PEOPLE, *WORK, *PLANET, *(s for group in SPORTS.values() for s in group), *EVERY_DAY, *EVERY_MONTH]

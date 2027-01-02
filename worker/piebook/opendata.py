@@ -38,13 +38,13 @@ COMMODITIES = "https://www.worldbank.org/en/research/commodity-markets"
 SHEET = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 
 
-def read_sheet(raw: bytes, name: str) -> list[dict[str, str]]:
-    """One sheet of an Excel file, each row as {column letters: text}."""
+def read_sheet(raw: bytes, name="") -> list[dict[str, str]]:
+    """One sheet of an Excel file, the first unless named, each row as {column letters: text}."""
     book = zipfile.ZipFile(io.BytesIO(raw))
     names = [s.get("name") for s in ElementTree.fromstring(book.read("xl/workbook.xml")).iter(f"{SHEET}sheet")]
     shared = ["".join(t.text or "" for t in s.iter(f"{SHEET}t")) for s in ElementTree.fromstring(book.read("xl/sharedStrings.xml"))]
     rows = []
-    for row in ElementTree.fromstring(book.read(f"xl/worksheets/sheet{names.index(name) + 1}.xml")).iter(f"{SHEET}row"):
+    for row in ElementTree.fromstring(book.read(f"xl/worksheets/sheet{names.index(name or names[0]) + 1}.xml")).iter(f"{SHEET}row"):
         cells = {}
         for cell in row:
             value = cell.find(f"{SHEET}v")

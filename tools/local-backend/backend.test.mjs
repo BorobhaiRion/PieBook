@@ -312,6 +312,20 @@ test("creative stories carry their prompt and sources, and nobody approves their
   assert.equal((await rpc("submit_story", story({ p_url: "https://npr.org/c", p_title: "Pretending to be creative", p_topic: "Creative" }), users.rep.token)).status, 400, "no ordinary story in Creative");
 });
 
+test("Digs have their own section, kind of run and line in the visitor counts", async () => {
+  const digs = { ...story({ p_url: "https://data.cityofnewyork.us/x?rats=2026-12", p_title: "New Yorkers reported 18,815 rat sightings in a year" }), p_topic: "Digs" };
+  const filed = await rpc("submit_ai_story", digs, be.serviceKey);
+  assert.equal(filed.status, 200, JSON.stringify(filed.body));
+  assert.equal((await rpc("submit_ai_story", digs, be.serviceKey)).status, 409, "the same numbers are not filed again next week");
+  const { rows: [s] } = await be.db.query(`select s.topic, s.status, src.trusted from stories s join sources src on src.id = s.source_id where s.id = ${Number(filed.body)}`);
+  assert.deepEqual(s, { topic: "Digs", status: "pending_review", trusted: true });
+  assert.equal((await call("POST", "/rest/v1/pipeline_runs", { kind: "digs" }, be.serviceKey)).status, 201);
+  await rpc("count_view", { p_path: "/topic/digs", p_source: "direct" });
+  assert.equal((await be.db.query("select count(*)::int n from page_views where page = '/topic/digs'")).rows[0].n, 1);
+  await be.db.query(`delete from stories where id = ${Number(filed.body)}; `);
+  await be.db.query("delete from page_views where page = '/topic/digs'");
+});
+
 test("creative research doesn't use up the news budget", async () => {
   const before = (await rpc("ai_tokens_this_month", {}, be.serviceKey)).body;
   await call("POST", "/rest/v1/ai_usage", { purpose: "creative-search", model: "m", input_tokens: 90000, output_tokens: 1 }, be.serviceKey);

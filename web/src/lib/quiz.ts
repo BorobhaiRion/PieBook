@@ -9,7 +9,7 @@ export type Choice = { label: string; value: number };
 
 export const ROUNDS = 5, FEWEST = 3;
 /** Suffering is not a game: no war, health, disasters or refugees, whatever section they were filed under. */
-const FAIR_TOPICS = ["Economy", "Science & tech", "Sport", "Society", "Politics"];
+const FAIR_TOPICS = ["Economy", "Science & tech", "Sport", "Society", "Politics", "Digs"];
 const GRAVE = /death|dead|die[sd]?\b|dying|kill|murder|homicid|suicid|refugee|displace|asylum|victim|abuse|rape|assault|violen|injur|wound|casualt|disease|cancer|infect|outbreak|poverty|hunger|famine|starv|bomb|attack|\bwars?\b|conflict|hostage|slave|traffick|disaster|earthquake|flood|crash/i;
 
 export const fairGame = ({ topic, title, summary }: Pick<Story, "topic" | "title" | "summary">) => FAIR_TOPICS.includes(topic) && !GRAVE.test(`${title} ${summary}`);

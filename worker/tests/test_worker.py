@@ -15,7 +15,7 @@ from datetime import date, datetime, timedelta, timezone
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "worker"))
 
-from piebook import analyze, compare, creative, feeds, games, globe, history, newest, notify, official, opendata, pipeline, popular, sport, stats, web, worldbank  # noqa: E402
+from piebook import digs, analyze, compare, creative, feeds, games, globe, history, newest, notify, official, opendata, pipeline, popular, sport, stats, web, worldbank  # noqa: E402
 from piebook import ai as ai_module  # noqa: E402
 from piebook.http import request  # noqa: E402
 from piebook.ai import Ai, AiUnavailable, _limit  # noqa: E402
@@ -1152,7 +1152,7 @@ class Official(unittest.TestCase):
         self.assertEqual(official._top(rows), "Spain and Romania have")
 
     def test_every_section_has_official_figures(self):
-        self.assertEqual({s.topic for s in official.every_story()}, set(analyze.TOPICS) - {"Creative"})
+        self.assertEqual({s.topic for s in official.every_story()}, set(analyze.TOPICS) | {"Digs"})
 
     def test_impossible_numbers_are_refused(self):
         points = [(str(2010 + i), 2.0 + i / 10) for i in range(15)]
@@ -1488,6 +1488,128 @@ class Schedule(unittest.TestCase):
                                     (at(24, 0, 0), at(24, 0, 17), False), (at(24, 5, 40), at(24, 11), False),
                                     (at(24, 5, 40), at(25, 2), True)):  # a late day doesn't make the next one late
             self.assertEqual(pipeline.stories_due(self.Db(last), now), expected, (last, now))
+
+    def test_digs_once_a_week_from_thursday_and_only_with_their_section(self):
+        class Db(self.Db):
+            ready = True
+
+            def select(self, table, **params):
+                return super().select() if table == "pipeline_runs" else [{"id": 1}] if self.ready else []
+        at = lambda day, hour=3: datetime(2027, 1, day, hour, tzinfo=timezone.utc)  # 7 January is a Thursday
+        for last, now, expected in ((None, at(3), True), (at(3), at(6, 23), False), (at(3), at(7, 0), True), (at(7), at(13), False), (at(9), at(14), True)):
+            self.assertEqual(pipeline.digs_due(Db(last), now), expected, (last, now))
+        old = Db(None)
+        old.ready = False
+        self.assertFalse(pipeline.digs_due(old, at(7)), "0020_digs.sql has not run")
+
+
+class Digs(unittest.TestCase):
+    START, END = date(2026, 1, 1), date(2027, 1, 1)
+
+    def test_every_week_begins_with_other_stories(self):
+        weeks = [[m for _, m in digs.this_week(date(2027, 1, 7) + timedelta(days=7 * n))] for n in range(13)]
+        self.assertTrue(all(len(set(w)) == len(digs.ALL) for w in weeks))
+        first = [set(w[:digs.PER_WEEK]) for w in weeks]
+        self.assertTrue(all(not a & b for a, b in zip(first, first[1:])), "nothing two weeks running")
+        self.assertEqual(set.union(*first), {m for _, m in digs.ALL})
+
+    def test_the_last_twelve_whole_months(self):
+        self.assertEqual(digs.last_year(date(2027, 1, 3)), (self.START, self.END))
+        self.assertEqual(digs.last_year(date(2026, 3, 31)), (date(2025, 3, 1), date(2026, 3, 1)))
+
+    def test_the_loudest_hour_knows_that_the_city_counts_from_sunday(self):
+        calls = {(d, h): 20 for d in range(7) for h in range(24)} | {(0, 0): 700, (3, 5): 2}
+        story = digs.party_story(calls, date(2026, 11, 30), date(2026, 12, 28))
+        self.assertEqual(story["title"], "700 complaints about loud music in four weeks: New York's loudest hour starts on Sunday at 12 am")
+        self.assertIn("the night from Saturday to Sunday. The quietest starts on Wednesday at 5 am, with 2.", story["summary"])
+        rows = {(r["series"], r["x"]): r["y"] for r in story["figure"]["data"]}
+        self.assertEqual((len(rows), rows["Sunday", "12 am"], rows["Monday", "12 am"]), (168, 700, 20))
+
+    def test_months_without_reports_count_as_none(self):
+        with mock.patch.object(digs, "_city", lambda *_, **__: [{"m": "2026-07-01T00:00:00.000", "n": "200"}, {"m": "2026-08-01T00:00:00.000", "n": "150"}]), mock.patch.object(digs, "last_year", lambda _: (self.START, self.END)):
+            story = digs.ice_cream_trucks()
+        self.assertEqual(story["title"], "New Yorkers complained 350 times in a year about the noise of ice cream trucks, most of all in July")
+        self.assertIn("January none", story["summary"])
+        self.assertEqual([r["x"] for r in story["figure"]["data"]][:3], ["Jan", "Feb", "Mar"])
+
+    def test_rescues_count_whole_months_only(self):
+        animals = ["cat"] * 6 + ["bird"] * 3 + ["fox", "dog", "deer", "horse", "snake", "squirrel", "unknown - wild animal"]
+        calls = [(date(2025 + (m > 12), (m - 1) % 12 + 1, 5), a) for m in range(9, 23) for a in animals * 2] + [(date(2026, 10, 20), "cat")]
+        story = digs.rescue_story(calls, date(2027, 1, 3))  # October is not over in the file
+        self.assertEqual(story["title"], "London's firefighters were called out to help 144 cats in a year, one every 61 hours")
+        self.assertIn("October 2025 to September 2026", story["summary"])
+        self.assertEqual(story["figure"]["data"][-1], {"x": "All others", "y": 24})
+        with self.assertRaisesRegex(ValueError, "newest number"):
+            digs.rescue_story(calls, date(2028, 1, 3))
+
+    def test_pets_are_compared_by_share(self):
+        rows = [("Luna", "Dog", 400, "2026-10-05"), ("LUNA", "Dog", 100, "2026-09-05"), ("Milo", "Cat", 200, "2026-09-05"), ("Unknown", "Dog", 9000, "2026-09-05"), ("Luna", "Cat", 100, "2026-09-05")]
+        rows += [(f"Pet{chr(97 + i)}", s, 100, "2026-09-05") for i in range(25) for s in ("Dog", "Cat")] + [(f"More{chr(97 + i)}", s, 50, "2026-09-05") for i in range(20) for s in ("Dog", "Cat")]
+        story = digs.name_story(rows, date(2027, 1, 3))
+        self.assertEqual(story["title"], "Seattle's dogs are most often called Luna, and its cats Milo")
+        self.assertEqual(story["figure"]["data"][0], {"x": "Luna", "y": 125.0, "series": "Dogs"})
+
+    def test_weekday_moods(self):
+        days = [date(2026, 1, 1) + timedelta(days=n) for n in range(364)]
+        views = {a: [(d, 100) for d in days] for a in digs.MOODS} | {"Hangover": [(d, 160 if d.weekday() == 6 else 100) for d in days], "Monday": [(d, 300 if d.weekday() == 0 else 100) for d in days]}
+        story = digs.mood_story(views, days[-1])
+        self.assertEqual(story["title"], "Wikipedia's page about hangovers is read most on Sundays, 47% more than on an average day")
+        self.assertIn("busiest on Mondays, at 2.3 times", story["summary"])
+        with self.assertRaises(ValueError):
+            digs.mood_story({**views, "Hangover": [(d, 100) for d in days]}, days[-1])
+
+    def test_cats_or_dogs_leaves_out_renamed_pages(self):
+        views = {f"Language {i}": (60_000, 40_000) for i in range(6)} | {f"Other {i}": (30_000, 70_000) for i in range(3)} | {"Renamed": (100, 90_000)}
+        story = digs.cat_dog_story(views, self.START, self.END)
+        self.assertEqual(story["title"], "Cats or dogs? Wikipedia readers look up cats more in 6 of 9 languages")
+
+    def test_burgers(self):
+        rows = [{"date": "2026-07-01", "name": f"Land {i}", "dollar_price": str(3 + i / 10)} for i in range(40)] + [{"date": d, "name": n, "dollar_price": p} for d, n, p in (("2026-07-01", "Switzerland", "9.04"), ("2026-07-01", "Indonesia", "2.38"), ("2026-07-01", "United States", "6.22"), ("2026-01-01", "Oldland", "19"))]
+        story = digs.burger_story(rows, date(2027, 1, 3))
+        self.assertEqual(story["title"], "One Big Mac in Switzerland costs as much as 3.8 in Indonesia")
+        self.assertNotIn("Oldland", str(story["figure"]))
+
+    def test_two_fireballs_on_one_day_make_one_bar(self):
+        seen = [(f"2026-{m:02d}-01", 100.0 + m) for m in range(1, 13)] + [("2026-05-30", 1100.0), ("2026-05-30", 200.0)]
+        story = digs.fireball_story(seen, self.START, self.END)
+        self.assertEqual(story["title"], "A space rock blew up in the sky on 30 May 2026 with the force of 1,100 tonnes of TNT")
+        self.assertIn("strongest of 14 fireballs", story["summary"])
+
+    def test_no_fun_with_a_terrible_earthquake(self):
+        count = {"Below 1": 410, "1 to 2": 826, "2 to 3": 555, "3 to 4": 93, "4 to 5": 120, "5 to 6": 36, "6 and over": 0}
+        self.assertEqual(digs.tremor_story(count, 0, date(2026, 12, 28))["title"], "The ground shook 2,040 times in a week, and 36 of those earthquakes reached magnitude 5")
+        with self.assertRaises(ValueError):
+            digs.tremor_story(count, 1, date(2026, 12, 28))
+
+    def test_an_allergen_counts_only_when_the_label_left_it_out(self):
+        reasons = ["Undeclared milk"] * 30 + ["Salmonella"] * 12 + ["Milk powder may contain Salmonella"] + ["Pieces of metal"] * 9 + ["Plastic"] * 8 + ["Listeria monocytogenes"] * 7 + ["Undeclared soy"] * 3 + ["This could lead to spoilage"]
+        story = digs.recall_story([{"event_id": str(i), "reason_for_recall": r} for i, r in enumerate(reasons)], date(2026, 7, 1), self.END)
+        self.assertEqual(story["title"], "Why food is called back in the US: milk not on the label comes first, in 30 of 71 recalls")
+        rows = {r["x"]: r["y"] for r in story["figure"]["data"]}
+        self.assertEqual((rows["Salmonella"], "Lead" in rows), (13, False))
+
+    def test_a_week_files_five_and_skips_what_it_had(self):
+        filed, runs = [], []
+
+        class Db:
+            insert = lambda self, *_: [{"id": 1}]
+            update = lambda self, _, row, **__: runs.append(row)
+
+            def rpc(self, fn, **args):
+                if fn == "submit_ai_story":
+                    if args["p_title"] == "Had it":
+                        raise pipeline.HttpError(409, "duplicate")
+                    filed.append((args["p_topic"], args["p_title"]))
+                    return len(filed)
+
+        def broken():
+            raise ValueError("gone")
+        make = lambda title: lambda: digs._story(title, "s", "https://x.org/", "e", "bar", [{"x": "a", "y": 1}, {"x": "b", "y": 2}], "l", "a", self.START)
+        with mock.patch.object(digs, "ALL", [("X", make("Had it")), ("X", broken), *(("X", make(f"New {i}")) for i in range(8))]):
+            stats = pipeline.run_digs(Db())
+        self.assertEqual((stats["submitted"], len(filed), {t for t, _ in filed}, runs[-1]["ok"]), (5, 5, {"Digs"}, True))
+        with mock.patch.object(digs, "ALL", [("X", broken)]), self.assertRaises(RuntimeError):
+            pipeline.run_digs(Db())
 
 
 if __name__ == "__main__":

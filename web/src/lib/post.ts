@@ -32,7 +32,7 @@ export const firstComment = (link: string, asks: boolean) => (asks ? `আসল 
 
 const TAGS: Record<string, string> = {
   World: "#WorldNews", Politics: "#Politics", "War & conflict": "#WorldNews", Economy: "#Economy", "Climate & disasters": "#Climate",
-  Health: "#Health", "Science & tech": "#Technology", Society: "#Society", Sport: "#Sport", Creative: "#Facts",
+  Health: "#Health", "Science & tech": "#Technology", Society: "#Society", Sport: "#Sport", Creative: "#Facts", Digs: "#FunFacts",
 };
 export type Told = { title: string; /** The first sentences, the source and the section. A question has none of them. */ about?: { detail: string; source: string; topic: string; light: boolean } };
 export const toldBy = (s: Pick<Story, "title" | "summary" | "source_name" | "topic">): Told =>

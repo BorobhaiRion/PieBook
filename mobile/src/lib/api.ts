@@ -50,7 +50,7 @@ async function get<T>(path: string): Promise<T> {
 /** The website's sections (web/src/lib/topics.ts). */
 export const SECTIONS = [
   ["", "Latest"], ["world", "World"], ["politics", "Politics"], ["conflict", "Conflict"], ["economy", "Economy"], ["climate", "Climate"],
-  ["health", "Health"], ["science", "Science"], ["society", "Society"], ["sport", "Sport"], ["creative", "Creative"], ["forecasts", "Forecasts"],
+  ["health", "Health"], ["science", "Science"], ["society", "Society"], ["sport", "Sport"], ["creative", "Creative"], ["digs", "Digs"], ["forecasts", "Forecasts"],
 ] as const;
 
 export const FEED_PAGE = 20;
